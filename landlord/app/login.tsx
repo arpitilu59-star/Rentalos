@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, View, Pressable } from "react-native";
+import { Image, KeyboardAvoidingView, Platform, ScrollView, View, Pressable } from "react-native";
 import { Text, TextInput } from "@/components/Text";
 import { supabase } from "@/lib/supabase";
 import { setAuthNotice, takeAuthNotice, setClaiming } from "@/lib/auth";
@@ -111,18 +111,9 @@ export default function Login() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={{ alignItems: "center", marginBottom: 12 }}>
-          <View
-            style={{
-              width: 64,
-              height: 64,
-              borderRadius: 20,
-              backgroundColor: c.primary,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Text style={{ color: c.onPrimary, fontSize: 30, fontWeight: "800" }}>R</Text>
-          </View>
+          <Image source={require("../assets/move-in.jpg")} resizeMode="cover"
+            style={{ width: "100%", height: 142, borderRadius: 20, backgroundColor: c.soft }}
+            accessibilityLabel="An owner welcoming a tenant to their new room" />
           <Text style={{ color: c.text, fontSize: 26, fontWeight: "800", marginTop: 12 }}>
             RentDesk
           </Text>
