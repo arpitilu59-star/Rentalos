@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { useWindowDimensions, FlatList, View } from "react-native";
+import { useWindowDimensions, FlatList, Image, View } from "react-native";
 import { Text } from "@/components/Text";
 import { useOnboarding } from "@/lib/onboarding";
 import { Ionicons } from "@expo/vector-icons";
@@ -55,6 +55,9 @@ export default function Onboarding() {
               gap: 16,
             }}
           >
+            {item.icon === "home" ? (
+              <Image source={require("../assets/move-in.jpg")} resizeMode="cover" style={{ width: "100%", maxWidth: 440, aspectRatio: 1.6, borderRadius: 24 }} accessibilityLabel="A tenant moving into a new home" />
+            ) : (
             <View
               style={{
                 width: 120,
@@ -67,6 +70,7 @@ export default function Onboarding() {
             >
               <Ionicons name={item.icon} size={56} color={c.primary} />
             </View>
+            )}
             <Text style={{ color: c.text, fontSize: 24, fontWeight: "800", textAlign: "center" }}>
               {item.t}
             </Text>

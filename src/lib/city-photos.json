@@ -1,0 +1,458 @@
+[
+  {
+    "city": "Agra",
+    "landmark": "Taj Mahal",
+    "artist": "Yann ; edited by Jim Carter",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Taj_Mahal_(Edited).jpeg"
+  },
+  {
+    "city": "Ahmedabad",
+    "landmark": "Adalaj Stepwell",
+    "artist": "AnupGandhe",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Adalaj_ki_Vav_Gujarat_240A1370_72.jpg"
+  },
+  {
+    "city": "Ajmer",
+    "landmark": "Ana Sagar Lake",
+    "artist": "Fatehrawkey",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Anas%C4%81gar_Lake_1_PHOTOGRAPHED_BY_FATEH.RawKEy.jpg"
+  },
+  {
+    "city": "Alwar",
+    "landmark": "Bala Quila",
+    "artist": "Pinakpani",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Alwar_fort_or_Bala_Quila_09.jpg"
+  },
+  {
+    "city": "Amritsar",
+    "landmark": "Golden Temple",
+    "artist": "Shagil Kannur",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Golden_Temple_of_Amrithsar_7.jpg"
+  },
+  {
+    "city": "Aurangabad",
+    "landmark": "Bibi Ka Maqbara",
+    "artist": "Ameya Kulkarni",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Tomb_of_Dilras_Banu_Begum.jpg"
+  },
+  {
+    "city": "Bengaluru",
+    "landmark": "Vidhana Soudha",
+    "artist": "Yashaswi.jayakumar",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Lighting_of_Vidhana_Soudha.jpg"
+  },
+  {
+    "city": "Bhilwara",
+    "landmark": "MLV Textile & Engineering College",
+    "artist": "Maywe46",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Bhilwara_MLV_Engineering_College.png"
+  },
+  {
+    "city": "Bhopal",
+    "landmark": "Taj-ul-Masajid",
+    "artist": "Yann ( talk )",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Taj-ul-Masjid,_Bhopal,_India.jpg"
+  },
+  {
+    "city": "Bhubaneswar",
+    "landmark": "Lingaraja Temple",
+    "artist": "Satyakam Parthasarathy",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Lingaraj_Temple_,_Bhubaneswar.jpg"
+  },
+  {
+    "city": "Bikaner",
+    "landmark": "Junagarh Fort",
+    "artist": "user:Flicka",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:India_Bikaner_Junagarh_Fort.jpg"
+  },
+  {
+    "city": "Chandigarh",
+    "landmark": "Open Hand Monument",
+    "artist": "Nicholas.iyadurai",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Chandigarh_Capitol_Complex_-_Le_Corbusier_-_Open_hand_monument.jpg"
+  },
+  {
+    "city": "Chennai",
+    "landmark": "Chennai Central railway station",
+    "artist": "jamal haider from india",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Chennai_Central.jpg"
+  },
+  {
+    "city": "Coimbatore",
+    "landmark": "Perur Pateeswarar Temple",
+    "artist": "Balajijagadesh",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:PERUR_PATTEESHWARAR_TEMPLE.jpg"
+  },
+  {
+    "city": "Dehradun",
+    "landmark": "Forest Research Institute",
+    "artist": "Torarne",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Forest_Research_Institute_campus,_Dehradun,_India.jpg"
+  },
+  {
+    "city": "Delhi",
+    "landmark": "India Gate",
+    "artist": "AKS.9955",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:India_Gate_front.jpg"
+  },
+  {
+    "city": "Faridabad",
+    "landmark": "Raja Nahar Singh Palace",
+    "artist": "Wiki.cowboy",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Nahar_Singh_Palace,_Ballabhgarh.jpg"
+  },
+  {
+    "city": "Ghaziabad",
+    "landmark": "Hindon River",
+    "artist": "Biswarup Ganguly",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:River_Hindon_-_Aerial_View_-_Ghaziabad_2016-08-04_5764.JPG"
+  },
+  {
+    "city": "Greater Noida",
+    "landmark": "Buddh International Circuit",
+    "artist": "Swapnil1101",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Buddh_International_Circuit_aerial.jpg"
+  },
+  {
+    "city": "Gurugram",
+    "landmark": "Cyber City, Gurgaon",
+    "artist": "Tarun4u",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Cyber_City_View.jpg"
+  },
+  {
+    "city": "Guwahati",
+    "landmark": "Kamakhya Temple",
+    "artist": "Devkmaravi",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Kamakhya_Temple_-_DEV_8829.jpg"
+  },
+  {
+    "city": "Hyderabad",
+    "landmark": "Charminar",
+    "artist": "DidierTais",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Charminar_Hyderabad_1.jpg"
+  },
+  {
+    "city": "Indore",
+    "landmark": "Rajwada",
+    "artist": "DeepakNigam",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Indore_Rajwada01.jpg"
+  },
+  {
+    "city": "Jaipur",
+    "landmark": "Hawa Mahal",
+    "artist": "Chainwit.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:East_facade_Hawa_Mahal_Jaipur_from_ground_level_(July_2022)_-_img_01.jpg"
+  },
+  {
+    "city": "Jalandhar",
+    "landmark": "Devi Talab Mandir",
+    "artist": "Shivamsetu",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Devi_Talab_Mandir,_Jalandhar,_Punjab,_19_September_2017_(cropped).jpg"
+  },
+  {
+    "city": "Jammu",
+    "landmark": "Bahu Fort",
+    "artist": "Nvvchar",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Bahu_Fort,_Jammu,_India.jpg"
+  },
+  {
+    "city": "Jodhpur",
+    "landmark": "Mehrangarh",
+    "artist": "Sanhitasinha",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Mehrangarh_Fort_sanhita.jpg"
+  },
+  {
+    "city": "Kanpur",
+    "landmark": "JK Temple",
+    "artist": "Sunshineroshan",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:JKTemple.JPG"
+  },
+  {
+    "city": "Kochi",
+    "landmark": "Chinese fishing nets, Fort Kochi",
+    "artist": "Tamanpreet Kaur",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Cheenavala_Fort_Kochi.jpg"
+  },
+  {
+    "city": "Kolkata",
+    "landmark": "Victoria Memorial, Kolkata",
+    "artist": "Subhrajyoti07",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Victoria_Memorial_situated_in_Kolkata.jpg"
+  },
+  {
+    "city": "Kota",
+    "landmark": "Chambal River at Garadia Mahadev",
+    "artist": "Hemantkrpali",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Chambal_River_meander.jpg"
+  },
+  {
+    "city": "Lucknow",
+    "landmark": "Rumi Darwaza",
+    "artist": "Rishabhgpt",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Rumi_Darwaza_-_DSC2797-01.jpg"
+  },
+  {
+    "city": "Ludhiana",
+    "landmark": "Gurdwara Dukh Niwaran Sahib",
+    "artist": "Benison",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Dukhniwaran_Sahib.jpg"
+  },
+  {
+    "city": "Mangaluru",
+    "landmark": "St. Aloysius Chapel",
+    "artist": "Haydn Blackey",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:St._Aloysius_Church_Mangalore.jpg"
+  },
+  {
+    "city": "Meerut",
+    "landmark": "Augarnath Temple",
+    "artist": "Whispyhistory",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Kali_Paltan_Mandir,_Meerut.jpg"
+  },
+  {
+    "city": "Mumbai",
+    "landmark": "Gateway of India",
+    "artist": "Sachinyadav99990",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Gateway_of_India_,_Mumbai,_India.jpg"
+  },
+  {
+    "city": "Mysuru",
+    "landmark": "Mysore Palace",
+    "artist": "Gana P Nambiar",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Exterior_of_the_Mysore_Palace,_Mysore,_Karnataka,_2018.jpg"
+  },
+  {
+    "city": "Nagpur",
+    "landmark": "Deekshabhoomi",
+    "artist": "Nikkul ( talk )",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Dheekshabhoomi_in_Nagpur.jpg"
+  },
+  {
+    "city": "Nashik",
+    "landmark": "Kalaram Temple",
+    "artist": "Pradeep717",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Kalaram_Temple_Nashik_Corner_View.jpg"
+  },
+  {
+    "city": "Navi Mumbai",
+    "landmark": "Palm Beach Road",
+    "artist": "Rohini",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Palm_Beach_Road,_Belapur,_Navi_Mumbai.jpg"
+  },
+  {
+    "city": "Noida",
+    "landmark": "Okhla Bird Sanctuary",
+    "artist": "Akhilan",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Okhla_bird_sanctuary_Entrance.jpeg"
+  },
+  {
+    "city": "Patna",
+    "landmark": "Golghar",
+    "artist": "कवि कलाकार हिमांशु मान्ने (Poet artist himanshu manne)",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Golghar_%E0%A5%AA.jpg"
+  },
+  {
+    "city": "Prayagraj",
+    "landmark": "Allahabad Fort",
+    "artist": "Vyomtripathi",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Akbar_Fort_Allahabad.jpg"
+  },
+  {
+    "city": "Pune",
+    "landmark": "Shaniwar Wada",
+    "artist": "DesiBoy101",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Front_view_of_Shaniwar_Wada_illuminated.jpg"
+  },
+  {
+    "city": "Raipur",
+    "landmark": "Vivekananda Sarovar",
+    "artist": "Theasg sap",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Vivekananda_Raipur1.JPG"
+  },
+  {
+    "city": "Rajkot",
+    "landmark": "Watson Museum",
+    "artist": "Sneha N Shetty",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Watson_Museum.jpg"
+  },
+  {
+    "city": "Ranchi",
+    "landmark": "Jagannath Temple, Ranchi",
+    "artist": "Ms Sarah Welch",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:17th_century_Jagannath_temple_Ranchi_Jharkhand_-_9.jpg"
+  },
+  {
+    "city": "Shimla",
+    "landmark": "Christ Church, Shimla",
+    "artist": "ShashankSharma2511",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Christ_Church,_Shimla.jpg"
+  },
+  {
+    "city": "Sikar",
+    "landmark": "Harshnath Temple",
+    "artist": "Mahaveershekhawat77",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Harshnathtemple.jpg"
+  },
+  {
+    "city": "Surat",
+    "landmark": "Surat Castle",
+    "artist": "H.G. Rawlinson",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Surat_Fort,_front_View.jpg"
+  },
+  {
+    "city": "Thane",
+    "landmark": "Upvan Lake",
+    "artist": "Mandar Dewalkar",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Upvan_Lake_-_Night_View.JPG"
+  },
+  {
+    "city": "Thiruvananthapuram",
+    "landmark": "Padmanabhaswamy Temple",
+    "artist": "Rahulrnath001",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Sree_Padmanabhaswamy_temple_01.jpg"
+  },
+  {
+    "city": "Udaipur",
+    "landmark": "City Palace, Udaipur",
+    "artist": "Henrik Bennetsen",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Udaipur_City_Palace.jpg"
+  },
+  {
+    "city": "Vadodara",
+    "landmark": "Lakshmi Vilas Palace, Vadodara",
+    "artist": "Birsa Murmu",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Lakshmi_Vilas_Palace,_Vadodara.jpg"
+  },
+  {
+    "city": "Varanasi",
+    "landmark": "Dashashwamedh Ghat",
+    "artist": "Saaremees",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Dasaswamedh_ghat-varanasi_india-andres_larin.jpg"
+  },
+  {
+    "city": "Vijayawada",
+    "landmark": "Prakasam Barrage",
+    "artist": "IM3847",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Prakasam_Barrage_from_Vijayawada_to_Guntur_2_(November_2018).jpg"
+  },
+  {
+    "city": "Visakhapatnam",
+    "landmark": "Kailasagiri",
+    "artist": "kmdangi",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Kailasagiri.jpg"
+  }
+]

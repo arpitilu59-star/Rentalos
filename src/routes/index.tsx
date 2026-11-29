@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { PublicPlans } from "@/components/subscription/PublicPlans";
 import { KNOWN_CITIES, slugifyCity } from "@/lib/cities";
+import { CityGallery } from "@/components/CityGallery";
 import { SiteNavbar } from "@/components/SiteNavbar";
 import { LiveFeedCover } from "@/components/LiveFeedCover";
 
@@ -249,23 +250,13 @@ function MyrLanding() {
             </motion.div>
           </div>
 
-          {/* Hero visual = real marketplace cards with video previews */}
-          <div aria-label="Latest rooms" className="grid grid-cols-2 gap-3">
-            {loadingRooms
-              ? [0, 1].map((i) => (
-                  <div
-                    key={i}
-                    className="aspect-[4/5] rounded-2xl bg-muted motion-safe:animate-pulse"
-                  />
-                ))
-              : visibleRooms.slice(0, 2).map((r) => <RoomCard key={r.id} r={r} compact />)}
-            {!loadingRooms && visibleRooms.length === 0 && (
-              <div className="col-span-2 rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-                No rooms are published yet. Listings appear here as soon as landlords publish them.
-              </div>
-            )}
+          <div className="relative overflow-hidden rounded-[2rem] bg-[#fff0d5] shadow-sm">
+            <img src="/guide/move-in.webp" width="1100" height="733" fetchPriority="high"
+              alt="An owner welcomes a tenant into a sunny Indian apartment." className="block aspect-[3/2] w-full object-cover" />
           </div>
         </section>
+
+        <CityGallery />
 
         {/* ONE PLATFORM / HOW IT WORKS */}
         <section id="how-it-works" className="border-y border-border bg-card/50 scroll-mt-16">
@@ -584,13 +575,13 @@ function MyrLanding() {
             <Link to="/myr/browse" className="hover:text-foreground">
               Find Rentals
             </Link>
-            <a href="/#rentdesk" className="hover:text-foreground">
+            <a href="/for-landlords" className="hover:text-foreground">
               RentDesk
             </a>
             <Link to="/pricing" className="hover:text-foreground">
               Pricing
             </Link>
-            <a href="/#how-it-works" className="hover:text-foreground">
+            <a href="/how-it-works" className="hover:text-foreground">
               How It Works
             </a>
             <Link to="/about" className="hover:text-foreground">

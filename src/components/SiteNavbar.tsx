@@ -7,8 +7,8 @@ const LINKS = [
   { label: "Home", to: "/" },
   { label: "Find a Rental", to: "/myr/browse" },
   { label: "Find a Roommate", to: "/myr/roommates" },
-  { label: "RentDesk", to: "/#rentdesk" },
-  { label: "How It Works", to: "/#how-it-works" },
+  { label: "RentDesk", to: "/for-landlords" },
+  { label: "How It Works", to: "/how-it-works" },
   { label: "Pricing", to: "/pricing" },
   { label: "About", to: "/about" },
 ] as const;
@@ -22,17 +22,9 @@ function NavItem({
   className: string;
   onClick?: () => void;
 }) {
-  // Hash links point at sections on the homepage
-  if (item.to.startsWith("/#")) {
-    return (
-      <a href={item.to} className={className} onClick={onClick}>
-        {item.label}
-      </a>
-    );
-  }
   return (
     <Link
-      to={item.to as "/"}
+      to={item.to}
       className={className}
       onClick={onClick}
       activeOptions={{ exact: item.to === "/" }}
