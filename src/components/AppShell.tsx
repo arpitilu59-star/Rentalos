@@ -121,15 +121,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen flex flex-col md:flex-row bg-background text-foreground">
       <aside className="hidden md:flex w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
         <div className="px-6 py-5 flex items-center gap-2">
-          <div className="size-9 rounded-xl bg-primary text-primary-foreground grid place-items-center font-bold">
-            R
-          </div>
+          <img src="/brand/partner.webp" width="40" height="40" alt="" className="size-10 rounded-lg object-contain" />
           <div>
-            <div className="font-semibold leading-tight">RentDesk</div>
+            <div className="font-semibold leading-tight">RentalOS Partner</div>
             <div className="text-xs text-muted-foreground">PG & Rent Manager</div>
           </div>
         </div>
-        <nav aria-label="RentDesk" className="px-3 py-2 space-y-1">
+        <nav aria-label="RentalOS Partner" className="px-3 py-2 space-y-1">
           {GROUPS.map((group) => (
             <section key={group.label} className="pb-3">
               <h2 className="px-3 pb-2 pt-4 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
@@ -188,10 +186,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <header className="md:hidden flex items-center justify-between px-4 py-3 border-b border-border bg-sidebar relative">
         <div className="flex items-center gap-2">
-          <div className="size-8 rounded-lg bg-primary text-primary-foreground grid place-items-center font-bold text-sm">
-            R
-          </div>
-          <div className="font-semibold">RentDesk</div>
+          <img src="/brand/partner.webp" width="40" height="40" alt="" className="size-10 rounded-lg object-contain" />
+          <div className="font-semibold">RentalOS Partner</div>
         </div>
         <div className="flex items-center gap-1">
           <button
@@ -244,7 +240,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </header>
 
       <nav
-        aria-label="RentDesk mobile"
+        aria-label="RentalOS Partner mobile"
         className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-sidebar border-t border-sidebar-border flex gap-1 px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] justify-between"
       >
         {MOBILE_NAV.map((item) => {

@@ -21,7 +21,7 @@ export default function Feedback() {
   const [body, setBody] = useState("");
   const send = useMutation({
     mutationFn: () =>
-      api("feedback", { kind, body, platform: Platform.OS, appVersion: Constants.expoConfig?.version ?? null, screen: "RentDesk" }),
+      api("feedback", { kind, body, platform: Platform.OS, appVersion: Constants.expoConfig?.version ?? null, screen: "RentalOS Partner" }),
     onSuccess: () => setBody(""),
   });
   return (

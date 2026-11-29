@@ -1,3 +1,8 @@
+import { AdditionalCharges } from "@/components/AdditionalCharges";
+import {
+  AdditionalCharges as ChargesSchema,
+  type AdditionalCharge,
+} from "@/lib/additional-charges";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -353,6 +358,8 @@ function RoomForm({
   const [rent_amount, setRent] = useState(initial?.rent_amount?.toString() ?? "");
   const [water_per_person, setWater] = useState(initial?.water_per_person?.toString() ?? "");
   const [cleaning_amount, setCleaning] = useState(initial?.cleaning_amount?.toString() ?? "");
+  const [charges, setCharges] = useState<AdditionalCharge[]>(initial?.additional_charges ?? []);
+  const [electricity, setElectricity] = useState(String(initial?.electricity_per_unit ?? 0));
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [capacity, setCapacity] = useState(
     String((initial as { capacity?: number } | undefined)?.capacity ?? 1),
@@ -369,12 +376,20 @@ function RoomForm({
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
+    const validated = ChargesSchema.safeParse(charges);
+    if (!validated.success) {
+      setFormError(validated.error.issues[0].message);
+      setSaving(false);
+      return;
+    }
     const payload = {
+      additional_charges: validated.data,
+      electricity_per_unit: Number(electricity) || 0,
       property_id,
       room_number: room_number.trim(),
       rent_amount: Number(rent_amount) || 0,
-      water_per_person: water_per_person === "" ? null : Number(water_per_person),
-      cleaning_amount: cleaning_amount === "" ? null : Number(cleaning_amount),
+      water_per_person: water_per_person === "" ? 0 : Number(water_per_person),
+      cleaning_amount: cleaning_amount === "" ? 0 : Number(cleaning_amount),
       notes: notes || null,
       capacity: Math.min(50, Math.max(1, Math.round(Number(capacity)) || 1)),
       occupant_type: occupant || null,
@@ -444,6 +459,46 @@ function RoomForm({
               className={input}
             />
           </Field>
+          <AdditionalCharges value={charges} onChange={setCharges} />
+          <details className="rounded-xl border border-border p-3">
+            <summary className="cursor-pointer text-sm font-medium">
+              Metered charges & existing rates
+            </summary>
+            <p className="my-2 text-xs text-muted-foreground">
+              These room-specific rates are preserved for existing bills. Set a rate to zero if you
+              replace it with a flat additional charge.
+            </p>
+            <Field label="Electricity (₹ / unit)">
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={electricity}
+                onChange={(e) => setElectricity(e.target.value)}
+                className={input}
+              />
+            </Field>
+            <Field label="Water (₹ / person)">
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={water_per_person}
+                onChange={(e) => setWater(e.target.value)}
+                className={input}
+              />
+            </Field>
+            <Field label="Existing cleaning charge (₹)">
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={cleaning_amount}
+                onChange={(e) => setCleaning(e.target.value)}
+                className={input}
+              />
+            </Field>
+          </details>
           <Field label="Who will live here? (required to publish)">
             <div className="flex flex-wrap gap-2">
               {OCCUPANT_TYPES.map((o) => (
@@ -486,31 +541,6 @@ function RoomForm({
               tenant, and shown again when one leaves.
             </span>
           </Field>
-          <div className="rounded-xl bg-muted/40 p-3 space-y-2">
-            <div className="text-xs font-medium text-muted-foreground">
-              Per-room overrides (optional)
-            </div>
-            <Field label="Water per person (₹)">
-              <input
-                type="number"
-                min="0"
-                placeholder="default"
-                value={water_per_person}
-                onChange={(e) => setWater(e.target.value)}
-                className={input}
-              />
-            </Field>
-            <Field label="Cleaning amount (₹)">
-              <input
-                type="number"
-                min="0"
-                placeholder="default"
-                value={cleaning_amount}
-                onChange={(e) => setCleaning(e.target.value)}
-                className={input}
-              />
-            </Field>
-          </div>
           <Field label="Notes">
             <input
               value={notes ?? ""}

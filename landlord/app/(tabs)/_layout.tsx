@@ -111,7 +111,7 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: c.bg },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "RentDesk", tabBarIcon: icon("home-outline") }} />
+      <Tabs.Screen name="index" options={{ title: "RentalOS Partner", tabBarIcon: icon("home-outline") }} />
       <Tabs.Screen name="rooms" options={{ title: "Rooms", tabBarIcon: icon("bed-outline") }} />
       <Tabs.Screen
         name="requests"

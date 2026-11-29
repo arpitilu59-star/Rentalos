@@ -10,7 +10,7 @@ export const Route = createFileRoute("/pricing")({
     seo({
       title: "Pricing — Rentalos for landlords",
       description:
-        "Rentalos charges for the software you use, never a percentage of your rent. Compare the Free, RentDesk and RentalOS Management plans for landlords, societies and property managers.",
+        "Rentalos charges for the software you use, never a percentage of your rent. Compare the Free, RentalOS Partner and RentalOS Management plans for landlords, societies and property managers.",
       path: "/pricing",
     }),
 });
@@ -46,7 +46,7 @@ function PricingPage() {
       </section>
 
       <footer className="border-t border-border py-6 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} Rentalos · RentDesk
+        © {new Date().getFullYear()} Rentalos · RentalOS Partner
       </footer>
     </div>
   );

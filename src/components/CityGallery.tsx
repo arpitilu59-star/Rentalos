@@ -93,6 +93,7 @@ export function CityGallery() {
         </div>
       </div>
       <ul
+        key={expanded ? "all" : "featured"}
         id="city-gallery"
         ref={track}
         aria-label={expanded ? "All rental cities" : "Featured rental cities"}

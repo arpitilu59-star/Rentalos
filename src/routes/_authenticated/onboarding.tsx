@@ -69,7 +69,7 @@ function Onboarding() {
       <div className="w-full max-w-md">
         <div className="flex items-center gap-2 justify-center mb-6">
           <div className="size-10 rounded-xl bg-primary text-primary-foreground grid place-items-center font-bold">R</div>
-          <div className="text-xl font-semibold">Setup your RentDesk</div>
+          <div className="text-xl font-semibold">Setup your RentalOS Partner</div>
         </div>
 
         <div className="flex items-center gap-3 mb-4 text-xs">

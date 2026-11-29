@@ -13,6 +13,9 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: [
+      { find: "@/components/AccountSettings", replacement: resolve(here,"mock-settings.tsx") },
+      { find: "@/components/WhatsAppLinkCard", replacement: resolve(here,"mock-settings.tsx") },
+      { find: "@/lib/city-listing.functions", replacement: resolve(here,"mock-settings.tsx") },
       { find: "@/components/LiveFeedManager", replacement:resolve(here,"mock-panels.tsx") },
       { find: "@/integrations/supabase/client", replacement: resolve(here, "mock-client.ts") },
       {

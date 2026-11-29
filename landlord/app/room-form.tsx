@@ -1,3 +1,4 @@
+import { AdditionalCharges, type AdditionalCharge } from "@/components/AdditionalCharges";
 import React, { useEffect, useState } from "react";
 import { ScrollView } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -30,6 +31,10 @@ type R = {
   room_number: string;
   rent_amount: number;
   capacity: number;
+  additional_charges?: AdditionalCharge[];
+  electricity_per_unit?: number;
+  water_per_person?: number;
+  cleaning_amount?: number;
   occupant_type: string | null;
   room_size: string | null;
   parking_kind?: string | null;
@@ -66,6 +71,11 @@ export default function RoomForm() {
   const initial = props.data?.properties.flatMap((p) => p.rooms).find((r) => r.id === id);
   const [number, setNumber] = useState("");
   const [rent, setRent] = useState("");
+  const [charges, setCharges] = useState<AdditionalCharge[]>([]);
+  const [electricity, setElectricity] = useState("0");
+  const [water, setWater] = useState("0");
+  const [cleaning, setCleaning] = useState("0");
+  const [showRates, setShowRates] = useState(false);
   const [cap, setCap] = useState("1");
   const [occ, setOcc] = useState<string | null>(null);
   const [size, setSize] = useState<string | null>(null);
@@ -79,6 +89,10 @@ export default function RoomForm() {
   const [pNotes, setPNotes] = useState("");
   useEffect(() => {
     if (initial) {
+      setCharges(initial.additional_charges ?? []);
+      setElectricity(String(initial.electricity_per_unit ?? 0));
+      setWater(String(initial.water_per_person ?? 0));
+      setCleaning(String(initial.cleaning_amount ?? 0));
       setNumber(initial.room_number);
       setRent(String(initial.rent_amount));
       setCap(String(initial.capacity));
@@ -104,6 +118,10 @@ export default function RoomForm() {
         property_id,
         room_number: number,
         rent_amount: rent,
+        additional_charges: charges,
+        electricity_per_unit: electricity,
+        water_per_person: water,
+        cleaning_amount: cleaning,
         capacity: cap,
         occupant_type: occ,
         room_size: size,
@@ -148,6 +166,38 @@ export default function RoomForm() {
         keyboard="numeric"
         required
       />
+      <AdditionalCharges value={charges} onChange={guard.wrap(setCharges)} />
+      <Button
+        kind="ghost"
+        title="Metered charges & existing rates"
+        onPress={() => setShowRates(!showRates)}
+      />
+      {showRates && (
+        <View style={{ gap: 12 }}>
+          <Text style={{ color: c.muted }}>
+            Existing room rates stay unchanged. Set a rate to zero if replaced by a flat additional
+            charge.
+          </Text>
+          <Field
+            label="Electricity (₹ / unit)"
+            value={electricity}
+            onChange={guard.wrap(setElectricity)}
+            keyboard="numeric"
+          />
+          <Field
+            label="Water (₹ / person)"
+            value={water}
+            onChange={guard.wrap(setWater)}
+            keyboard="numeric"
+          />
+          <Field
+            label="Existing cleaning charge (₹)"
+            value={cleaning}
+            onChange={guard.wrap(setCleaning)}
+            keyboard="numeric"
+          />
+        </View>
+      )}
       <Field
         label="Tenant slots (beds)"
         value={cap}

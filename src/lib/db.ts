@@ -41,6 +41,8 @@ export type Room = {
   property_id: string;
   room_number: string;
   rent_amount: number;
+  additional_charges?: import("./additional-charges").AdditionalCharge[];
+  electricity_per_unit?: number | null;
   water_per_person: number | null;
   cleaning_amount: number | null;
   notes: string | null;
@@ -75,6 +77,7 @@ export type MeterReading = {
 };
 
 export type Bill = {
+  additional_charges?: import("./additional-charges").AdditionalCharge[];
   id: string;
   owner_id: string;
   room_id: string;

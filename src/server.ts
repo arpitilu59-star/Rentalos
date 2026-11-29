@@ -169,6 +169,14 @@ export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       const path = new URL(request.url).pathname;
+      if (path === "/api/auth/whatsapp/status" && request.method === "GET") {
+        const { phoneLoginReady } = await import("./lib/whatsapp/phone-auth.server");
+        return Response.json({ available: phoneLoginReady() }, {headers: {"cache-control": "no-store"}});
+      }
+      if (path === "/api/auth/whatsapp/send") {
+        const { handlePhoneHook } = await import("./lib/whatsapp/phone-auth.server");
+        return await handlePhoneHook(request);
+      }
       if (path === "/api/support/query") {
         const { handleSupportQuery } = await import("./lib/support.server");
         return await handleSupportQuery(request);

@@ -38,7 +38,7 @@ export default function RoomScreen() {
       const { data, error } = await supabase
         .from("rooms")
         .select(
-          "id, room_number, rent_amount, myr_deposit, occupant_type, room_size, myr_amenities, myr_description, myr_photos, properties(name, myr_city, city, myr_address, address, myr_cover_photos, terms_summary, myr_lat, myr_lng, latitude, longitude)",
+          "id, room_number, rent_amount, additional_charges, myr_deposit, occupant_type, room_size, myr_amenities, myr_description, myr_photos, properties(name, myr_city, city, myr_address, address, myr_cover_photos, terms_summary, myr_lat, myr_lng, latitude, longitude)",
         )
         .eq("id", id)
         .maybeSingle();
@@ -143,6 +143,7 @@ export default function RoomScreen() {
             {inr(r.rent_amount)}
             <Text style={{ color: c.muted, fontSize: 14, fontWeight: "500" }}> / month</Text>
           </Text>
+          {(r.additional_charges ?? []).map((charge: {label: string; amount: number}, i: number) => <Text key={i} style={{ color: c.text, marginTop: 6 }}>{charge.label}: {inr(charge.amount)} / month</Text>)}
           {r.myr_deposit != null && (
             <Text style={{ color: c.muted, marginTop: 2 }}>Deposit {inr(r.myr_deposit)}</Text>
           )}

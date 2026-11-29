@@ -7,7 +7,7 @@ const LINKS = [
   { label: "Home", to: "/" },
   { label: "Find a Rental", to: "/myr/browse" },
   { label: "Find a Roommate", to: "/myr/roommates" },
-  { label: "RentDesk", to: "/for-landlords" },
+  { label: "RentalOS Partner", to: "/for-landlords" },
   { label: "How It Works", to: "/how-it-works" },
   { label: "Pricing", to: "/pricing" },
   { label: "About", to: "/about" },
@@ -62,9 +62,7 @@ export function SiteNavbar() {
       <header className="border-b border-border bg-card/80 backdrop-blur sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
           <Link to="/" className="flex items-center gap-2 shrink-0" aria-label="RentalOS home">
-            <div className="size-8 rounded-xl bg-primary text-primary-foreground grid place-items-center font-bold">
-              R
-            </div>
+            <img src="/brand/mark.webp" width="40" height="40" alt="" className="size-10 rounded-lg object-contain" />
             <div className="font-semibold tracking-tight">RentalOS</div>
           </Link>
 

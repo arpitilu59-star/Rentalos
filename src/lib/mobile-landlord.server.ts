@@ -1,6 +1,7 @@
+import { AdditionalCharges } from "./additional-charges";
 /* eslint-disable @typescript-eslint/no-explicit-any -- joined rows from the service client */
 /**
- * Landlord features of the RentDesk app (/api/app/l/*). Same ownership + subscription rules as the web
+ * Landlord features of the RentalOS Partner app (/api/app/l/*). Same ownership + subscription rules as the web
  * server functions; the app additionally forces a COMPLETE listing (property, room, photos, terms)
  * before a room can be published.
  */
@@ -62,7 +63,7 @@ export async function isLandlord(a: any, me: string): Promise<boolean> {
   return !!role || (count ?? 0) > 0;
 }
 
-/** Called right after RentDesk sign-up: marks the new account as a landlord (same as web landlord signup). */
+/** Called right after RentalOS Partner sign-up: marks the new account as a landlord (same as web landlord signup). */
 export async function claimLandlord(me: string) {
   const a = await admin();
   // A person who already rents a room as a tenant keeps that; landlord role is simply added.
@@ -195,7 +196,7 @@ export async function listProperties(me: string) {
     a
       .from("rooms")
       .select(
-        "id, property_id, room_number, rent_amount, capacity, occupant_type, room_size, is_public, myr_available, myr_deposit, myr_amenities, myr_description, parking_kind, parking_vehicle, parking_covered, parking_reserved, parking_paid, parking_distance_m, parking_notes",
+        "id, property_id, room_number, rent_amount, additional_charges, electricity_per_unit, water_per_person, cleaning_amount, capacity, occupant_type, room_size, is_public, myr_available, myr_deposit, myr_amenities, myr_description, parking_kind, parking_vehicle, parking_covered, parking_reserved, parking_paid, parking_distance_m, parking_notes",
       )
       .eq("owner_id", me)
       .order("room_number"),
@@ -319,8 +320,10 @@ export async function saveRoom(me: string, body: Record<string, unknown>) {
     property_id,
     room_number,
     rent_amount: rent,
-    water_per_person: num(body.water_per_person),
-    cleaning_amount: num(body.cleaning_amount),
+    ...(body.additional_charges !== undefined ? { additional_charges: AdditionalCharges.parse(body.additional_charges) } : {}),
+    ...(body.electricity_per_unit !== undefined ? { electricity_per_unit: Math.max(0, num(body.electricity_per_unit) ?? 0) } : {}),
+    ...(body.water_per_person !== undefined ? { water_per_person: Math.max(0, num(body.water_per_person) ?? 0) } : {}),
+    ...(body.cleaning_amount !== undefined ? { cleaning_amount: Math.max(0, num(body.cleaning_amount) ?? 0) } : {}),
     notes: str(body.notes, 300) || null,
     capacity: Math.min(50, Math.max(1, Math.round(num(body.capacity) ?? 1))),
     occupant_type: OCC.includes(str(body.occupant_type, 20)) ? str(body.occupant_type, 20) : null,
@@ -1132,7 +1135,7 @@ export async function billDraft(me: string, body: Record<string, unknown>) {
   const { data: t } = await a
     .from("tenants")
     .select(
-      "id, name, room_id, persons, move_in_date, rent_share, initial_reading, rooms(id, room_number, rent_amount, water_per_person, cleaning_amount)",
+      "id, name, room_id, persons, move_in_date, rent_share, initial_reading, rooms(id, room_number, rent_amount, water_per_person, cleaning_amount, electricity_per_unit, additional_charges)",
     )
     .eq("id", tid)
     .eq("owner_id", me)
@@ -1171,10 +1174,11 @@ export async function billDraft(me: string, body: Record<string, unknown>) {
     rent_amount: Number(t.rent_share ?? t.rooms?.rent_amount ?? 0),
     prev_reading: Number(seedPrev),
     curr_reading: Number(latest?.reading ?? seedPrev),
-    electricity_per_unit: Number(st?.electricity_per_unit ?? 10),
+    additional_charges: t.rooms?.additional_charges ?? [],
+    electricity_per_unit: Number(t.rooms?.electricity_per_unit ?? 0),
     persons: (roomTenants ?? []).reduce((s: number, x: any) => s + Number(x.persons ?? 1), 0) || 1,
-    water_per_person: Number(t.rooms?.water_per_person ?? st?.water_per_person ?? 0),
-    cleaning_amount: Number(t.rooms?.cleaning_amount ?? st?.cleaning_amount ?? 0),
+    water_per_person: Number(t.rooms?.water_per_person ?? 0),
+    cleaning_amount: Number(t.rooms?.cleaning_amount ?? 0),
     previous_dues: (open ?? []).reduce(
       (s: number, b: any) => s + Number(b.total_amount) - Number(b.amount_paid ?? 0),
       0,
@@ -1247,10 +1251,10 @@ export async function createBill(me: string, body: Record<string, unknown>) {
       status: "pending",
       amount_paid: 0,
     })
-    .select("id")
+    .select("id,total_amount")
     .single();
   if (error) throw new Error(cleanDb(error.message));
-  return { id: data.id as string, total };
+  return { id: data.id as string, total: Number(data.total_amount) };
 }
 
 export async function markPaid(me: string, body: Record<string, unknown>) {
@@ -1313,7 +1317,7 @@ export async function emailReceipt(me: string, billId: string, amount: number): 
       .select("business_name, full_name")
       .eq("id", me)
       .maybeSingle();
-    const from = prof?.business_name || prof?.full_name || "RentDesk";
+    const from = prof?.business_name || prof?.full_name || "RentalOS Partner";
     const { buildReceiptHtml } = await import("./receipt");
     const html = buildReceiptHtml({
       invoiceId: billId,

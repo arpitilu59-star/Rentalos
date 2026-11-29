@@ -1,3 +1,4 @@
+import {PhoneEntry} from "@/components/PhoneEntry";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,7 +9,7 @@ import { GoogleButton, OrDivider } from "@/components/GoogleButton";
 import { Loader2, User, ArrowLeft } from "lucide-react";
 
 export const Route = createFileRoute("/tenant/login")({
-  component: TenantLogin,
+  component: () => <PhoneEntry role="tenant" legacy={<TenantLogin/>} />,
   head: () => ({
     meta: [{ title: "Tenant sign in — RentalOS" }, { name: "robots", content: "noindex" }],
   }),
@@ -29,7 +30,8 @@ function TenantLogin() {
   const getRedirect = () => {
     if (typeof window === "undefined") return null;
     const r = new URL(window.location.href).searchParams.get("redirect");
-    return r && r.startsWith("/") ? r : null;
+    if (!r) return null;
+    try { const dest = new URL(r, window.location.origin); return dest.origin === window.location.origin ? dest.href : null; } catch { return null; }
   };
   const goNext = () => {
     const r = getRedirect();

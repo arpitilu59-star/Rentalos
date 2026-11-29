@@ -42,7 +42,7 @@ const bills = [
 export const supabase = {
   auth: {
     getSession: async () => ({ data: { session: null } }),
-    getUser: async () => ({ data: { user: { user_metadata: { full_name: "Sample owner" } } } }),
+    getUser: async () => ({ data: { user: { id: "mock-owner", user_metadata: { full_name: "Sample owner" } } } }),
     signOut: async () => ({ error: null }),
   },
   storage:{from:()=>({createSignedUrl:async()=>({data:{signedUrl:null}})})},
@@ -56,6 +56,7 @@ export const supabase = {
       {},
       {
         get(_target, key) {
+          if ((key === "single" || key === "maybeSingle") && table === "profiles") return async () => ({data:{id:"mock-owner",full_name:"Sample Owner",business_name:"Sample PG",email:"sample@example.test",phone:"",address:"",city:"Jaipur",upi_id:"",bank_details:""},error:null});
           if(key==="single" && table==="myr_listings")return async()=>({error:null,data:{id:"sample",title:"Garden Residence",city:"Jaipur",state:"Rajasthan",status:"draft"}});
           if (key === "then")
             return Promise.resolve({ data, count: data.length, error: null }).then.bind(

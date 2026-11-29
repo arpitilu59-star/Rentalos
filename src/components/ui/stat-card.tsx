@@ -1,6 +1,6 @@
 /**
  * Shared metric/stat card — used across dashboards. Extracted from the
- * RentDesk dashboard's local version (which was already the right
+ * RentalOS Partner dashboard's local version (which was already the right
  * design) so every dashboard (landlord, admin, tenant) shares one
  * implementation instead of each redefining its own copy.
  */

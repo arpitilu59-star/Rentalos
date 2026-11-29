@@ -364,6 +364,7 @@ export type Database = {
       }
       bills: {
         Row: {
+            additional_charges: { label: string; amount: number }[]
           amount_paid: number
           archived: boolean
           bill_kind: string
@@ -400,6 +401,7 @@ export type Database = {
           whatsapp_sent_at: string | null
         }
         Insert: {
+            additional_charges?: { label: string; amount: number }[]
           amount_paid?: number
           archived?: boolean
           bill_kind?: string
@@ -436,6 +438,7 @@ export type Database = {
           whatsapp_sent_at?: string | null
         }
         Update: {
+            additional_charges?: { label: string; amount: number }[]
           amount_paid?: number
           archived?: boolean
           bill_kind?: string
@@ -2922,6 +2925,8 @@ export type Database = {
       }
       rooms: {
         Row: {
+            additional_charges: { label: string; amount: number }[]
+            electricity_per_unit: number | null
           auto_unpublished: boolean
           capacity: number
           cleaning_amount: number | null
@@ -2955,6 +2960,8 @@ export type Database = {
           water_per_person: number | null
         }
         Insert: {
+            additional_charges?: { label: string; amount: number }[]
+            electricity_per_unit?: number | null
           auto_unpublished?: boolean
           capacity?: number
           cleaning_amount?: number | null
@@ -2990,6 +2997,8 @@ export type Database = {
           water_per_person?: number | null
         }
         Update: {
+            additional_charges?: { label: string; amount: number }[]
+            electricity_per_unit?: number | null
           auto_unpublished?: boolean
           capacity?: number
           cleaning_amount?: number | null

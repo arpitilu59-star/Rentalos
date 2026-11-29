@@ -138,7 +138,7 @@ function AboutPage() {
             {
               icon: Home,
               title: "Landlords",
-              body: "RentDesk gives smaller property owners simple tools to manage properties, rooms, rent, bills, deposits, meters and tenants.",
+              body: "RentalOS Partner gives smaller property owners simple tools to manage properties, rooms, rent, bills, deposits, meters and tenants.",
             },
             {
               icon: Building2,
@@ -221,7 +221,7 @@ function AboutPage() {
               <div className="font-semibold text-foreground text-lg">Arpit Agrawal</div>
               <div className="text-sm text-primary">Founder</div>
               <p className="text-sm text-muted-foreground mt-3 leading-relaxed">
-                Rentalos is designed and built independently — the marketplace, RentDesk, the
+                Rentalos is designed and built independently — the marketplace, RentalOS Partner, the
                 verification system and the property-management tooling. The goal has stayed the
                 same since the first version: make renting less dependent on brokers, and give
                 landlords software that doesn't require an enterprise budget to use.
@@ -284,7 +284,7 @@ function AboutPage() {
       </motion.section>
 
       <footer className="border-t border-border py-6 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} Rentalos · RentDesk
+        © {new Date().getFullYear()} Rentalos · RentalOS Partner
       </footer>
     </div>
   );

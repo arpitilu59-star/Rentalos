@@ -1,3 +1,4 @@
+import { RentalStories } from "@/components/RentalScenes";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { seo, organizationSchema, websiteSchema } from "@/lib/seo";
 import { useEffect, useMemo, useState } from "react";
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/")({
     const base = seo({
       title: "RentalOS — The smarter way to rent, manage and live.",
       description:
-        "Discover verified rooms and rental properties across India with no brokerage. Landlords get RentDesk to manage rent, tenants, bills, deposits and maintenance in one place.",
+        "Discover verified rooms and rental properties across India with no brokerage. Landlords get RentalOS Partner to manage rent, tenants, bills, deposits and maintenance in one place.",
       path: "/",
     });
     return {
@@ -145,7 +146,7 @@ function MyrLanding() {
     { k: "Live", d: "Your rent, terms and room in one place", to: "/tenant/login" },
     { k: "Pay", d: "Clear bills with due dates", to: "/tenant/login" },
     { k: "Maintain", d: "Raise and track issues", to: "/tenant/login" },
-    { k: "Manage", d: "RentDesk for landlords", to: "/landlord/login" },
+    { k: "Manage", d: "RentalOS Partner for landlords", to: "/landlord/login" },
     { k: "Move", d: "Move-out records and deposit", to: "/landlord/login" },
   ] as const;
 
@@ -238,7 +239,7 @@ function MyrLanding() {
                 to="/landlord/login"
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring font-medium text-primary hover:underline"
               >
-                Manage with RentDesk <ArrowRight className="size-3.5" />
+                Manage with RentalOS Partner <ArrowRight className="size-3.5" />
               </Link>
               <span className="text-border">|</span>
               <Link
@@ -256,6 +257,7 @@ function MyrLanding() {
           </div>
         </section>
 
+        <RentalStories />
         <CityGallery />
 
         {/* ONE PLATFORM / HOW IT WORKS */}
@@ -435,7 +437,7 @@ function MyrLanding() {
         <section id="rentdesk" className="border-y border-border bg-accent/30 scroll-mt-16">
           <div className="max-w-6xl mx-auto px-4 py-12">
             <h2 className="text-2xl md:text-3xl font-semibold tracking-tight max-w-2xl">
-              RentDesk catches mistakes before they become billing problems.
+              RentalOS Partner catches mistakes before they become billing problems.
             </h2>
             <p className="mt-2 text-sm text-muted-foreground max-w-xl">
               For landlords: RentalOS tells you what needs your attention and checks every meter
@@ -500,7 +502,7 @@ function MyrLanding() {
               </div>
             </div>
             <p className="mt-3 text-[11px] text-muted-foreground">
-              Illustration of RentDesk with sample numbers.
+              Illustration of RentalOS Partner with sample numbers.
             </p>
           </div>
         </section>
@@ -529,7 +531,7 @@ function MyrLanding() {
             <div>
               <div className="font-semibold text-lg">Own a property?</div>
               <p className="text-sm text-muted-foreground mt-1">
-                List it, invite your tenants and run rent, bills and maintenance from RentDesk.
+                List it, invite your tenants and run rent, bills and maintenance from RentalOS Partner.
               </p>
             </div>
             <Link
@@ -563,7 +565,7 @@ function MyrLanding() {
       <footer className="border-t border-border">
         <div className="max-w-6xl mx-auto px-4 py-8 grid sm:grid-cols-[1.2fr_2fr] gap-6 text-sm">
           <div>
-            <div className="font-semibold">RentalOS</div>
+            <img src="/brand/rentalos.webp" width="108" height="98" loading="lazy" alt="RentalOS" className="mb-2 h-20 w-auto rounded-xl" />
             <p className="text-xs text-muted-foreground mt-1 max-w-xs">
               Rental discovery and rental management, together.
             </p>
@@ -576,7 +578,7 @@ function MyrLanding() {
               Find Rentals
             </Link>
             <a href="/for-landlords" className="hover:text-foreground">
-              RentDesk
+              RentalOS Partner
             </a>
             <Link to="/pricing" className="hover:text-foreground">
               Pricing
@@ -601,7 +603,7 @@ function MyrLanding() {
           </nav>
         </div>
         <div className="border-t border-border py-4 text-center text-[11px] text-muted-foreground">
-          © {new Date().getFullYear()} RentalOS · Powered by RentDesk
+          © {new Date().getFullYear()} RentalOS · Powered by RentalOS Partner
         </div>
       </footer>
     </div>

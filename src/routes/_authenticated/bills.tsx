@@ -1,3 +1,4 @@
+import { chargesTotal } from "@/lib/additional-charges";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -105,12 +106,12 @@ function BillsPage() {
         roomNumber: b.rooms?.room_number ?? "-",
         amount: paidAmount,
         paymentDate: new Date(),
-        businessName: profile?.business_name || profile?.full_name || "RentDesk",
+        businessName: profile?.business_name || profile?.full_name || "RentalOS Partner",
       });
       await sendReceiptFn({
         data: {
           to: b.tenants.email,
-          fromName: profile?.business_name || profile?.full_name || "RentDesk",
+          fromName: profile?.business_name || profile?.full_name || "RentalOS Partner",
           subject: "Payment Receipt",
           html,
         },
@@ -632,12 +633,12 @@ function RecordPaymentForm({
           roomNumber: bill.rooms?.room_number ?? "-",
           amount: newPaid,
           paymentDate: new Date(),
-          businessName: profile?.business_name || profile?.full_name || "RentDesk",
+          businessName: profile?.business_name || profile?.full_name || "RentalOS Partner",
         });
         await sendReceiptFn({
           data: {
             to: bill.tenants.email,
-            fromName: profile?.business_name || profile?.full_name || "RentDesk",
+            fromName: profile?.business_name || profile?.full_name || "RentalOS Partner",
             subject: "Payment Receipt",
             html,
           },
@@ -756,7 +757,9 @@ function GenerateBillForm({
     prev?.reading?.toString() ?? tenant?.initial_reading?.toString() ?? "0",
   );
   const [curr_reading, setCurr] = useState(latest?.reading?.toString() ?? "0");
-  const [rent_amount, setRentAmt] = useState((tenant?.rent_share ?? room?.rent_amount)?.toString() ?? "0");
+  const [rent_amount, setRentAmt] = useState(
+    (tenant?.rent_share ?? room?.rent_amount)?.toString() ?? "0",
+  );
   const [persons, setPersons] = useState(
     roomTenants.reduce((s, t) => s + t.persons, 0).toString() || "1",
   );
@@ -773,6 +776,7 @@ function GenerateBillForm({
   const [other_charges, setOther] = useState("0");
   const [other_charges_note, setOtherNote] = useState("");
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
     (async () => {
@@ -822,15 +826,13 @@ function GenerateBillForm({
   }, [tenant_id]);
 
   const units = Math.max(0, Number(curr_reading) - Number(prev_reading));
-  const electricity_amount = units * Number(settings.electricity_per_unit);
-  const water_per_person_rate =
-    room?.water_per_person != null
-      ? Number(room.water_per_person)
-      : Number(settings.water_per_person);
+  const electricity_amount = units * Number(room?.electricity_per_unit ?? 0);
+  const water_per_person_rate = room?.water_per_person != null ? Number(room.water_per_person) : 0;
   const water_amount = Number(persons) * water_per_person_rate;
-  const cleaning_amount =
-    room?.cleaning_amount != null ? Number(room.cleaning_amount) : Number(settings.cleaning_amount);
+  const cleaning_amount = room?.cleaning_amount != null ? Number(room.cleaning_amount) : 0;
+  const additionalTotal = chargesTotal(room?.additional_charges);
   const total_amount =
+    additionalTotal +
     Number(rent_amount) +
     electricity_amount +
     water_amount +
@@ -841,33 +843,40 @@ function GenerateBillForm({
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
-    const owner_id = await getOwnerId();
-    await supabase.from("bills").insert({
-      owner_id,
-      room_id,
-      tenant_id: tenant_id || null,
-      rent_period_start: rentStart,
-      rent_period_end: rentEnd,
-      rent_amount: Number(rent_amount),
-      elec_period_start: elecStart,
-      elec_period_end: elecEnd,
-      prev_reading: Number(prev_reading),
-      curr_reading: Number(curr_reading),
-      units_consumed: units,
-      electricity_amount,
-      persons: Number(persons),
-      water_amount,
-      cleaning_amount,
-      other_charges: Number(other_charges || 0),
-      other_charges_note: other_charges_note || null,
-      previous_dues: Number(previous_dues || 0),
-      total_amount,
-      due_date,
-      status: "pending",
-      amount_paid: 0,
-    });
-    setSaving(false);
-    onSaved();
+    setSaveError("");
+    try {
+      const owner_id = await getOwnerId();
+      const { error } = await supabase.from("bills").insert({
+        owner_id,
+        room_id,
+        tenant_id: tenant_id || null,
+        rent_period_start: rentStart,
+        rent_period_end: rentEnd,
+        rent_amount: Number(rent_amount),
+        elec_period_start: elecStart,
+        elec_period_end: elecEnd,
+        prev_reading: Number(prev_reading),
+        curr_reading: Number(curr_reading),
+        units_consumed: units,
+        electricity_amount,
+        persons: Number(persons),
+        water_amount,
+        cleaning_amount,
+        other_charges: Number(other_charges || 0),
+        other_charges_note: other_charges_note || null,
+        previous_dues: Number(previous_dues || 0),
+        total_amount,
+        due_date,
+        status: "pending",
+        amount_paid: 0,
+      });
+      if (error) throw error;
+      onSaved();
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : "Bill could not save. Try again.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -978,7 +987,7 @@ function GenerateBillForm({
             </div>
             <div className="text-xs text-muted-foreground">
               Units: <span className="font-semibold text-foreground">{units}</span> × ₹
-              {settings.electricity_per_unit} ={" "}
+              {room?.electricity_per_unit ?? 0} ={" "}
               <span className="font-semibold text-foreground">{formatINR(electricity_amount)}</span>
             </div>
           </div>
@@ -1043,6 +1052,14 @@ function GenerateBillForm({
             <Row k="Electricity" v={formatINR(electricity_amount)} />
             <Row k={`Water (${persons} × ₹${water_per_person_rate})`} v={formatINR(water_amount)} />
             <Row k="Cleaning" v={formatINR(cleaning_amount)} />
+            {(room?.additional_charges ?? []).map((row, i) => (
+              <Row key={i} k={row.label} v={formatINR(row.amount)} />
+            ))}
+            {saveError && (
+              <p role="alert" className="text-sm text-destructive">
+                {saveError}
+              </p>
+            )}
             {Number(other_charges) > 0 && (
               <Row k={other_charges_note || "Other"} v={formatINR(Number(other_charges))} />
             )}

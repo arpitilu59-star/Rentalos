@@ -1,23 +1,23 @@
 {
   "expo": {
-    "name": "RentDesk",
+    "name": "RentalOS Partner",
     "slug": "rentdesk",
     "scheme": "rentdesk",
-    "version": "1.1.1",
+    "version": "1.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
     "splash": {
       "image": "./assets/icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#70233b"
+      "backgroundColor": "#ce8d05"
     },
     "android": {
-      "versionCode": 2,
+      "versionCode": 4,
       "package": "in.rentalos.rentdesk",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/icon.png",
-        "backgroundColor": "#70233b"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ce8d05"
       },
       "permissions": [
         "android.permission.CAMERA",
@@ -37,7 +37,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "RentDesk aapke property aur payment ki photo ke liye gallery use karta hai.",
+          "photosPermission": "RentalOS Partner aapke property aur payment ki photo ke liye gallery use karta hai.",
           "cameraPermission": "Property ki live photo aur room video record karne ke liye camera chahiye.",
           "microphonePermission": "Room video record karne ke liye microphone chahiye."
         }

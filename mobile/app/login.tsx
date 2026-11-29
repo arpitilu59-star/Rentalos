@@ -1,5 +1,6 @@
+import {PhoneEntry} from "@/components/PhoneEntry";
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, View, Pressable } from "react-native";
+import { Image, KeyboardAvoidingView, Platform, ScrollView, View, Pressable } from "react-native";
 import { Text, TextInput } from "@/components/Text";
 import { supabase } from "@/lib/supabase";
 import { useColors, R } from "@/theme";
@@ -7,6 +8,9 @@ import { LangPicker } from "@/components/LangPicker";
 import { Button, ErrorText } from "@/components/ui";
 
 export default function Login() {
+   return <PhoneEntry legacy={<EmailLogin />} />;
+ }
+ function EmailLogin() {
   const c = useColors();
   const [mode, setMode] = useState<"in" | "up">("in");
   const [name, setName] = useState("");
@@ -43,9 +47,7 @@ export default function Login() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 24, gap: 12 }} keyboardShouldPersistTaps="handled">
         <View style={{ alignItems: "center", marginBottom: 12 }}>
-          <View style={{ width: 64, height: 64, borderRadius: 20, backgroundColor: c.primary, alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ color: c.onPrimary, fontSize: 30, fontWeight: "800" }}>R</Text>
-          </View>
+          <Image source={require("../assets/icon.png")} accessibilityLabel="RentalOS" style={{width:80,height:80,borderRadius:12}}/>
           <Text style={{ color: c.text, fontSize: 26, fontWeight: "800", marginTop: 12 }}>Rentalos</Text>
           <Text style={{ color: c.muted, marginTop: 4 }}>Rooms, rent aur roommates — ek jagah</Text>
           <View style={{ marginTop: 10 }}><LangPicker /></View>

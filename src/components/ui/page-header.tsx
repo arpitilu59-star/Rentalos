@@ -1,6 +1,6 @@
 /**
  * Shared page-header pattern — title + subtitle + optional right-side
- * action. Every RentDesk/admin page currently hand-rolls this as its
+ * action. Every RentalOS Partner/admin page currently hand-rolls this as its
  * own <div><h1>...</h1><p>...</p></div>, each slightly different
  * (different heading sizes, different spacing). This is the one
  * canonical version everything should use instead.

@@ -1,3 +1,4 @@
+import {PhoneEntry} from "@/components/PhoneEntry";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,7 +9,7 @@ import { GoogleButton, OrDivider } from "@/components/GoogleButton";
 import { Loader2, Building2, ArrowLeft } from "lucide-react";
 
 export const Route = createFileRoute("/landlord/login")({
-  component: LandlordLogin,
+  component: () => <PhoneEntry role="landlord" legacy={<LandlordLogin/>} />,
   head: () => ({
     meta: [{ title: "Landlord sign in — RentalOS" }, { name: "robots", content: "noindex" }],
   }),
@@ -93,7 +94,7 @@ function LandlordLogin() {
           </div>
           <div>
             <div className="font-semibold">Landlord portal</div>
-            <div className="text-xs text-muted-foreground">RentDesk & Rentalos listings</div>
+            <div className="text-xs text-muted-foreground">RentalOS Partner & Rentalos listings</div>
           </div>
         </div>
 

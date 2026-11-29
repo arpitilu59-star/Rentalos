@@ -104,7 +104,7 @@ function AuthLayout() {
 /**
  * UX gate only. Real enforcement is in server functions and database triggers,
  * so bypassing this component never grants access.
- * - feature missing + landlord has RentDesk data -> still open, READ-ONLY (DB blocks writes)
+ * - feature missing + landlord has RentalOS Partner data -> still open, READ-ONLY (DB blocks writes)
  * - feature missing + no data                     -> upgrade prompt
  */
 function EntitlementGate({ pathname }: { pathname: string }) {

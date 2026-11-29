@@ -299,7 +299,7 @@ export async function handleMobileApi(request: Request, path: string): Promise<R
         return json(
           {
             error:
-              "Ye RentDesk landlord app hai. Tenant account se yahan kaam nahi hota — Rentalos app use karein.",
+              "Ye RentalOS Partner landlord app hai. Tenant account se yahan kaam nahi hota — Rentalos app use karein.",
           },
           403,
         );

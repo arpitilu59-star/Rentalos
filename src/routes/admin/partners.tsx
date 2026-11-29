@@ -78,7 +78,7 @@ function PartnersPage() {
           <Building2 className="size-5 text-primary" /> Partner organizations
         </h1>
         <p className="text-xs text-muted-foreground mt-1">
-          Societies / property managers who bulk-sync their own inventory instead of using RentDesk
+          Societies / property managers who bulk-sync their own inventory instead of using RentalOS Partner
           directly.
         </p>
       </div>

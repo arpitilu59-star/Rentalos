@@ -526,7 +526,7 @@ function UserDetail({ userId, onBack }: { userId: string; onBack: () => void }) 
             onChange={(e) => setPlanCode(e.target.value as typeof planCode)}
           >
             <option value="FREE">Free (free access)</option>
-            <option value="RENTDESK">RentDesk</option>
+            <option value="RENTDESK">RentalOS Partner</option>
             <option value="RENTALOS_MANAGEMENT">Rentalos Management</option>
           </select>
           <input
@@ -625,7 +625,7 @@ function UserDetail({ userId, onBack }: { userId: string; onBack: () => void }) 
               value={dPlan}
               onChange={(e) => setDPlan(e.target.value as typeof dPlan)}
             >
-              <option value="RENTDESK">RentDesk</option>
+              <option value="RENTDESK">RentalOS Partner</option>
               <option value="RENTALOS_MANAGEMENT">Management</option>
             </select>
             <select

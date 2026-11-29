@@ -151,7 +151,7 @@ function SubscriptionPage() {
           )}
           {ent.source === "legacy_grandfather" && ent.status === "ACTIVE" && (
             <div className="text-xs text-primary rounded-lg bg-primary/10 px-3 py-2">
-              Complimentary RentDesk for early landlords.
+              Complimentary RentalOS Partner for early landlords.
             </div>
           )}
           {ent.source === "admin_grant" && ent.status === "ACTIVE" && (

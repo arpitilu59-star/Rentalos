@@ -1,10 +1,11 @@
+import {PhoneEntry} from "@/components/PhoneEntry";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { GoogleButton, OrDivider } from "@/components/GoogleButton";
 import { Loader2 } from "lucide-react";
 
-export const Route = createFileRoute("/signup")({ component: SignupPage });
+export const Route = createFileRoute("/signup")({ component: () => <PhoneEntry role="landlord" legacy={<SignupPage/>} /> });
 
 function SignupPage() {
   const nav = useNavigate();
@@ -34,8 +35,8 @@ function SignupPage() {
     <div className="min-h-screen grid place-items-center bg-background p-4">
       <div className="w-full max-w-sm">
         <div className="flex items-center gap-2 justify-center mb-6">
-          <div className="size-10 rounded-xl bg-primary text-primary-foreground grid place-items-center font-bold text-lg">R</div>
-          <div className="text-xl font-semibold">RentDesk</div>
+          <img src="/brand/partner.webp" alt="" className="size-10 rounded-lg" />
+          <div className="text-xl font-semibold">RentalOS Partner</div>
         </div>
         <div className="rounded-2xl bg-card border border-border p-6 shadow-card">
           <h1 className="text-2xl font-semibold tracking-tight">Create your account</h1>

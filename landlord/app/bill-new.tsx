@@ -10,6 +10,7 @@ import { Field } from "@/lib/ui2";
 import { useColors, R, inr, dmy } from "@/theme";
 
 type D = {
+  additional_charges: { label: string; amount: number }[];
   tenant: { id: string; name: string };
   room: string;
   rent_period_start: string;
@@ -68,7 +69,9 @@ export default function BillNew() {
   const units = Math.max(0, n("curr_reading") - n("prev_reading"));
   const elec = units * n("electricity_per_unit");
   const water = Math.max(1, n("persons")) * n("water_per_person");
+  const additionalTotal = (q.data?.additional_charges ?? []).reduce((sum, x) => sum + Number(x.amount), 0);
   const total =
+    additionalTotal +
     n("rent_amount") +
     elec +
     water +
@@ -140,6 +143,7 @@ export default function BillNew() {
         onChange={set("rent_amount")}
         keyboard="numeric"
       />
+      {(q.data.additional_charges ?? []).map((row, index) => <Text key={index} style={{ color: c.text }}>{row.label}: {inr(row.amount)}</Text>)}
       <View style={{ flexDirection: "row", gap: 8 }}>
         <View style={{ flex: 1 }}>
           <Field

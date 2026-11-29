@@ -1,3 +1,4 @@
+import {ProfileEmail} from "@/components/ProfileEmail";
 import { createFileRoute, useParams } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -29,6 +30,7 @@ function Page() {
         </div>
       )}
       <div className="max-w-xl">
+        <ProfileEmail />
         <AccountSettings onSignedOutTo="/tenant/login" />
       </div>
     </TenantShell>

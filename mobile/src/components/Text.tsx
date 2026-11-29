@@ -10,8 +10,8 @@ const tr = (children: React.ReactNode, lang: Lang): React.ReactNode => {
 
 /** Drop-in <Text> that shows the user's chosen language (looks the text up in strings.ts). */
 export function Text({ children, ...rest }: TextProps) {
-  const { lang } = useLang();
-  return <RNText {...rest}>{tr(children, lang)}</RNText>;
+  const { lang, rtl } = useLang();
+  return <RNText {...rest} style={[{ writingDirection: rtl ? "rtl" : "ltr" }, rest.style]}>{tr(children, lang)}</RNText>;
 }
 
 export const TextInput = React.forwardRef<RNTextInput, TextInputProps>(function TextInput({ placeholder, ...rest }, ref) {

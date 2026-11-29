@@ -1,3 +1,4 @@
+import {ProfileEmail} from "@/components/ProfileEmail";
 import React, { useEffect, useState } from "react";
 import { Alert, Linking, ScrollView, Switch, View } from "react-native";
 import { useT } from "@/lib/i18n";
@@ -87,9 +88,10 @@ export default function Profile() {
       <Card>
         <Text style={{ color: c.muted, fontSize: 12, fontWeight: "700" }}>SIGNED IN AS</Text>
         <Text style={{ color: c.text, fontSize: 16, fontWeight: "700", marginTop: 3 }}>
-          {session?.user.email}
+          {session?.user.phone || session?.user.email}
         </Text>
       </Card>
+      <Card><ProfileEmail /></Card>
       <Card style={{ gap: 8 }}>
         <Text style={{ color: c.muted, fontSize: 12, fontWeight: "700" }}>MERA NAAM</Text>
         <TextInput

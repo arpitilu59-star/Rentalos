@@ -2,7 +2,7 @@
  * Centralised SEO metadata builder.
  *
  * Audit finding: every route was either inheriting the stale root
- * defaults (which still said "RentDesk – AI Rent Manager" and
+ * defaults (which still said "RentalOS Partner – AI Rent Manager" and
  * twitter:site "@Lovable") or hand-rolling a partial `meta` array with
  * just a title. No canonical URLs anywhere, no per-page Open Graph, and
  * no robots directives — meaning private dashboards were as indexable

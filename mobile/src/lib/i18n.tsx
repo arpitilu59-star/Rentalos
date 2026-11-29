@@ -1,29 +1,20 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { translate, type Lang } from "./translate";
+import { isLanguage, isRTL } from "../i18n/catalog";
 export type { Lang } from "./translate";
 export { translate, translateLoose } from "./translate";
-
-export const LANGS: Array<[Lang, string]> = [["hinglish", "Hinglish"], ["en", "English"], ["hi", "हिन्दी"]];
+export { LANGS } from "../i18n/catalog";
 const KEY = "rentalos_lang";
-
-type Ctx = { lang: Lang; setLang: (l: Lang) => void };
-const LangCtx = createContext<Ctx>({ lang: "hinglish", setLang: () => undefined });
-
+type Ctx = { lang: Lang; setLang: (lang: Lang) => void; rtl: boolean };
+const LangCtx = createContext<Ctx>({ lang: "en", setLang: () => undefined, rtl: false });
 export function LangProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("hinglish");
-  useEffect(() => {
-    AsyncStorage.getItem(KEY).then((v) => { if (v === "en" || v === "hi" || v === "hinglish") setLangState(v); }).catch(() => undefined);
-  }, []);
-  const setLang = useCallback((l: Lang) => { setLangState(l); AsyncStorage.setItem(KEY, l).catch(() => undefined); }, []);
-  const value = useMemo(() => ({ lang, setLang }), [lang, setLang]);
+  const [lang, setState] = useState<Lang>("en");
+  const changed = React.useRef(false);
+  useEffect(() => { let alive = true; AsyncStorage.getItem(KEY).then(v => { if (alive && !changed.current && v && isLanguage(v)) setState(v); }).catch(() => undefined); return () => { alive = false; }; }, []);
+  const setLang = useCallback((value: Lang) => { if (!isLanguage(value)) return; changed.current = true; setState(value); void AsyncStorage.setItem(KEY, value).catch(() => undefined); }, []);
+  const value = useMemo(() => ({ lang, setLang, rtl: isRTL(lang) }), [lang,setLang]);
   return <LangCtx.Provider value={value}>{children}</LangCtx.Provider>;
 }
-
 export const useLang = () => useContext(LangCtx);
-
-/** t("Some text") or t("Baaki {amt}", { amt }) in the chosen language. */
-export function useT() {
-  const { lang } = useLang();
-  return useCallback((src: string, vars?: Record<string, string | number>) => translate(src, lang, vars), [lang]);
-}
+export function useT() { const { lang } = useLang(); return useCallback((src: string, vars?: Record<string,string|number>) => translate(src,lang,vars),[lang]); }

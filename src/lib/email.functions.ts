@@ -4,7 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const Input = z.object({
   to: z.string().email().max(255),
-  fromName: z.string().min(1).max(120).default("RentDesk"),
+  fromName: z.string().min(1).max(120).default("RentalOS Partner"),
   subject: z.string().min(1).max(200),
   html: z.string().min(1).max(50_000),
 });

@@ -1,3 +1,4 @@
+import { RentalScene } from "@/components/RentalScenes";
 import { Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowRight, Check, Home, KeyRound, ReceiptText, Video } from "lucide-react";
 import { SiteNavbar } from "./SiteNavbar";
@@ -90,10 +91,10 @@ export function RentalGuide({ owner = false }: { owner?: boolean }) {
             </Link>
           </div>
           <img
-            src="/guide/move-in.webp"
+            src={owner ? "/guide/rent-ledger.webp" : "/guide/room-visit.webp"}
             width="1100"
             height="733"
-            alt="An owner hands over the keys as a tenant moves into a sunny apartment."
+            alt={owner ? "A landlord checks her rent ledger." : "A tenant visits a sunlit room in Jaipur."}
             className="w-full rounded-[2rem]"
           />
         </section>
@@ -103,7 +104,10 @@ export function RentalGuide({ owner = false }: { owner?: boolean }) {
         >
           {guide.steps.map(([title, body, Icon], i) => (
             <li key={title} className="relative rounded-3xl border border-border bg-card p-6">
-              <Icon className="mb-5 text-primary" size={30} aria-hidden="true" />
+              <div className="mb-5 overflow-hidden rounded-2xl">
+                <RentalScene kind={(["discover", "bills", "care"] as const)[i]} />
+              </div>
+              <Icon className="mb-3 text-primary" size={24} aria-hidden="true" />
               <h2 className="text-xl font-semibold">{title}</h2>
               <p className="mt-2 leading-relaxed text-muted-foreground">{body}</p>
               {i < guide.steps.length - 1 && (
@@ -121,17 +125,20 @@ export function RentalGuide({ owner = false }: { owner?: boolean }) {
         <section className="mt-16">
           <h2 className="text-3xl font-semibold tracking-tight">Inside RentalOS</h2>
           <div className="mt-5 grid gap-6 sm:grid-cols-2">
-            <figure className="rounded-3xl border border-border bg-card p-4">
-              <div className="grid h-80 place-items-center rounded-2xl bg-muted p-4">
+            <figure className="min-w-0 overflow-hidden rounded-3xl border border-border bg-card p-4">
+              <div className="flex h-80 min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-2xl bg-muted p-4">
                 <img
                   loading="lazy"
                   src={owner ? "/guide/owner-dashboard.webp" : "/guide/tenant-app.webp"}
                   alt={
                     owner
-                      ? "RentDesk dashboard with sample room activity and rent reminders"
+                      ? "RentalOS Partner dashboard with sample room activity and rent reminders"
                       : "RentalOS Android app welcome screen with language choices"
                   }
-                  className="max-h-full max-w-full object-contain"
+                  width="360"
+                  height="720"
+                  style={{ height: "100%", width: "100%", minHeight: 0, objectFit: "contain" }}
+                  className="block"
                 />
               </div>
               <figcaption className="mt-3 text-sm text-muted-foreground">
@@ -140,17 +147,21 @@ export function RentalGuide({ owner = false }: { owner?: boolean }) {
                   : "Tenant app · choose your language"}
               </figcaption>
             </figure>
-            <figure className="rounded-3xl border border-border bg-card p-4">
-              <div className="grid h-80 place-items-center rounded-2xl bg-muted p-4">
+            <figure className="min-w-0 overflow-hidden rounded-3xl border border-border bg-card p-4">
+              <div className="flex h-80 min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-2xl bg-muted p-4">
                 <a
                   href="/guide/listing-review.webp"
+                  className="flex h-full min-h-0 w-full items-center justify-center"
                   aria-label="View the website listing review screenshot at full size"
                 >
                   <img
                     loading="lazy"
                     src="/guide/listing-review.webp"
                     alt="RentalOS website showing the final review of a sample room listing"
-                    className="max-h-72 w-full object-contain"
+                    width="1280"
+                    height="720"
+                    style={{ height: "100%", width: "100%", objectFit: "contain" }}
+                    className="block"
                   />
                 </a>
               </div>

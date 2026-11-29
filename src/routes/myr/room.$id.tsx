@@ -121,6 +121,8 @@ type RoomDetailData = {
   id: string;
   room_number: string;
   rent_amount: number;
+  additional_charges?: { label: string; amount: number }[];
+  electricity_per_unit?: number;
   myr_amenities: string[] | null;
   occupant_type?: string | null;
   room_size?: string | null;
@@ -167,7 +169,7 @@ function RoomDetail() {
       const { data } = await supabase
         .from("rooms")
         .select(
-          "id, room_number, rent_amount, occupant_type, room_size, myr_amenities, myr_description, myr_deposit, myr_photos, properties!inner(id, name, myr_city, myr_address, city, address, myr_description, property_type)",
+          "id, room_number, rent_amount, additional_charges, electricity_per_unit, occupant_type, room_size, myr_amenities, myr_description, myr_deposit, myr_photos, properties!inner(id, name, myr_city, myr_address, city, address, myr_description, property_type)",
         )
         .eq("id", id)
         .eq("is_public", true)

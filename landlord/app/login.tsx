@@ -1,3 +1,5 @@
+import {PhoneEntry} from "@/components/PhoneEntry";
+import { LangPicker } from "@/components/LangPicker";
 import React, { useState } from "react";
 import { Image, KeyboardAvoidingView, Platform, ScrollView, View, Pressable } from "react-native";
 import { Text, TextInput } from "@/components/Text";
@@ -10,6 +12,9 @@ import { Button, ErrorText } from "@/components/ui";
 
 /** Landlord-only entry: sign-up creates a landlord account; sign-in refuses tenant accounts. */
 export default function Login() {
+   return <PhoneEntry legacy={<EmailLogin />} />;
+ }
+ function EmailLogin() {
   const c = useColors();
   const qc = useQueryClient();
   const [mode, setMode] = useState<"in" | "up">("in");
@@ -79,10 +84,10 @@ export default function Login() {
         );
       const me = await api<{ landlord: boolean }>("l/me");
       if (!me.landlord) {
-        setAuthNotice("Ye account tenant ka hai. RentDesk sirf landlords ke liye hai.");
+        setAuthNotice("Ye account tenant ka hai. RentalOS Partner sirf landlords ke liye hai.");
         await supabase.auth.signOut();
         throw new Error(
-          "Ye account tenant ka hai. RentDesk sirf landlords ke liye hai — tenant Rentalos app use karein. Landlord banna hai to 'Naya account' se landlord signup karein.",
+          "Ye account tenant ka hai. RentalOS Partner sirf landlords ke liye hai — tenant Rentalos app use karein. Landlord banna hai to 'Naya account' se landlord signup karein.",
         );
       }
     } catch (e) {
@@ -115,7 +120,7 @@ export default function Login() {
             style={{ width: "100%", height: 142, borderRadius: 20, backgroundColor: c.soft }}
             accessibilityLabel="An owner welcoming a tenant to their new room" />
           <Text style={{ color: c.text, fontSize: 26, fontWeight: "800", marginTop: 12 }}>
-            RentDesk
+            RentalOS Partner
           </Text>
           <Text style={{ color: c.muted, marginTop: 4, textAlign: "center" }}>
             Landlords ke liye — rooms, tenants aur rent ek jagah
@@ -147,6 +152,7 @@ export default function Login() {
           secureTextEntry
           style={input}
         />
+        <LangPicker />
         <ErrorText error={err} />
         {info ? <Text style={{ color: c.ok, fontSize: 13 }}>{info}</Text> : null}
         <Button

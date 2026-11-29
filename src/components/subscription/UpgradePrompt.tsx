@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Lock } from "lucide-react";
 
 const NAMES: Record<string, string> = {
-  rentdesk_core: "RentDesk (tenants, bills, meters, deposits, moves and tickets)",
+  rentdesk_core: "RentalOS Partner (tenants, bills, meters, deposits, moves and tickets)",
   payment_verification: "Payment verification",
   partner_import: "Partner bulk import",
   advanced_analytics: "Advanced analytics",

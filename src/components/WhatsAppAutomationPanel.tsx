@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { getMyAutomationStatus } from "@/lib/whatsapp.admin.functions";
 
-/** RentDesk: shows REAL WhatsApp automation state. Renders nothing on error. */
+/** RentalOS Partner: shows REAL WhatsApp automation state. Renders nothing on error. */
 export function WhatsAppAutomationPanel() {
   const fn = useServerFn(getMyAutomationStatus);
   const q = useQuery({ queryKey: ["my-automation"], queryFn: () => fn(), retry: false });
