@@ -1,5 +1,5 @@
 import {ProfileEmail} from "@/components/ProfileEmail";
-import { createFileRoute, useParams } from "@tanstack/react-router";
+import { Link, createFileRoute, useParams } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { getTenantDashboard } from "@/lib/tenant.functions";
@@ -30,7 +30,8 @@ function Page() {
         </div>
       )}
       <div className="max-w-xl">
-        <ProfileEmail />
+        <Link to="/digilocker" className="mb-4 inline-flex min-h-11 items-center text-primary underline">Verify with DigiLocker</Link>
+      <ProfileEmail />
         <AccountSettings onSignedOutTo="/tenant/login" />
       </div>
     </TenantShell>

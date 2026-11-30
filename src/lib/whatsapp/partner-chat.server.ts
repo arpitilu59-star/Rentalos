@@ -1,0 +1,230 @@
+import { createHash } from "node:crypto";
+import {
+  actionConfirmation,
+  containsName,
+  expenseAmount,
+  normalize,
+  partnerIntent,
+} from "./partner-intents";
+import { getAdmin } from "./db";
+import * as landlord from "../mobile-landlord.server";
+import { chargesTotal } from "../additional-charges";
+
+const money = (n: number) => "₹" + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+const today = () =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+const help =
+  "Aap likh sakte hain: “Mere rooms dikhao”, “Kitna rent baaki hai?”, “Booking requests dikhao”, “Ravi ka bill banao” ya “Repair ka 500 kharcha add karo”.";
+type Command =
+  | { kind: "expense"; amount: number; category: string; note: string; spent_on: string }
+  | { kind: "bill"; tenant_id: string; quote: string };
+type Reply = { text: string; actionId?: string };
+type Draft = Awaited<ReturnType<typeof landlord.billDraft>>;
+function billDetails(d: Draft) {
+  const total =
+    d.rent_amount +
+    (d.curr_reading - d.prev_reading) * d.electricity_per_unit +
+    d.persons * d.water_per_person +
+    d.cleaning_amount +
+    d.previous_dues +
+    chargesTotal(d.additional_charges);
+  return `${d.tenant.name} · Room ${d.room}\n${d.rent_period_start} — ${d.rent_period_end}\nRent ${money(d.rent_amount)} · Draft total ${money(total)} · Due ${d.due_date}`;
+}
+const fingerprint = (draft: Draft) =>
+  createHash("sha256").update(JSON.stringify(draft)).digest("hex");
+
+export async function partnerChat(
+  uid: string,
+  phone: string,
+  messageId: string,
+  body: string,
+  contextId?: string,
+): Promise<Reply> {
+  const db = await getAdmin();
+  const t = body.slice(0, 600).trim(),
+    answer = actionConfirmation(t);
+  async function propose(command: Command, summary: string) {
+    const { data, error } = await db
+      .from("partner_chat_actions")
+      .insert({ user_id: uid, phone_e164: phone, inbound_id: messageId, command })
+      .select("id")
+      .single();
+    if (error) throw new Error("Could not save the confirmation.");
+    return {
+      actionId: String(data.id),
+      text:
+        summary +
+        "\nIs message par reply karke haan ya cancel likhein. Ya bhejein: haan " +
+        String(data.id).slice(0, 8),
+    };
+  }
+  if (answer) {
+    if (!contextId && !answer.reference)
+      return {
+        text: "Jis kaam ko confirm karna hai, uske preview par WhatsApp Reply se haan ya cancel likhein.",
+      };
+    let q = db
+      .from("partner_chat_actions")
+      .select("id,command")
+      .eq("user_id", uid)
+      .eq("phone_e164", phone)
+      .is("consumed_at", null)
+      .gt("expires_at", new Date().toISOString());
+    if (contextId) q = q.eq("reply_to", contextId);
+    const { data, error } = await q.order("expires_at", { ascending: false }).limit(50);
+    if (error) throw new Error("Could not check the pending action.");
+    const matches = (data ?? []).filter(
+      (r) => !answer.reference || String(r.id).startsWith(answer.reference),
+    );
+    if (matches.length !== 1)
+      return { text: "Yeh confirmation ab available nahi hai. Kaam dobara likhein." };
+    const selected = matches[0];
+    const { data: claimed, error: claimError } = await db
+      .from("partner_chat_actions")
+      .update({ consumed_at: new Date().toISOString() })
+      .eq("id", selected.id)
+      .eq("user_id", uid)
+      .eq("phone_e164", phone)
+      .is("consumed_at", null)
+      .gt("expires_at", new Date().toISOString())
+      .select("id")
+      .maybeSingle();
+    if (claimError || !claimed) return { text: "Yeh request expire ya process ho chuki hai." };
+    if (!answer.accept) return { text: "Cancel ho gaya." };
+    const cmd = selected.command as Command;
+    if (cmd.kind === "expense") {
+      await landlord.addExpense(uid, { ...cmd });
+      return { text: money(cmd.amount) + " ka kharcha record ho gaya." };
+    }
+    if (cmd.kind === "bill") {
+      const draft = await landlord.billDraft(uid, { tenant_id: cmd.tenant_id });
+      if (fingerprint(draft) !== cmd.quote)
+        return propose(
+          { kind: "bill", tenant_id: cmd.tenant_id, quote: fingerprint(draft) },
+          "Details badal gayi hain. Naya draft:\n" + billDetails(draft),
+        );
+      const saved = await landlord.createBill(uid, { ...draft, tenant_id: cmd.tenant_id });
+      return {
+        text: `${draft.tenant.name} ka bill ban gaya. Total ${money(saved.total)}. Due ${draft.due_date}.`,
+      };
+    }
+    throw new Error("Unknown action.");
+  }
+  const intent = partnerIntent(t);
+  if (intent === "expense") {
+    const amount = expenseAmount(t);
+    if (amount === null)
+      return {
+        text: "Ek amount aur kis cheez ka kharcha hai, saath mein likhein. Jaise: repair ka 500 kharcha add karo.",
+      };
+    const category = /repair|marammat|मरम्मत/i.test(t)
+      ? "repair"
+      : /safai|cleaning|सफाई/i.test(t)
+        ? "cleaning"
+        : /internet|wifi/i.test(t)
+          ? "internet"
+          : /bijli|electricity/i.test(t)
+            ? "electricity"
+            : /paani|water/i.test(t)
+              ? "water"
+              : "other";
+    return propose(
+      { kind: "expense", amount, category, note: t, spent_on: today() },
+      `Kharcha add karein? ${money(amount)} · ${category} · ${today()}\n${t}`,
+    );
+  }
+  if (intent === "tenants" || intent === "bill") {
+    const { data, error } = await db
+      .from("tenants")
+      .select("id,name,rooms(room_number)")
+      .eq("owner_id", uid)
+      .eq("active", true)
+      .order("name")
+      .limit(501);
+    if (error) throw new Error("Could not read your tenants.");
+    if (intent === "tenants")
+      return {
+        text:
+          (data ?? [])
+            .slice(0, 20)
+            .map((r) => r.name)
+            .join("\n") || "Koi active tenant nahi hai.",
+      };
+    if ((data?.length ?? 0) > 500)
+      return { text: "Is property list ke liye Partner app se tenant select karein." };
+    const room = /\broom\s+([\w-]+)/i.exec(t)?.[1];
+    const matches = (data ?? []).filter((r) => {
+      const name = String(r.name ?? "");
+      const apt = (r.rooms as unknown as { room_number?: string } | null)?.room_number;
+      return (
+        (containsName(t, name) || containsName(t, name.split(/\s+/)[0])) &&
+        (!room || normalize(String(apt ?? "")) === normalize(room))
+      );
+    });
+    if (matches.length !== 1)
+      return {
+        text: "Tenant ka poora naam aur room ke saath bill ki request likhein. Jaise: Ravi Sharma room 204 ka bill banao.",
+      };
+    const tenant = matches[0],
+      draft = await landlord.billDraft(uid, { tenant_id: tenant.id });
+    return propose(
+      { kind: "bill", tenant_id: tenant.id, quote: fingerprint(draft) },
+      "App ke current billing period ka draft:\n" + billDetails(draft),
+    );
+  }
+  if (intent === "home" || intent === "rooms") {
+    const h = await landlord.landlordHome(uid);
+    return {
+      text: `Rooms: ${h.rooms} · Beds: ${h.beds}\nOccupied: ${h.filled} · Vacant: ${h.vacant}`,
+    };
+  }
+  if (intent === "dues") {
+    const { data, error } = await db
+      .from("bills")
+      .select("total_amount,amount_paid,due_date")
+      .eq("owner_id", uid)
+      .eq("archived", false)
+      .neq("status", "paid")
+      .order("due_date")
+      .limit(101);
+    if (error) throw new Error("Could not load bills.");
+    const rows = (data ?? []).slice(0, 100);
+    return {
+      text: rows.length
+        ? `${rows.length} unpaid bills${data!.length > 100 ? " (first 100)" : ""}: ${money(rows.reduce((n, r) => n + Number(r.total_amount) - Number(r.amount_paid ?? 0), 0))}. Earliest due: ${rows[0].due_date}.`
+        : "Rent clear hai.",
+    };
+  }
+  if (intent === "expenses") {
+    const result = await landlord.listExpenses(uid, { month: today().slice(0, 7) });
+    return { text: "Is mahine ke recorded expenses (latest 300): " + money(result.total) };
+  }
+  if (intent === "requests" || intent === "repairs") {
+    const rows =
+      intent === "requests"
+        ? await db
+            .from("bookings")
+            .select("status,tenant_name")
+            .eq("landlord_id", uid)
+            .order("created_at", { ascending: false })
+            .limit(8)
+        : await db
+            .from("maintenance_tickets")
+            .select("status,title")
+            .eq("owner_id", uid)
+            .order("created_at", { ascending: false })
+            .limit(8);
+    if (rows.error) throw new Error("Could not read requests.");
+    return {
+      text:
+        (rows.data ?? [])
+          .map((r) => ("title" in r ? r.title : r.tenant_name) + " · " + r.status)
+          .join("\n") || "Koi request nahi mili.",
+    };
+  }
+  if (intent === "payments") {
+    const pending = await landlord.listPendingPayments(uid);
+    return { text: "Review ke liye payment proofs: " + pending.payments.length };
+  }
+  return { text: help };
+}

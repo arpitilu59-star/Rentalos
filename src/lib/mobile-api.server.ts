@@ -47,6 +47,10 @@ export async function handleMobileApi(request: Request, path: string): Promise<R
     const me = await userFromRequest(request);
     if (!me) return json({ error: "Please sign in again." }, 401);
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    if(path.startsWith("/api/app/digilocker/")){
+      const {documentAction}=await import("./digilocker.server");
+      return json(await documentAction(me,path.substring("/api/app/digilocker/".length),body));
+    }
 
     if (path === "/api/app/room/engagement") {
       const { recordEngagement } = await import("./room-insights.server");

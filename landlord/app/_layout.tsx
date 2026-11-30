@@ -45,6 +45,7 @@ function Gate() {
         <Stack.Screen name="login" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={!!session}>
+        <Stack.Screen name="digilocker" options={{title:t("DigiLocker verification")}} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="property-form" options={{ title: t("Property") }} />
         <Stack.Screen name="room-form" options={{ title: t("Room") }} />

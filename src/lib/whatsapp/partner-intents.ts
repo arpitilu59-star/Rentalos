@@ -1,0 +1,61 @@
+export type PartnerIntent =
+  | "bill"
+  | "expense"
+  | "home"
+  | "dues"
+  | "rooms"
+  | "tenants"
+  | "repairs"
+  | "requests"
+  | "payments"
+  | "expenses"
+  | "help"
+  | "unknown";
+export const normalize = (s: string) =>
+  s
+    .toLocaleLowerCase()
+    .normalize("NFKC")
+    .replace(/[^\p{L}\p{M}\p{N}.]+/gu, " ")
+    .trim();
+export function partnerIntent(raw: string): PartnerIntent {
+  const s = normalize(raw);
+  if (
+    /\b(bill|invoice)\b|बिल/.test(s) &&
+    /\b(bana\w*|bna\w*|generate|create|prepare|make)\b|बना/.test(s)
+  )
+    return "bill";
+  if (/expense|kharch|kharchaa|खर्च/.test(s))
+    return /\b(add|save|jod\w*|likh\w*|record)\b|जोड़|दर्ज/.test(s) ? "expense" : "expenses";
+  if (/overdue|pending rent|baak?ki|bakaya|outstanding|dues|बकाया/.test(s)) return "dues";
+  if (/vacan|khaali|khali|room list|mere rooms|available room|खाली|कमरे/.test(s)) return "rooms";
+  if (/tenant list|list tenants|mere tenants|kirayedar|किरायेदार/.test(s)) return "tenants";
+  if (/complaint|repair|maintenance|ticket|शिकायत/.test(s)) return "repairs";
+  if (/booking|request|बुकिंग/.test(s)) return "requests";
+  if (/payment|payment proof|भुगतान/.test(s)) return "payments";
+  if (/summary|dashboard|overview|hisab|hisaab|सारांश|हिसाब/.test(s)) return "home";
+  if (/^(hi|hello|namaste|help|menu|start|नमस्ते|मदद)$/.test(s)) return "help";
+  return "unknown";
+}
+export function expenseAmount(text: string) {
+  const hits = text
+    .replace(/(?<=\d),(?=\d)/g, "")
+    .match(/(?:^|[^\w.\-])\d+(?:\.\d{1,2})?(?![\w.])/g);
+  if (hits?.length !== 1) return null;
+  const value = Number(hits[0].replace(/[^\d.]/g, ""));
+  return value > 0 && value <= 10_000_000 ? value : null;
+}
+export function containsName(sentence: string, name: string) {
+  const clean = normalize(name);
+  return !!clean && (" " + normalize(sentence) + " ").includes(" " + clean + " ");
+}
+export function actionConfirmation(s: string) {
+  const match = /^(haan|ha|yes|confirm|हाँ|हां|cancel|nahi|नहीं)(?:\s+([0-9a-f]{8}))?[.!]?$/iu.exec(
+    s.trim(),
+  );
+  return match
+    ? {
+        accept: !["cancel", "nahi", "नहीं"].includes(match[1].toLowerCase()),
+        reference: match[2]?.toLowerCase(),
+      }
+    : null;
+}

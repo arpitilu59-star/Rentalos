@@ -18,13 +18,20 @@ export type MetaMessage = {
   from: string;
   type: string;
   text?: { body?: string };
+  context?: { id?: string };
 };
 export type MetaStatus = {
   id: string;
   status: string;
   errors?: { code?: number; title?: string; message?: string }[];
 };
-export type MetaChange = { value?: { messages?: MetaMessage[]; statuses?: MetaStatus[] } };
+export type MetaChange = {
+  value?: {
+    metadata?: { phone_number_id?: string };
+    messages?: MetaMessage[];
+    statuses?: MetaStatus[];
+  };
+};
 export type MetaPayload = { object?: string; entry?: { changes?: MetaChange[] }[] };
 
 const MAX_BODY_BYTES = 512 * 1024;
@@ -70,9 +77,14 @@ export async function handleWebhookEvent(request: Request): Promise<Response> {
 
   for (const entry of payload.entry ?? []) {
     for (const change of entry.changes ?? []) {
+      const senderId = process.env.META_WHATSAPP_PHONE_NUMBER_ID;
+      const trusted = Boolean(
+        secret && senderId && change.value?.metadata?.phone_number_id === senderId,
+      );
+      if (senderId && !trusted) continue;
       for (const msg of change.value?.messages ?? []) {
         try {
-          await handleIncomingMessage(msg);
+          await handleIncomingMessage(msg, trusted);
         } catch (e) {
           console.error("[whatsapp] inbound message failed:", e instanceof Error ? e.message : e);
         }
@@ -119,7 +131,7 @@ export async function handleStatusUpdate(st: MetaStatus): Promise<void> {
 const HELP_TEXT =
   "Rentalos here. You can ask:\n• When is my rent due?\n• What is my rent?\n• Payment status\n• Maintenance status\n• Dashboard link";
 
-export async function handleIncomingMessage(msg: MetaMessage): Promise<void> {
+export async function handleIncomingMessage(msg: MetaMessage, trusted = false): Promise<void> {
   if (!msg?.id || !msg.from) return;
   const supabaseAdmin = await getAdmin();
   const phone = `+${msg.from.replace(/[^\d]/g, "")}`;
@@ -147,14 +159,41 @@ export async function handleIncomingMessage(msg: MetaMessage): Promise<void> {
     throw new Error(`inbound log: ${logErr.message}`);
   }
 
-  if (!link.opted_in) return; // consent revoked: log only, don't reply
+  const body = msg.type === "text" ? (msg.text?.body?.trim() ?? "") : "";
+  if (trusted && /^(start|stop|chalu karo|band karo)$/i.test(body)) {
+    const optedIn = /^(start|chalu karo)$/i.test(body);
+    const { error } = await supabaseAdmin
+      .from("whatsapp_links")
+      .update({ opted_in: optedIn })
+      .eq("user_id", link.user_id)
+      .eq("phone_e164", phone)
+      .eq("verified", true);
+    if (error) throw new Error("Could not update WhatsApp preference.");
+    await sendTextMessage(
+      phone,
+      optedIn
+        ? "RentalOS WhatsApp chalu hai. Help likhkar kaam dekhein. Band karne ke liye STOP likhein."
+        : "RentalOS WhatsApp band ho gaya.",
+    );
+    return;
+  }
+  if (!link.opted_in) return;
 
   let reply: string;
+  let actionId: string | undefined;
   if (msg.type !== "text") {
     reply = "I can only read text messages for now. Send “help” to see what you can ask.";
   } else {
     try {
-      reply = await resolveIntent(intent, link.user_id);
+      const owner =
+        trusted &&
+        (await (await import("../mobile-landlord.server")).isLandlord(supabaseAdmin, link.user_id));
+      if (owner) {
+        const { partnerChat } = await import("./partner-chat.server");
+        const result = await partnerChat(link.user_id, phone, msg.id, body, msg.context?.id);
+        reply = result.text;
+        actionId = result.actionId;
+      } else reply = await resolveIntent(intent, link.user_id);
     } catch (e) {
       console.error("[whatsapp] intent resolution failed:", e instanceof Error ? e.message : e);
       reply =
@@ -162,6 +201,14 @@ export async function handleIncomingMessage(msg: MetaMessage): Promise<void> {
     }
   }
   const sent = await sendTextMessage(phone, reply);
+  if (actionId && sent.ok && !sent.mocked) {
+    const { error } = await supabaseAdmin
+      .from("partner_chat_actions")
+      .update({ reply_to: sent.id })
+      .eq("id", actionId)
+      .eq("user_id", link.user_id);
+    if (error) console.warn("[whatsapp] confirmation reply reference could not be saved");
+  }
   if (!sent.ok) console.error("[whatsapp] reply failed:", sent.error);
 }
 

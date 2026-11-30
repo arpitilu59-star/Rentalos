@@ -170,9 +170,7 @@ export default function Settings() {
               Review your submitted documents and verification status.
             </Text>
             {link("Open document verification", "/verification")}
-            <Text style={{ color: c.muted, fontSize: 12 }}>
-              DigiLocker is not available yet. Uploaded documents need review.
-            </Text>
+            {link("Verify with DigiLocker", "/digilocker")}
           </>
         )}
         {tab === "Bank details" && (

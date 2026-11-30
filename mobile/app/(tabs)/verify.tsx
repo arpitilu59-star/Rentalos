@@ -1,3 +1,4 @@
+import {router} from "expo-router";
 import React, { useState } from "react";
 import { Image, ScrollView, View } from "react-native";
 import { Text } from "@/components/Text";
@@ -37,6 +38,7 @@ export default function Verify() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
+      <Button kind="ghost" title="Verify with DigiLocker" onPress={()=>router.push("/digilocker" as never)} />
       <ErrorText error={q.error} />
       <Card style={{ backgroundColor: d?.verified ? c.soft : c.card, flexDirection: "row", gap: 12, alignItems: "center" }}>
         <Ionicons name={d?.verified ? "shield-checkmark" : "shield-outline"} size={40} color={d?.verified ? c.primary : c.muted} />

@@ -225,10 +225,7 @@ export function SettingsPage() {
               >
                 Open document verification
               </Link>
-              <p className="text-sm text-muted-foreground">
-                DigiLocker verification is not available yet. Uploading a document does not
-                automatically mark it verified.
-              </p>
+              <Link to="/digilocker" className="block py-2 text-primary underline">Verify with DigiLocker</Link>
             </div>
           )}
           {tab === "account" && (
