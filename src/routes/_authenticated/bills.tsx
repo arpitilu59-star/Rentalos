@@ -1,3 +1,4 @@
+import { useLandlordOwner } from "@/lib/landlord-owner";
 import { chargesTotal } from "@/lib/additional-charges";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -58,6 +59,7 @@ type BillRow = Bill & {
 };
 
 function BillsPage() {
+  const ownerId = useLandlordOwner();
   const [bills, setBills] = useState<BillRow[]>([]);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [tenants, setTenants] = useState<Tenant[]>([]);
@@ -78,11 +80,12 @@ function BillsPage() {
       supabase
         .from("bills")
         .select("*, rooms(room_number), tenants(name, phone, email, move_in_date)")
+        .eq("owner_id", ownerId)
         .order("created_at", { ascending: false }),
-      supabase.from("rooms").select("*").order("room_number"),
-      supabase.from("tenants").select("*").eq("active", true),
-      supabase.from("meter_readings").select("*").order("reading_date", { ascending: false }),
-      supabase.from("profiles").select("*").maybeSingle(),
+      supabase.from("rooms").select("*").eq("owner_id", ownerId).order("room_number"),
+      supabase.from("tenants").select("*").eq("owner_id", ownerId).eq("active", true),
+      supabase.from("meter_readings").select("*").eq("owner_id", ownerId).order("reading_date", { ascending: false }),
+      supabase.from("profiles").select("*").eq("id", ownerId).maybeSingle(),
       getSettings().catch(() => null),
     ]);
     setBills((b ?? []) as BillRow[]);

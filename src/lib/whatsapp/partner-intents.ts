@@ -4,6 +4,8 @@ export type PartnerIntent =
   | "home"
   | "dues"
   | "rooms"
+  | "properties"
+  | "reports"
   | "tenants"
   | "repairs"
   | "requests"
@@ -19,6 +21,10 @@ export const normalize = (s: string) =>
     .trim();
 export function partnerIntent(raw: string): PartnerIntent {
   const s = normalize(raw);
+  if (/\b(?:not|never|nahi|nahin|mat|dont|don t|agar|unless)\b|नहीं|मत\s|अगर/iu.test(s))
+    return "unknown";
+  if (/\breports?\b|रिपोर्ट/.test(s)) return "reports";
+  if (/\bproperties\b|property list|meri property|प्रॉपर्टी/.test(s)) return "properties";
   if (
     /\b(bill|invoice)\b|बिल/.test(s) &&
     /\b(bana\w*|bna\w*|generate|create|prepare|make)\b|बना/.test(s)

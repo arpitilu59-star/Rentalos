@@ -1,21 +1,23 @@
 import { createHash } from "node:crypto";
-import {
-  actionConfirmation,
-  containsName,
-  expenseAmount,
-  normalize,
-  partnerIntent,
-} from "./partner-intents";
+import { actionConfirmation, expenseAmount, normalize, partnerIntent } from "./partner-intents";
 import { getAdmin } from "./db";
 import * as landlord from "../mobile-landlord.server";
 import { chargesTotal } from "../additional-charges";
+import {
+  isVacancyRequest,
+  matchPerson,
+  requestedOperation,
+  roomInMessage,
+} from "./partner-operations";
+import { applyOperation, previewOperation, type PartnerChange } from "./partner-operations.server";
 
 const money = (n: number) => "₹" + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 const today = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 const help =
-  "Aap likh sakte hain: “Mere rooms dikhao”, “Kitna rent baaki hai?”, “Booking requests dikhao”, “Ravi ka bill banao” ya “Repair ka 500 kharcha add karo”.";
+  "Kya karna hai? Aise likhein:\n• Khali rooms dikhao\n• Room 204 ka rent 7500 karo\n• Room 204 mein “WiFi” charge 300 add karo\n• Room 204 ki meter reading 1945 record karo\n• Ravi ka bill banao\n• Repair ka 500 kharcha add karo\n• Booking requests dikhao\n• Complaints dikhao\n• Monthly report dikhao";
 type Command =
+  | PartnerChange
   | { kind: "expense"; amount: number; category: string; note: string; spent_on: string }
   | { kind: "bill"; tenant_id: string; quote: string };
 type Reply = { text: string; actionId?: string };
@@ -108,7 +110,12 @@ export async function partnerChat(
         text: `${draft.tenant.name} ka bill ban gaya. Total ${money(saved.total)}. Due ${draft.due_date}.`,
       };
     }
-    throw new Error("Unknown action.");
+    return { text: await applyOperation(db, uid, cmd) };
+  }
+  const operation = requestedOperation(t);
+  if (operation) {
+    const preview = await previewOperation(db, uid, t, operation, today());
+    return preview.command ? propose(preview.command, preview.text) : { text: preview.text };
   }
   const intent = partnerIntent(t);
   if (intent === "expense") {
@@ -152,15 +159,12 @@ export async function partnerChat(
       };
     if ((data?.length ?? 0) > 500)
       return { text: "Is property list ke liye Partner app se tenant select karein." };
-    const room = /\broom\s+([\w-]+)/i.exec(t)?.[1];
-    const matches = (data ?? []).filter((r) => {
-      const name = String(r.name ?? "");
+    const room = roomInMessage(t);
+    const candidates = (data ?? []).filter((r) => {
       const apt = (r.rooms as unknown as { room_number?: string } | null)?.room_number;
-      return (
-        (containsName(t, name) || containsName(t, name.split(/\s+/)[0])) &&
-        (!room || normalize(String(apt ?? "")) === normalize(room))
-      );
+      return !room || normalize(String(apt ?? "")) === normalize(room);
     });
+    const matches = matchPerson(t, candidates);
     if (matches.length !== 1)
       return {
         text: "Tenant ka poora naam aur room ke saath bill ki request likhein. Jaise: Ravi Sharma room 204 ka bill banao.",
@@ -172,7 +176,66 @@ export async function partnerChat(
       "App ke current billing period ka draft:\n" + billDetails(draft),
     );
   }
-  if (intent === "home" || intent === "rooms") {
+  if (intent === "rooms" || intent === "properties") {
+    const {
+      properties,
+    }: {
+      properties: {
+        name: string;
+        rooms: { room_number: string; capacity: number; occupied: number; rent_amount: number }[];
+      }[];
+    } = await landlord.listProperties(uid);
+    if (intent === "properties")
+      return {
+        text:
+          properties
+            .map((p) => p.name + " · " + p.rooms.length + " rooms")
+            .slice(0, 30)
+            .join("\n") || "Koi property nahi mili.",
+      };
+    const rows = properties.flatMap((p) =>
+      p.rooms
+        .filter(
+          (r: { capacity: number; occupied: number }) =>
+            !isVacancyRequest(t) || Number(r.capacity ?? 1) > r.occupied,
+        )
+        .map(
+          (r: { room_number: string; capacity: number; occupied: number; rent_amount: number }) =>
+            p.name +
+            " · Room " +
+            r.room_number +
+            " · " +
+            money(r.rent_amount) +
+            " · " +
+            Math.max(0, Number(r.capacity ?? 1) - r.occupied) +
+            " beds free",
+        ),
+    );
+    return {
+      text:
+        rows.slice(0, 25).join("\n") +
+          (rows.length > 25 ? "\nLatest view: 25 of " + rows.length : "") ||
+        "Koi matching room nahi hai.",
+    };
+  }
+  if (intent === "reports") {
+    const { months } = await landlord.reports(uid);
+    return {
+      text: months
+        .map(
+          (m) =>
+            m.label +
+            " · billed " +
+            money(m.billed) +
+            " · collected " +
+            money(m.collected) +
+            " · expenses " +
+            money(m.expenses),
+        )
+        .join("\n"),
+    };
+  }
+  if (intent === "home") {
     const h = await landlord.landlordHome(uid);
     return {
       text: `Rooms: ${h.rooms} · Beds: ${h.beds}\nOccupied: ${h.filled} · Vacant: ${h.vacant}`,
@@ -204,13 +267,13 @@ export async function partnerChat(
       intent === "requests"
         ? await db
             .from("bookings")
-            .select("status,tenant_name")
+            .select("id,status,tenant_name")
             .eq("landlord_id", uid)
             .order("created_at", { ascending: false })
             .limit(8)
         : await db
             .from("maintenance_tickets")
-            .select("status,title")
+            .select("id,status,title")
             .eq("owner_id", uid)
             .order("created_at", { ascending: false })
             .limit(8);
@@ -218,7 +281,14 @@ export async function partnerChat(
     return {
       text:
         (rows.data ?? [])
-          .map((r) => ("title" in r ? r.title : r.tenant_name) + " · " + r.status)
+          .map(
+            (r) =>
+              ("title" in r ? r.title : r.tenant_name) +
+              " · " +
+              r.status +
+              " · ref " +
+              r.id.slice(0, 8),
+          )
           .join("\n") || "Koi request nahi mili.",
     };
   }

@@ -34,7 +34,10 @@ export const publishProperty = createServerFn({ method: "POST" })
     const { error } = await supabase
       .from("properties")
       .update(patch as never)
-      .eq("id", data.property_id);
+      .eq("id", data.property_id)
+      .eq("owner_id", userId)
+      .select("id")
+      .single();
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -65,7 +68,10 @@ export const publishRoom = createServerFn({ method: "POST" })
     const { error } = await supabase
       .from("rooms")
       .update(patch as never)
-      .eq("id", data.room_id);
+      .eq("id", data.room_id)
+      .eq("owner_id", userId)
+      .select("id")
+      .single();
     if (error) {
       if (/ROOM_FULL/.test(error.message))
         throw new Error(

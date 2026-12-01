@@ -1,3 +1,4 @@
+import { useLandlordOwner } from "@/lib/landlord-owner";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -103,15 +104,17 @@ function Lines({
 }
 
 function RentalTermsPage() {
+  const ownerId = useLandlordOwner();
   const qc = useQueryClient();
   const load = useServerFn(getMyPropertyTerms);
   const publish = useServerFn(publishRentalTerms);
   const props = useQuery({
-    queryKey: ["my-properties-lite"],
+    queryKey: ["my-properties-lite", ownerId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("properties")
         .select("id, name")
+        .eq("owner_id", ownerId)
         .order("created_at");
       if (error) throw new Error("Couldn't load your properties.");
       return data ?? [];
@@ -123,7 +126,7 @@ function RentalTermsPage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const detail = useQuery({
-    queryKey: ["my-terms", pid],
+    queryKey: ["my-terms", ownerId, pid],
     queryFn: () => load({ data: { propertyId: pid } }),
     enabled: !!pid,
     retry: false,
@@ -151,7 +154,7 @@ function RentalTermsPage() {
         `Published version ${r.version}. Existing booking requests keep what they accepted.`,
       );
       setNote("");
-      qc.invalidateQueries({ queryKey: ["my-terms", pid] });
+      qc.invalidateQueries({ queryKey: ["my-terms", ownerId, pid] });
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Couldn't publish. Please try again.");
     } finally {

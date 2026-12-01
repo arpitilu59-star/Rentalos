@@ -1,3 +1,4 @@
+import { useLandlordOwner } from "@/lib/landlord-owner";
 import { AdditionalCharges } from "@/components/AdditionalCharges";
 import {
   AdditionalCharges as ChargesSchema,
@@ -11,7 +12,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { formatINR, getOwnerId, type Property, type Room, type Tenant } from "@/lib/db";
+import { formatINR, type Property, type Room, type Tenant } from "@/lib/db";
 import { publishRoom } from "@/lib/bookings.functions";
 import { RoomOfferSettings } from "@/components/RoomOfferSettings";
 import { Plus, Pencil, Trash2, X, Globe2, EyeOff, Loader2, Video } from "lucide-react";
@@ -38,6 +39,7 @@ type RoomWithMyr = Room & {
 export const Route = createFileRoute("/_authenticated/rooms")({ component: RoomsPage });
 
 function RoomsPage() {
+  const ownerId = useLandlordOwner();
   const nav = useNavigate();
   const [rooms, setRooms] = useState<RoomWithMyr[]>([]);
   const [tenants, setTenants] = useState<Tenant[]>([]);
@@ -52,11 +54,12 @@ function RoomsPage() {
 
   const load = async () => {
     const [{ data: r }, { data: t }, { data: p }] = await Promise.all([
-      supabase.from("rooms").select("*").order("room_number"),
-      supabase.from("tenants").select("*").eq("active", true),
-      supabase.from("properties").select("*").order("name"),
+      supabase.from("rooms").select("*").eq("owner_id", ownerId).order("room_number"),
+      supabase.from("tenants").select("*").eq("owner_id", ownerId).eq("active", true),
+      supabase.from("properties").select("*").eq("owner_id", ownerId).order("name"),
     ]);
-    setRooms((r ?? []) as RoomWithMyr[]);
+    const ownedProperties = new Set((p ?? []).map(property => property.id));
+    setRooms((r ?? []).filter(room => ownedProperties.has(room.property_id)) as RoomWithMyr[]);
     setTenants((t ?? []) as Tenant[]);
     setProperties((p ?? []) as Property[]);
   };
@@ -88,7 +91,8 @@ function RoomsPage() {
   };
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this room? Tenants & bills will be removed too.")) return;
-    await supabase.from("rooms").delete().eq("id", id);
+    const { error } = await supabase.from("rooms").delete().eq("id", id).eq("owner_id", ownerId).select("id").single();
+    if (error) { alert("Could not delete this room. Please refresh and try again."); return; }
     load();
   };
 
@@ -353,6 +357,7 @@ function RoomForm({
   onClose: () => void;
   onSaved: (created?: RoomWithMyr) => void;
 }) {
+  const ownerId = useLandlordOwner();
   const [property_id, setProp] = useState(initial?.property_id ?? properties[0]?.id ?? "");
   const [room_number, setRoomNumber] = useState(initial?.room_number ?? "");
   const [rent_amount, setRent] = useState(initial?.rent_amount?.toString() ?? "");
@@ -397,10 +402,10 @@ function RoomForm({
     };
     try {
       const result = initial
-        ? await supabase.from("rooms").update(payload).eq("id", initial.id).select("*").single()
+        ? await supabase.from("rooms").update(payload).eq("id", initial.id).eq("owner_id", ownerId).select("*").single()
         : await supabase
             .from("rooms")
-            .insert({ ...payload, owner_id: await getOwnerId() })
+            .insert({ ...payload, owner_id: ownerId })
             .select("*")
             .single();
       if (result.error) throw result.error;

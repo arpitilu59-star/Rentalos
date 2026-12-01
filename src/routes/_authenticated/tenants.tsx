@@ -1,3 +1,4 @@
+import { useLandlordOwner } from "@/lib/landlord-owner";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/AppShell";
@@ -13,6 +14,7 @@ export const Route = createFileRoute("/_authenticated/tenants")({ component: Ten
 type TenantWithRoom = Tenant & { rooms: { room_number: string } | null };
 
 function TenantsPage() {
+  const ownerId = useLandlordOwner();
   const [tenants, setTenants] = useState<TenantWithRoom[]>([]);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [editing, setEditing] = useState<TenantWithRoom | null>(null);
@@ -24,8 +26,9 @@ function TenantsPage() {
       supabase
         .from("tenants")
         .select("*, rooms(room_number)")
+        .eq("owner_id", ownerId)
         .order("created_at", { ascending: false }),
-      supabase.from("rooms").select("*").order("room_number"),
+      supabase.from("rooms").select("*").eq("owner_id", ownerId).order("room_number"),
     ]);
     setTenants((t ?? []) as TenantWithRoom[]);
     setRooms((r ?? []) as Room[]);
@@ -36,7 +39,7 @@ function TenantsPage() {
 
   const del = async (id: string) => {
     if (!confirm("Remove tenant?")) return;
-    await supabase.from("tenants").delete().eq("id", id);
+    await supabase.from("tenants").delete().eq("id", id).eq("owner_id", ownerId);
     load();
   };
   const filtered = tenants.filter(
@@ -201,7 +204,7 @@ function TenantForm({
       initial_reading_photo: photoPath,
     };
     if (initial) {
-      await supabase.from("tenants").update(payload).eq("id", initial.id);
+      await supabase.from("tenants").update(payload).eq("id", initial.id).eq("owner_id", owner_id);
     } else {
       await supabase.from("tenants").insert({ ...payload, owner_id });
     }

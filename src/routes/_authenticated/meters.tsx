@@ -1,3 +1,4 @@
+import { useLandlordOwner } from "@/lib/landlord-owner";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -57,14 +58,15 @@ function TenantReadingApprovals({ onChanged }: { onChanged: () => void }) {
 }
 
 function MetersPage() {
+  const ownerId = useLandlordOwner();
   const [rooms, setRooms] = useState<Room[]>([]);
   const [readings, setReadings] = useState<MeterReading[]>([]);
   const [showForm, setShowForm] = useState(false);
 
   const load = async () => {
     const [{ data: r }, { data: m }] = await Promise.all([
-      supabase.from("rooms").select("*").order("room_number"),
-      supabase.from("meter_readings").select("*").order("reading_date", { ascending: false }),
+      supabase.from("rooms").select("*").eq("owner_id", ownerId).order("room_number"),
+      supabase.from("meter_readings").select("*").eq("owner_id", ownerId).order("reading_date", { ascending: false }),
     ]);
     setRooms((r ?? []) as Room[]);
     setReadings((m ?? []) as MeterReading[]);

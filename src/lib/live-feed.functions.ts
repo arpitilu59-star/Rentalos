@@ -105,7 +105,8 @@ export const submitLiveVideo = createServerFn({ method: "POST" })
     } else if (target.kind === "myr_room") {
       const { data: r, error } = await supabase
         .from("myr_listing_rooms")
-        .select("id, listing_id")
+        .select("id, myr_listings!inner(landlord_id)")
+        .eq("myr_listings.landlord_id", userId)
         .eq("id", target.id)
         .maybeSingle();
       if (error || !r) throw new Error("Room not found or not yours");
@@ -167,6 +168,7 @@ export const listMyLiveVideos = createServerFn({ method: "GET" })
       .select(
         "id, storage_path, verification_status, distance_m, random_prompt, duration_seconds, created_at, processing_status, processing_error",
       )
+      .eq("owner_id", context.userId)
       .eq(col, data.target.id)
       .order("created_at", { ascending: false });
     if (error) throw error;

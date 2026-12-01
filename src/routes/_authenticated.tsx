@@ -1,6 +1,8 @@
 import { seo } from "@/lib/seo";
 import { createFileRoute, Outlet, useNavigate, useLocation } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { LandlordOwner } from "@/lib/landlord-owner";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -23,16 +25,29 @@ export const Route = createFileRoute("/_authenticated")({
 function AuthLayout() {
   const nav = useNavigate();
   const { pathname } = useLocation();
-  const [state, setState] = useState<"loading" | "ready">("loading");
+  const cache = useQueryClient();
+  const [ownerId, setOwnerId] = useState<string | null>();
+  const previousOwner = useRef<string | null | undefined>(undefined);
+  const [readyOwner, setReadyOwner] = useState<string | null>(null);
+
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      const id = session?.user.id ?? null;
+      if (id === previousOwner.current) return;
+      if (previousOwner.current !== undefined) cache.clear();
+      previousOwner.current = id;
+      setReadyOwner(null);
+      setOwnerId(id);
+    });
+    return () => subscription.unsubscribe();
+  }, [cache]);
 
   useEffect(() => {
     let cancelled = false;
 
     const check = async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session) {
+      if (ownerId === undefined) return;
+      if (!ownerId) {
         nav({ to: "/landlord/login" });
         return;
       }
@@ -41,12 +56,12 @@ function AuthLayout() {
         supabase
           .from("profiles")
           .select("full_name, phone, primary_role")
-          .eq("id", session.user.id)
+          .eq("id", ownerId)
           .maybeSingle(),
-        supabase.from("properties").select("id").limit(1),
+        supabase.from("properties").select("id").eq("owner_id", ownerId).limit(1),
       ]);
 
-      if (cancelled) return;
+      if (cancelled || previousOwner.current !== ownerId) return;
 
       // Role guard — this subtree is landlord-only
       const role = profile?.primary_role ?? null;
@@ -64,10 +79,11 @@ function AuthLayout() {
       }
 
       const onboarded = !!profile?.full_name && !!profile?.phone && (props?.length ?? 0) > 0;
+      if (cancelled || previousOwner.current !== ownerId) return;
       if (!onboarded && pathname !== "/onboarding") {
         nav({ to: "/onboarding" });
       }
-      setState("ready");
+      setReadyOwner(ownerId);
       // Product analytics: one app_open per browser session; never blocks the UI.
       try {
         if (!sessionStorage.getItem("rentalos_open_tracked")) {
@@ -80,25 +96,30 @@ function AuthLayout() {
     };
 
     check();
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_e, s) => {
-      if (!s) nav({ to: "/landlord/login" });
-    });
     return () => {
       cancelled = true;
-      subscription.unsubscribe();
     };
-  }, [nav, pathname]);
+  }, [nav, pathname, ownerId]);
 
-  if (state === "loading") {
+  if (!ownerId || readyOwner !== ownerId) {
     return (
       <div className="min-h-screen grid place-items-center bg-background">
         <Loader2 className="size-6 animate-spin text-muted-foreground" />
       </div>
     );
   }
-  return <EntitlementGate pathname={pathname} />;
+  return <OwnerDashboard key={ownerId} ownerId={ownerId} pathname={pathname} />;
+}
+
+function OwnerDashboard({ownerId, pathname}: {ownerId:string; pathname:string}) {
+  const parent = useQueryClient();
+  const [cache] = useState(() => new QueryClient({defaultOptions: parent.getDefaultOptions()}));
+  useEffect(() => () => cache.clear(), [cache]);
+  return (
+    <LandlordOwner.Provider value={ownerId}>
+      <QueryClientProvider client={cache}><EntitlementGate pathname={pathname} /></QueryClientProvider>
+    </LandlordOwner.Provider>
+  );
 }
 
 /**

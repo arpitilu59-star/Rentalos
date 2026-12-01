@@ -240,7 +240,7 @@ export async function saveProperty(me: string, body: Record<string, unknown>) {
       .eq("owner_id", me)
       .maybeSingle();
     if (!own) throw new Error("Property not found.");
-    const { error } = await a.from("properties").update(payload).eq("id", id);
+    const { error } = await a.from("properties").update(payload).eq("id", id).eq("owner_id", me).select("id").single();
     if (error) throw new Error(cleanDb(error.message));
     return { id };
   }
@@ -339,7 +339,7 @@ export async function saveRoom(me: string, body: Record<string, unknown>) {
       .eq("owner_id", me)
       .maybeSingle();
     if (!r) throw new Error("Room not found.");
-    const { error } = await a.from("rooms").update(payload).eq("id", id);
+    const { error } = await a.from("rooms").update(payload).eq("id", id).eq("owner_id", me).select("id").single();
     if (error) throw new Error(cleanDb(error.message));
     return { id };
   }
@@ -552,7 +552,8 @@ export async function deletePhoto(me: string, body: Record<string, unknown>) {
     .eq("owner_id", me)
     .maybeSingle();
   if (!row) throw new Error("Photo not found.");
-  await a.from("live_feed_photos").delete().eq("id", id);
+  const { error } = await a.from("live_feed_photos").delete().eq("id", id).eq("owner_id", me).select("id").single();
+  if (error) throw new Error("Could not delete the photo.");
   await a.storage.from("live-feed-photos").remove([row.storage_path]);
   return { ok: true };
 }
@@ -880,10 +881,16 @@ export async function decideRequest(me: string, body: Record<string, unknown>) {
   if (!b || b.landlord_id !== me) throw new Error("Forbidden");
   if (b.status !== "pending") throw new Error("Ye request pehle hi decide ho chuki hai.");
   if (!accept) {
-    await a
+    const { data: rejected, error } = await a
       .from("bookings")
       .update({ status: "rejected", decided_at: new Date().toISOString() })
-      .eq("id", id);
+      .eq("id", id)
+      .eq("landlord_id", me)
+      .eq("status", "pending")
+      .select("id")
+      .maybeSingle();
+    if (error) throw new Error(cleanDb(error.message));
+    if (!rejected) throw new Error("Ye request pehle hi decide ho chuki hai.");
     return { ok: true };
   }
   const { acceptBookingAtomically } = await import("./offers.server");
@@ -2755,7 +2762,8 @@ export async function deleteVideo(me: string, body: Record<string, unknown>) {
     .eq("owner_id", me)
     .maybeSingle();
   if (!row) throw new Error("Video not found.");
-  await a.from("live_feed_videos").delete().eq("id", id);
+  const { error } = await a.from("live_feed_videos").delete().eq("id", id).eq("owner_id", me).select("id").single();
+  if (error) throw new Error("Could not delete the video.");
   const { mediaPaths } = await import("./video-media");
   await a.storage.from("live-feed-videos").remove(mediaPaths(row));
   return { ok: true };

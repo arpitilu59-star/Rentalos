@@ -1,0 +1,116 @@
+import { containsName, expenseAmount, normalize } from "./partner-intents";
+
+const digits = (text: string) =>
+  text.normalize("NFKC").replace(/[०-९]/g, (n) => String(n.charCodeAt(0) - 0x966));
+const negate =
+  /\b(?:not|never|nahi|nahin|mat|dont|don't|instead|except|maybe|agar|if|unless)\b|नहीं|मत\s|अगर/iu;
+const roomToken =
+  /(?:\broom|कमरा|कमरे|रूम)\s*(?:number\s*|no\.?\s*|#\s*)?([\p{L}\d]+(?:[-/][\p{L}\d]+)*)/iu;
+const setVerb = /\b(?:set|change|update|badal\w*|kar\s*do|karo|rakho|kardo)\b|बदल|करो|कर दो|रखो/iu;
+const addVerb = /\b(?:add|record|save|log|jod\w*|darj|likh\w*|daal\w*|dalo)\b|जोड़|दर्ज|लिख|डाल/iu;
+const rentWord = /\b(?:rent|kiraya|kiraaya)\b|किराया/iu;
+const chargeWord = /\b(?:charge|charges|fee)\b|शुल्क|चार्ज/iu;
+const meterWord = /\bmeter\b|मीटर/iu;
+const ticketWord = /\b(?:ticket|complaint|repair)\b|शिकायत/iu;
+const bookingWord = /\b(?:booking|reservation)\b|बुकिंग/iu;
+export type Operation =
+  | { kind: "rent" | "reading"; room: string; amount: number }
+  | { kind: "charge"; room: string; label: string; amount: number }
+  | { kind: "ticket"; status: "resolved" | "closed" | "in_progress" | "open" }
+  | { kind: "booking"; decision: "accept" | "reject"; date?: string }
+  | { kind: "clarify"; text: string };
+
+const ask = (text: string): Operation => ({ kind: "clarify", text });
+function unambiguousDate(raw: string) {
+  const dates = raw.match(/\b\d{4}-\d{2}-\d{2}\b/g) ?? [];
+  if (dates.length !== 1) return undefined;
+  const d = new Date(dates[0] + "T12:00:00Z");
+  return Number.isFinite(d.getTime()) && d.toISOString().startsWith(dates[0])
+    ? dates[0]
+    : undefined;
+}
+export function requestedOperation(body: string): Operation | undefined {
+  const raw = digits(body);
+  if (negate.test(raw) || /[?？]|\b(?:how|what if|kaise)\b|कैसे/iu.test(raw)) return;
+  if (bookingWord.test(raw)) {
+    const accept = /\b(?:accept|approve|manzoor)\b|स्वीकार|मंजूर/iu.test(raw);
+    const reject = /\b(?:reject|decline|deny)\b|अस्वीकार|नामंजूर/iu.test(raw);
+    if (accept && reject) return ask("Ek baar mein ek booking ka decision likhein.");
+    if (accept || reject) {
+      if (/\boffer\b|ऑफर/iu.test(raw))
+        return ask("Rent offer ka decision Partner mein Offers se karein.");
+      if (reject) return { kind: "booking", decision: "reject" };
+      const date = unambiguousDate(raw);
+      return date
+        ? { kind: "booking", decision: "accept", date }
+        : ask(
+            "Tenant ka naam aur move-in ki date likhein. Jaise: Ravi Sharma ki booking 2026-12-05 se accept karo.",
+          );
+    }
+  }
+  if (ticketWord.test(raw) && !/\b(?:kharch\w*|expense)\b|खर्च/iu.test(raw)) {
+    const choices = [
+      ["closed", /\b(?:close|band)\b|बंद/iu],
+      ["resolved", /\b(?:resolve|resolved|fixed|suljhao)\b|सुलझ/iu],
+      ["in_progress", /\b(?:start|in progress|shuru)\b|शुरू/iu],
+      ["open", /\breopen\b|दोबारा खोल/iu],
+    ] as const;
+    const found = choices.filter(([, re]) => re.test(raw));
+    if (found.length === 1) return { kind: "ticket", status: found[0][0] };
+    if (found.length > 1) return ask("Ek ticket aur ek naya status likhein.");
+  }
+  const room = roomToken.exec(raw);
+  if (!room) return;
+  const rest = raw.replace(room[0], " ");
+  const rent = rentWord.test(rest) && setVerb.test(rest);
+  const reading = meterWord.test(rest) && addVerb.test(rest);
+  const charge = chargeWord.test(rest) && addVerb.test(rest);
+  if (!rent && !reading && !charge) return;
+  if (
+    Number(rent) + Number(reading) + Number(charge) !== 1 ||
+    /\b(?:increase|decrease|raise|reduce|by|from|percent|tomorrow|kal|yesterday|instead|next|last|minus|plus|each|per day|daily|weekly|once)\b|%|कल|प्रतिशत|रोज़/iu.test(
+      rest,
+    )
+  ) {
+    return ask("Ek kaam aur final amount likhein. Jaise: Room 204 ka rent 7500 karo.");
+  }
+  const amount = expenseAmount(rest);
+  if (amount === null || /[-−]\s*(?:₹\s*)?\d/u.test(rest))
+    return ask("Room number ke saath ek final amount ya meter reading likhein.");
+  if (charge) {
+    const label =
+      /["“]([^"”\r\n]{1,80})["”]/u.exec(rest)?.[1]?.trim() ??
+      /(?:\b(?:ka|ki)|का|की)\s+([\p{L}][\p{L}\p{M} ]{0,55}?)\s+(?:charge|fee|शुल्क|चार्ज)\b/iu
+        .exec(rest)?.[1]
+        ?.trim();
+    if (!label || amount > 1_000_000)
+      return ask(
+        "Charge ka naam aur monthly amount likhein. Jaise: Room 204 mein “WiFi” charge 300 add karo.",
+      );
+    return { kind: "charge", room: room[1], amount, label };
+  }
+  if (rent && amount > 1_000_000) return ask("Monthly rent dobara check karein.");
+  return { kind: rent ? "rent" : "reading", room: room[1], amount };
+}
+
+export function matchPerson<T extends { name: string }>(text: string, rows: T[]): T[] {
+  const full = rows.filter((r) => containsName(text, r.name));
+  if (full.length) return full;
+  return rows.filter((r) => containsName(text, r.name.trim().split(/\s+/)[0]));
+}
+export function matchByTitle<T extends { id: string; title: string }>(
+  text: string,
+  rows: T[],
+): T[] {
+  const ref = /\bref\s+([0-9a-f]{8})\b/i.exec(text)?.[1]?.toLowerCase();
+  return rows.filter((r) => (ref ? r.id.startsWith(ref) : containsName(text, r.title)));
+}
+export function normalizedRoom(value: string) {
+  return digits(value).trim().toLowerCase();
+}
+export function roomInMessage(text: string) {
+  return roomToken.exec(digits(text))?.[1];
+}
+export function isVacancyRequest(text: string) {
+  return /vacan|khaali|khali|available room|खाली/iu.test(normalize(text));
+}

@@ -49,6 +49,7 @@ export const submitLivePhoto = createServerFn({ method: "POST" })
         .from("rooms")
         .select("id, properties(latitude, longitude)")
         .eq("id", data.target.id)
+        .eq("owner_id", userId)
         .maybeSingle();
       if (!r) throw new Error("Room not found or not yours.");
       const p = (r as unknown as { properties: { latitude: number | null; longitude: number | null } | null })
@@ -60,6 +61,7 @@ export const submitLivePhoto = createServerFn({ method: "POST" })
         .from("properties")
         .select("id, latitude, longitude")
         .eq("id", data.target.id)
+        .eq("owner_id", userId)
         .maybeSingle();
       if (!p) throw new Error("Property not found or not yours.");
       lat = (p.latitude as number | null) ?? null;
@@ -108,6 +110,7 @@ export const listMyLivePhotos = createServerFn({ method: "GET" })
     const { data: rows, error } = await context.supabase
       .from("live_feed_photos")
       .select("id, storage_path, verification_status, distance_m, created_at")
+      .eq("owner_id", context.userId)
       .eq(col, data.target.id)
       .order("created_at", { ascending: false });
     if (error) throw new Error("Couldn't load your photos.");
@@ -122,11 +125,10 @@ export const deleteLivePhoto = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    const { supabase } = context;
-    const { data: row } = await supabase.from("live_feed_photos").select("storage_path").eq("id", data.id).maybeSingle();
-    if (!row) throw new Error("Photo not found.");
-    const { error } = await supabase.from("live_feed_photos").delete().eq("id", data.id);
-    if (error) throw new Error("Couldn't delete the photo.");
+    const { supabase, userId } = context;
+    const { data: row, error } = await supabase.from("live_feed_photos").delete()
+      .eq("id", data.id).eq("owner_id", userId).select("storage_path").single();
+    if (error || !row) throw new Error("Couldn't delete the photo.");
     await supabase.storage.from("live-feed-photos").remove([row.storage_path as string]);
     return { ok: true };
   });

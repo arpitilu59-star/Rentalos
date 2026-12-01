@@ -1,3 +1,4 @@
+import { useLandlordOwner } from "@/lib/landlord-owner";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -6,7 +7,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { getOwnerId, type Property } from "@/lib/db";
+import { type Property } from "@/lib/db";
 import { getCurrentAddress } from "@/lib/geolocate";
 import { publishProperty } from "@/lib/bookings.functions";
 import {
@@ -32,6 +33,7 @@ type PropertyWithMyr = Property & {
 };
 
 function PropertiesPage() {
+  const ownerId = useLandlordOwner();
   const nav = useNavigate();
   const [items, setItems] = useState<PropertyWithMyr[]>([]);
   const [editing, setEditing] = useState<PropertyWithMyr | null>(null);
@@ -41,7 +43,7 @@ function PropertiesPage() {
   const publish = useServerFn(publishProperty);
 
   const load = async () => {
-    const { data } = await supabase.from("properties").select("*").order("created_at");
+    const { data } = await supabase.from("properties").select("*").eq("owner_id", ownerId).order("created_at");
     setItems((data ?? []) as PropertyWithMyr[]);
   };
   useEffect(() => {
@@ -51,7 +53,8 @@ function PropertiesPage() {
   const del = async (id: string) => {
     if (!confirm("Property delete karein? Iske saare rooms, tenants, bills bhi delete ho jayenge."))
       return;
-    await supabase.from("properties").delete().eq("id", id);
+    const { error } = await supabase.from("properties").delete().eq("id", id).eq("owner_id", ownerId).select("id").single();
+    if (error) { alert("Could not delete this property. Please refresh and try again."); return; }
     load();
   };
 
@@ -186,6 +189,7 @@ function PropertyForm({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const ownerId = useLandlordOwner();
   const [name, setName] = useState(initial?.name ?? "");
   const [city, setCity] = useState(initial?.city ?? "");
   const [address, setAddress] = useState(initial?.address ?? "");
@@ -225,8 +229,8 @@ function PropertyForm({
     };
     try {
       const result = initial
-        ? await supabase.from("properties").update(payload).eq("id", initial.id)
-        : await supabase.from("properties").insert({ ...payload, owner_id: await getOwnerId() });
+        ? await supabase.from("properties").update(payload).eq("id", initial.id).eq("owner_id", ownerId).select("id").single()
+        : await supabase.from("properties").insert({ ...payload, owner_id: ownerId });
       if (result.error) throw result.error;
       onSaved();
     } catch {

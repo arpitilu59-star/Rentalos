@@ -1,3 +1,4 @@
+import { useLandlordOwner } from "@/lib/landlord-owner";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/AppShell";
@@ -23,6 +24,7 @@ function median(nums: number[]) {
 }
 
 function AnalysisPage() {
+  const ownerId = useLandlordOwner();
   const { roomId } = Route.useParams();
   const [room, setRoom] = useState<Room | null>(null);
   const [readings, setReadings] = useState<MeterReading[]>([]);
@@ -34,17 +36,17 @@ function AnalysisPage() {
   useEffect(() => {
     (async () => {
       const [{ data: r }, { data: m }, { data: b }, { data: p }] = await Promise.all([
-        supabase.from("rooms").select("*").eq("id", roomId).maybeSingle(),
-        supabase.from("meter_readings").select("*").eq("room_id", roomId).order("reading_date"),
-        supabase.from("bills").select("*, tenants(name, phone, email)").eq("room_id", roomId).order("rent_period_start", { ascending: false }),
-        supabase.from("profiles").select("*").maybeSingle(),
+        supabase.from("rooms").select("*").eq("owner_id", ownerId).eq("id", roomId).maybeSingle(),
+        supabase.from("meter_readings").select("*").eq("owner_id", ownerId).eq("room_id", roomId).order("reading_date"),
+        supabase.from("bills").select("*, tenants(name, phone, email)").eq("owner_id", ownerId).eq("room_id", roomId).order("rent_period_start", { ascending: false }),
+        supabase.from("profiles").select("*").eq("id", ownerId).maybeSingle(),
       ]);
       setRoom((r as Room) ?? null);
       setReadings((m ?? []) as MeterReading[]);
       setBills(b ?? []);
       setProfile(p ?? null);
     })();
-  }, [roomId]);
+  }, [roomId, ownerId]);
 
 
   // Group readings by month (latest reading in each month) and compute consumption between months
