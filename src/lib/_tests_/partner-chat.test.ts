@@ -35,7 +35,7 @@ describe("landlord messages",()=>{
  });
  it("rejects unsigned OTP requests and uses the destination signed by Supabase",async()=>{
    const key=Buffer.alloc(32,3).toString("base64");
-   for(const [k,v] of Object.entries({WHATSAPP_PHONE_LOGIN_ENABLED:"true",META_WHATSAPP_ACCESS_TOKEN:"test",META_WHATSAPP_PHONE_NUMBER_ID:"test",META_WHATSAPP_AUTH_TEMPLATE:"test",SUPABASE_SMS_HOOK_SECRET:"v1,whsec_"+key}))vi.stubEnv(k,v);
+   for(const [k,v] of Object.entries({WHATSAPP_PHONE_LOGIN_ENABLED:"true",META_OTP_ACCESS_TOKEN:"test",META_OTP_PHONE_NUMBER_ID:"test",META_WHATSAPP_AUTH_TEMPLATE:"test",SUPABASE_SMS_HOOK_SECRET:"v1,whsec_"+key}))vi.stubEnv(k,v);
    const fetcher=vi.fn(async()=>Response.json({messages:[{id:"fixture"}]}));vi.stubGlobal("fetch",fetcher);
    const body=JSON.stringify({user:{phone_change:"919000000002"},sms:{otp:"123456",phone:"919000000001"}});
    const uri="https://example.test/hook";
@@ -44,6 +44,10 @@ describe("landlord messages",()=>{
    const now=new Date();const headers={"webhook-id":"fixture","webhook-timestamp":String(Math.floor(+now/1000)),"webhook-signature":new Webhook(key).sign("fixture",now,body)};
    expect((await handlePhoneHook(new Request(uri,{method:"POST",body,headers}))).status).toBe(200);
    expect(JSON.parse(String((fetcher.mock.calls[0] as unknown as [string,RequestInit])[1].body)).to).toBe("919000000001");
+   const documented=JSON.stringify({user:{phone:"+919000000003"},sms:{otp:"654321"}});
+   const signed={...headers,"webhook-signature":new Webhook(key).sign("fixture",now,documented)};
+   expect((await handlePhoneHook(new Request(uri,{method:"POST",body:documented,headers:signed}))).status).toBe(200);
+   expect(JSON.parse(String((fetcher.mock.calls[1] as unknown as [string,RequestInit])[1].body)).to).toBe("919000000003");
  });
  it("binds the DigiLocker callback to the initiating RentalOS account before exchanging the code",async()=>{
    for(const k of ["CLIENT_ID","CLIENT_SECRET","ISSUER_ID","DOCUMENT_TYPE","DOCUMENT_LABEL"])vi.stubEnv("DIGILOCKER_"+k,"test");

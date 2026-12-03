@@ -14,6 +14,21 @@ export type SendResult =
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
+const automationSender = () => ({
+  token: process.env.META_WHATSAPP_ACCESS_TOKEN,
+  id: process.env.META_WHATSAPP_PHONE_NUMBER_ID,
+});
+
+const verificationSender = () => ({
+  token: process.env.META_OTP_ACCESS_TOKEN,
+  id: process.env.META_OTP_PHONE_NUMBER_ID,
+});
+
+export function isVerificationConfigured(): boolean {
+  const { token, id } = verificationSender();
+  return Boolean(token && id && process.env.META_WHATSAPP_AUTH_TEMPLATE);
+}
+
 export function isMetaConfigured(): boolean {
   return Boolean(
     process.env.META_WHATSAPP_ACCESS_TOKEN && process.env.META_WHATSAPP_PHONE_NUMBER_ID,
@@ -26,22 +41,22 @@ export function toMetaPhone(e164: string): string | null {
   return digits.length >= 8 && digits.length <= 15 ? digits : null;
 }
 
-async function post(payload: Record<string, unknown>, label: string): Promise<SendResult> {
-  if (!isMetaConfigured()) {
+async function post(payload: Record<string, unknown>, label: string, sender = automationSender()): Promise<SendResult> {
+  if (!sender.id || !sender.token) {
     console.info(
       `[WHATSAPP MOCK MODE] ${label} (no message sent — Meta credentials not configured)`,
     );
     return { ok: true, id: `mock_${crypto.randomUUID()}`, mocked: true };
   }
   const version = process.env.META_GRAPH_API_VERSION || "v25.0";
-  const url = `https://graph.facebook.com/${version}/${process.env.META_WHATSAPP_PHONE_NUMBER_ID}/messages`;
+  const url = `https://graph.facebook.com/${version}/${sender.id}/messages`;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
   try {
     const res = await fetch(url, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${process.env.META_WHATSAPP_ACCESS_TOKEN}`,
+        Authorization: `Bearer ${sender.token}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ messaging_product: "whatsapp", ...payload }),
@@ -126,7 +141,7 @@ export async function sendVerificationCode(toE164: string, code: string): Promis
     return { ok: false, error: "Invalid verification request", retryable: false };
   }
   const template = process.env.META_WHATSAPP_AUTH_TEMPLATE;
-  if (!isMetaConfigured() || !template) {
+  if (!isVerificationConfigured() || !template) {
     return { ok: false, error: "WhatsApp verification is not configured", retryable: false };
   }
   return post(
@@ -148,6 +163,7 @@ export async function sendVerificationCode(toE164: string, code: string): Promis
       },
     },
     "verification",
+    verificationSender(),
   );
 }
 

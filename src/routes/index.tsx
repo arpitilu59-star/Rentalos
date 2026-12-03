@@ -11,6 +11,9 @@ import {
   Building2,
   Users,
   Linkedin,
+  Instagram,
+  MessageCircle,
+  Download,
   AlertTriangle,
   CalendarClock,
   Bell,
@@ -25,6 +28,7 @@ import { KNOWN_CITIES, slugifyCity } from "@/lib/cities";
 import { CityGallery } from "@/components/CityGallery";
 import { SiteNavbar } from "@/components/SiteNavbar";
 import { LiveFeedCover } from "@/components/LiveFeedCover";
+import { supportWhatsAppUrl } from "@/lib/support";
 
 export const Route = createFileRoute("/")({
   component: MyrLanding,
@@ -563,6 +567,27 @@ function MyrLanding() {
         </section>
       </main>
       <footer className="border-t border-border">
+        <section id="android-apps" aria-labelledby="android-apps-title" className="bg-accent/40">
+          <div className="mx-auto max-w-6xl px-4 py-8">
+            <h2 id="android-apps-title" className="mb-4 text-xl font-semibold">Download the Android apps</h2>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[
+                { name: "RentalOS", audience: "Tenant", logo: "rentalos", path: "tenant" },
+                { name: "RentalOS Partner", audience: "Landlord", logo: "partner", path: "landlord" },
+              ].map(({ name, audience, logo, path }) => (
+                <a key={path} href={`/downloads/${path}.apk`}
+                  className="group flex items-center gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm hover:border-primary focus-visible:outline-primary">
+                  <img src={`/brand/${logo}.webp`} alt="" loading="lazy" width="52" height="52" className="size-13 rounded-lg object-contain" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-base font-semibold">{name}</span>
+                    <span className="text-sm text-muted-foreground">Download {audience.toLowerCase()} APK</span>
+                  </span>
+                  <Download aria-hidden="true" className="size-5 shrink-0 text-primary" />
+                </a>
+              ))}
+            </div>
+          </div>
+        </section>
         <div className="max-w-6xl mx-auto px-4 py-8 grid sm:grid-cols-[1.2fr_2fr] gap-6 text-sm">
           <div>
             <img src="/brand/rentalos.webp" width="108" height="98" loading="lazy" alt="RentalOS" className="mb-2 h-20 w-auto rounded-xl" />
@@ -599,6 +624,12 @@ function MyrLanding() {
               className="inline-flex items-center gap-1 hover:text-foreground"
             >
               <Linkedin className="size-3.5" /> LinkedIn
+            </a>
+            <a href="https://www.instagram.com/official_rentalos/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 hover:text-foreground">
+              <Instagram aria-hidden="true" className="size-4" /> Instagram
+            </a>
+            <a href={supportWhatsAppUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 hover:text-foreground">
+              <MessageCircle aria-hidden="true" className="size-4" /> WhatsApp chat
             </a>
           </nav>
         </div>

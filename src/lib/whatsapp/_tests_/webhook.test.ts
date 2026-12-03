@@ -37,18 +37,20 @@ import { handleWebhookVerify, handleWebhookEvent } from "../webhook";
 const payload = (msg: object) =>
   JSON.stringify({
     object: "whatsapp_business_account",
-    entry: [{ changes: [{ value: { messages: [msg] } }] }],
+    entry: [{ changes: [{ value: { metadata: { phone_number_id: "1" }, messages: [msg] } }] }],
   });
-const req = (body: string, headers: Record<string, string> = {}) =>
+const req = (body: string, headers: Record<string, string> = {
+  "x-hub-signature-256": "sha256=" + createHmac("sha256", "s").update(body).digest("hex"),
+}) =>
   new Request("https://x/api/whatsapp/webhook", { method: "POST", body, headers });
 
 beforeEach(() => {
   state.inserts = [];
   state.dupe = false;
   sendText.mockClear();
-  delete process.env.META_APP_SECRET;
+  process.env.META_APP_SECRET = "s";
   delete process.env.META_WHATSAPP_ACCESS_TOKEN;
-  delete process.env.META_WHATSAPP_PHONE_NUMBER_ID;
+  process.env.META_WHATSAPP_PHONE_NUMBER_ID = "1";
   process.env.META_WHATSAPP_VERIFY_TOKEN = "tok";
 });
 
@@ -77,7 +79,7 @@ describe("events", () => {
   it("signature enforced when secret set", async () => {
     process.env.META_APP_SECRET = "s";
     const body = payload({ id: "w1", from: "919876543210", type: "text", text: { body: "help" } });
-    expect((await handleWebhookEvent(req(body))).status).toBe(401);
+    expect((await handleWebhookEvent(req(body, {}))).status).toBe(401);
     expect(
       (
         await handleWebhookEvent(
@@ -90,11 +92,19 @@ describe("events", () => {
     expect(sendText).toHaveBeenCalledTimes(1);
   });
   it("fails closed when live creds set but no app secret", async () => {
+    delete process.env.META_APP_SECRET;
     process.env.META_WHATSAPP_ACCESS_TOKEN = "a";
     process.env.META_WHATSAPP_PHONE_NUMBER_ID = "1";
     expect(
       (await handleWebhookEvent(req(payload({ id: "w", from: "1", type: "text" })))).status,
-    ).toBe(500);
+    ).toBe(503);
+    expect(state.inserts).toHaveLength(0);
+  });
+  it("ignores callbacks for the separate OTP sender", async () => {
+    process.env.META_WHATSAPP_PHONE_NUMBER_ID = "automation";
+    await handleWebhookEvent(req(payload({ id: "id", from: "919000000000", type: "text" })));
+    expect(state.inserts).toHaveLength(0);
+    expect(sendText).not.toHaveBeenCalled();
   });
   it("duplicate delivery is replied to only once", async () => {
     state.dupe = true;

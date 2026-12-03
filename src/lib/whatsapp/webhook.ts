@@ -9,7 +9,7 @@
  *  - Inbound messages are idempotent on provider message id (Meta retries).
  */
 import { detectIntent, type Intent } from "./intents";
-import { isMetaConfigured, sendTextMessage } from "./meta-client";
+import { sendTextMessage } from "./meta-client";
 import { verifyMetaSignature } from "./signature";
 import { getAdmin } from "./db";
 
@@ -56,16 +56,10 @@ export async function handleWebhookEvent(request: Request): Promise<Response> {
   if (raw.length > MAX_BODY_BYTES) return text("Payload too large", 413);
 
   const secret = process.env.META_APP_SECRET;
-  if (secret) {
-    const ok = await verifyMetaSignature(raw, request.headers.get("x-hub-signature-256"), secret);
-    if (!ok) {
-      console.warn("[whatsapp] webhook rejected: bad signature");
-      return text("Invalid signature", 401);
-    }
-  } else if (isMetaConfigured()) {
-    console.error("[whatsapp] webhook refused: live credentials set but META_APP_SECRET missing");
-    return text("Webhook not configured", 500);
-  }
+  const senderId = process.env.META_WHATSAPP_PHONE_NUMBER_ID;
+  if (!secret || !senderId) return text("Webhook not configured", 503);
+  if (!(await verifyMetaSignature(raw, request.headers.get("x-hub-signature-256"), secret)))
+    return text("Invalid signature", 401);
 
   let payload: MetaPayload;
   try {
@@ -77,14 +71,10 @@ export async function handleWebhookEvent(request: Request): Promise<Response> {
 
   for (const entry of payload.entry ?? []) {
     for (const change of entry.changes ?? []) {
-      const senderId = process.env.META_WHATSAPP_PHONE_NUMBER_ID;
-      const trusted = Boolean(
-        secret && senderId && change.value?.metadata?.phone_number_id === senderId,
-      );
-      if (senderId && !trusted) continue;
+      if (change.value?.metadata?.phone_number_id !== senderId) continue;
       for (const msg of change.value?.messages ?? []) {
         try {
-          await handleIncomingMessage(msg, trusted);
+          await handleIncomingMessage(msg, true);
         } catch (e) {
           console.error("[whatsapp] inbound message failed:", e instanceof Error ? e.message : e);
         }

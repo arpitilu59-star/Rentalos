@@ -1,19 +1,21 @@
 import { Webhook } from "standardwebhooks";
 import { z } from "zod";
-import { isMetaConfigured, sendVerificationCode } from "./meta-client";
+import { isVerificationConfigured, sendVerificationCode } from "./meta-client";
 
 export function phoneLoginReady() {
   return (
     process.env.WHATSAPP_PHONE_LOGIN_ENABLED === "true" &&
-    isMetaConfigured() &&
-    Boolean(process.env.META_WHATSAPP_AUTH_TEMPLATE && process.env.SUPABASE_SMS_HOOK_SECRET)
+    isVerificationConfigured() &&
+    Boolean(process.env.SUPABASE_SMS_HOOK_SECRET)
   );
 }
 
+const phone = z.string().regex(/^\+?[1-9]\d{7,14}$/);
 const payloadSchema = z.object({
+  user: z.object({ phone: z.string().optional(), phone_change: z.string().optional(), new_phone: z.string().optional() }).optional(),
   sms: z.object({
     otp: z.string().regex(/^\d{6}$/),
-    phone: z.string().regex(/^\+?[1-9]\d{7,14}$/),
+    phone: phone.optional(),
   }),
 });
 
@@ -32,6 +34,10 @@ export async function handlePhoneHook(request: Request) {
   }
   const parsed = payloadSchema.safeParse(event);
   if (!parsed.success) return new Response(null, { status: 400 });
-  const sent = await sendVerificationCode(parsed.data.sms.phone, parsed.data.sms.otp);
+  const { user, sms } = parsed.data;
+  // Older hook payloads provide only the account phone. A pending change needs an explicit recipient.
+  const destination = phone.safeParse(sms.phone ?? (user?.phone_change || user?.new_phone ? undefined : user?.phone));
+  if (!destination.success) return new Response(null, { status: 400 });
+  const sent = await sendVerificationCode(destination.data, sms.otp);
   return sent.ok && !sent.mocked ? Response.json({}) : new Response(null, { status: 502 });
 }

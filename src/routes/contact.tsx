@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState, type FormEvent } from "react";
-import { ArrowUpRight, CheckCircle2, Mail, Phone, ShieldCheck, Send, Loader2 } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, Mail, MessageCircle, Phone, ShieldCheck, Send, Loader2 } from "lucide-react";
 import { SiteNavbar } from "@/components/SiteNavbar";
 import { seo } from "@/lib/seo";
-import { SUPPORT, SUPPORT_CATEGORIES } from "@/lib/support";
+import { SUPPORT, SUPPORT_CATEGORIES, supportWhatsAppUrl } from "@/lib/support";
 
 export const Route = createFileRoute("/contact")({
   component: ContactPage,
@@ -62,7 +62,7 @@ export function ContactPage() {
         <div className="grid items-start gap-7 lg:grid-cols-[.8fr_1.2fr]">
           <aside className="space-y-5">
             <section className="rounded-3xl bg-brand-navy p-7 text-white shadow-elevated">
-              <h2 className="text-2xl font-semibold">Call or email us</h2>
+              <h2 className="text-2xl font-semibold">Contact our team</h2>
               <div className="mt-7 space-y-4">
                 <a
                   href={`mailto:${SUPPORT.email}`}
@@ -78,6 +78,12 @@ export function ContactPage() {
                 >
                   <Phone className="size-5 shrink-0 text-brand-gold-light" />
                   <span className="flex-1 text-sm">{SUPPORT.displayPhone}</span>
+                  <ArrowUpRight className="size-4" />
+                </a>
+                <a href={supportWhatsAppUrl} target="_blank" rel="noopener noreferrer"
+                  className="flex min-h-14 items-center gap-3 rounded-xl border border-white/15 p-3 focus-visible:outline">
+                  <MessageCircle className="size-5 shrink-0 text-brand-gold-light" />
+                  <span className="flex-1 text-sm">Chat on WhatsApp</span>
                   <ArrowUpRight className="size-4" />
                 </a>
               </div>

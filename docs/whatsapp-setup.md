@@ -13,6 +13,8 @@ Use `.env.example` for variable names. Store actual secrets in the ignored local
 | --- | --- |
 | `META_WHATSAPP_ACCESS_TOKEN` | Token with WhatsApp messaging access to the sender account |
 | `META_WHATSAPP_PHONE_NUMBER_ID` | The sender's Phone Number ID, not its phone digits |
+| `META_OTP_PHONE_NUMBER_ID` | Meta's registered Phone Number ID for the login and verification sender, +91 92521 99283 |
+| `META_OTP_ACCESS_TOKEN` | Messaging token authorized for the OTP sender |
 | `META_GRAPH_API_VERSION` | `v25.0` (the version shown by this app's Meta testing screen) |
 | `META_TEMPLATE_LANGUAGE` | Exact approved template locale, default `en_US` |
 | `META_WHATSAPP_AUTH_TEMPLATE` | Approved copy-code authentication template, e.g. `rentalos_verify_code` |

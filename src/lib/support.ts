@@ -5,6 +5,7 @@ export const SUPPORT = {
   displayPhone: "+91 92521 99283",
   email: "support@rentalos.in",
 } as const;
+export const supportWhatsAppUrl = `https://wa.me/${SUPPORT.phone.slice(1)}`;
 export const SUPPORT_CATEGORIES = {
   booking: "Room or booking",
   payments: "Rent or payment",

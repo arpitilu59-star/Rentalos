@@ -59,8 +59,8 @@ export const startWhatsAppLink = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { userId } = context;
     const { getAdmin } = await import("./whatsapp/db");
-    const { isMetaConfigured, sendVerificationCode } = await import("./whatsapp/meta-client");
-    if (!isMetaConfigured() || !process.env.META_WHATSAPP_AUTH_TEMPLATE) {
+    const { isVerificationConfigured, sendVerificationCode } = await import("./whatsapp/meta-client");
+    if (!isVerificationConfigured()) {
       throw new Error("WhatsApp verification is not available yet. Please try again later.");
     }
     const admin = await getAdmin();
