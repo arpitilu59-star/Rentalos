@@ -124,7 +124,7 @@ export default function TenantForm() {
         onChange={guard.wrap(setPhone)}
         keyboard="phone-pad"
         required
-        hint="Isi number/email se tenant Rentalos app mein apna room dekh paata hai."
+          hint="Phone aur email verify hone par aapko account link karne ki request milegi."
       />
       <Field
         label="Email (optional)"

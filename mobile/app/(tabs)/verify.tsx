@@ -27,7 +27,9 @@ export default function Verify() {
     if (!perm.granted) { setErr(camera ? "Camera ki permission chahiye." : "Gallery ki permission chahiye."); return; }
     const opts = { mediaTypes: ["images"] as ImagePicker.MediaType[], quality: 0.6, base64: true };
     const r = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
-    if (!r.canceled && r.assets[0]?.base64) { setImg({ uri: r.assets[0].uri, b64: r.assets[0].base64 }); setErr(null); }
+    if (!r.canceled && r.assets[0]?.base64) {
+      if (r.assets[0].base64.length > 4 * 1024 * 1024) { setErr("Photo 3 MB se badi hai. Chhoti photo chunen."); return; }
+      setImg({ uri: r.assets[0].uri, b64: r.assets[0].base64 }); setErr(null); }
   };
   const up = useMutation({
     mutationFn: () => api("kyc/upload", { doc_type: type, image_base64: img!.b64, mime: "image/jpeg" }),
@@ -38,13 +40,13 @@ export default function Verify() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
-      <Button kind="ghost" title="Verify with DigiLocker" onPress={()=>router.push("/digilocker" as never)} />
+      <Text style={{ color: c.text, fontSize: 22, fontWeight: "700" }}>Tenant identity verification</Text>
       <ErrorText error={q.error} />
       <Card style={{ backgroundColor: d?.verified ? c.soft : c.card, flexDirection: "row", gap: 12, alignItems: "center" }}>
         <Ionicons name={d?.verified ? "shield-checkmark" : "shield-outline"} size={40} color={d?.verified ? c.primary : c.muted} />
         <View style={{ flex: 1 }}>
           <Text style={{ color: c.text, fontWeight: "800", fontSize: 17 }}>{d?.verified ? "Verified tenant ✔" : "Abhi verified nahi"}</Text>
-          <Text style={{ color: c.muted, marginTop: 2 }}>{d?.verified ? "Owners ko aapke naam ke saath Verified badge dikhta hai." : "Ek valid ID upload karein. Rentalos team check karke aapko Verified tenant badge degi — booking jaldi accept hoti hai."}</Text>
+          <Text style={{ color: c.muted, marginTop: 2 }}>{d?.verified ? "Owners ko aapke naam ke saath Verified badge dikhta hai." : "Ek ID ki photo upload karein. RentalOS team review karegi aur status yahin dikhega."}</Text>
         </View>
       </Card>
 
@@ -57,9 +59,9 @@ export default function Verify() {
             <Button kind="ghost" title="🖼 Gallery" style={{ flex: 1 }} onPress={() => pick(false)} />
           </View>
           {img && <Image source={{ uri: img.uri }} style={{ height: 190, borderRadius: 12, backgroundColor: c.soft }} resizeMode="contain" />}
-          <Text style={{ color: c.muted, fontSize: 12 }}>Photo saaf ho, poora document dikhe aur naam padha jaaye. Aapki file private rehti hai — sirf Rentalos admin dekhta hai.</Text>
+          <Text style={{ color: c.muted, fontSize: 12 }}>Maximum 3 MB. Photo saaf ho, poora document dikhe aur naam padha jaaye. Aapki file private rehti hai — sirf Rentalos admin dekhta hai.</Text>
           <ErrorText error={err ?? up.error} />
-          <Button title="Upload karein" busy={up.isPending} disabled={!img} onPress={() => { setErr(null); up.mutate(); }} />
+          <Button title="Upload karein" busy={up.isPending} disabled={!img || !!d?.docs.some(x => x.doc_type === type && x.status === "pending")} onPress={() => { setErr(null); up.mutate(); }} />
         </Card>
       )}
 

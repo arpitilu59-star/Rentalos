@@ -1,5 +1,6 @@
 export type PartnerIntent =
   | "bill"
+  | "view_bill"
   | "expense"
   | "home"
   | "dues"
@@ -21,13 +22,17 @@ export const normalize = (s: string) =>
     .trim();
 export function partnerIntent(raw: string): PartnerIntent {
   const s = normalize(raw);
-  if (/\b(?:not|never|nahi|nahin|mat|dont|don t|agar|unless)\b|नहीं|मत\s|अगर/iu.test(s))
+  if (/\b(?:not|never|nahi|nahin|mat|dont|don t|agar|unless|if)\b|नहीं|मत\s|अगर/iu.test(s))
     return "unknown";
+  const bill = /\b(?:bills?|invoices?)\b|बिल/.test(s);
+  const readBill = /\b(?:dikha\w*|dekhn\w*|bata\w*|show|view|latest|last|kitna|kitne|status|check|kitneka|kitnekaa)\b|दिखा|देख|कितना|बताओ|स्थिति/.test(s);
+  const createBill = /\b(?:bana\w*|bna\w*|generate|create|prepare|make)\b|बना/.test(s);
+  if (bill && createBill && (readBill || /\b(?:how|kaise|already|already made|tha|gaya)\b|कैसे|गया/.test(s))) return "unknown";
+  if (bill && readBill) return "view_bill";
   if (/\breports?\b|रिपोर्ट/.test(s)) return "reports";
   if (/\bproperties\b|property list|meri property|प्रॉपर्टी/.test(s)) return "properties";
   if (
-    /\b(bill|invoice)\b|बिल/.test(s) &&
-    /\b(bana\w*|bna\w*|generate|create|prepare|make)\b|बना/.test(s)
+    bill && createBill
   )
     return "bill";
   if (/expense|kharch|kharchaa|खर्च/.test(s))

@@ -1,6 +1,7 @@
+import { ThemeProvider } from "@/components/ThemePreference";
 import { LangProvider, useT } from "@/lib/i18n";
 import React from "react";
-import { ActivityIndicator, View } from "react-native";
+import { Image, View } from "react-native";
 import { Text } from "@/components/Text";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -31,7 +32,7 @@ function Gate() {
       <View
         style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: c.bg }}
       >
-        <ActivityIndicator color={c.primary} size="large" />
+        <Image source={require("../assets/icon.png")} resizeMode="contain" accessibilityLabel="RentalOS Partner" style={{ width: 136, height: 136 }} />
       </View>
     );
   const head = {
@@ -45,7 +46,6 @@ function Gate() {
         <Stack.Screen name="login" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={!!session}>
-        <Stack.Screen name="digilocker" options={{title:t("DigiLocker verification")}} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="property-form" options={{ title: t("Property") }} />
         <Stack.Screen name="room-form" options={{ title: t("Room") }} />
@@ -82,10 +82,10 @@ function Gate() {
 export default function Root() {
   return (
     <QueryClientProvider client={qc}>
-      <LangProvider><AuthProvider>
+      <ThemeProvider><LangProvider><AuthProvider>
         <StatusBar style="auto" />
         <Gate />
-      </AuthProvider></LangProvider>
+      </AuthProvider></LangProvider></ThemeProvider>
     </QueryClientProvider>
   );
 }

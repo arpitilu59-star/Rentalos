@@ -27,25 +27,19 @@ async function admin() {
   return (await getAdmin()) as any;
 }
 
-/** Tenancies the user may act on: linked by user id, mobile or email (same as the web portal). */
+/** A contact match requires landlord approval before the tenant can access the room. */
 export async function myTenantIds(a: any, me: string): Promise<string[]> {
-  const { data: u } = await a.auth.admin.getUserById(me);
-  const email = u?.user?.email?.toLowerCase() ?? null;
-  const { data: prof } = await a.from("profiles").select("mobile").eq("id", me).maybeSingle();
-  const filters = [`tenant_user_id.eq.${me}`];
-  if (prof?.mobile) filters.push(`phone.eq.${prof.mobile}`);
-  if (email) filters.push(`email.ilike.${email}`);
-  const { data } = await a.from("tenants").select("id").or(filters.join(",")).eq("active", true);
+  const { data } = await a.from("tenants").select("id").eq("tenant_user_id", me).eq("active", true);
   return (data ?? []).map((t: { id: string }) => t.id);
 }
 
 async function assertTenant(a: any, me: string, tenantId: string) {
-  const ids = await myTenantIds(a, me);
-  if (!ids.includes(tenantId)) throw new Error("Forbidden");
   const { data } = await a
     .from("tenants")
     .select("id, owner_id, room_id, name")
     .eq("id", tenantId)
+    .eq("tenant_user_id", me)
+    .eq("active", true)
     .maybeSingle();
   if (!data) throw new Error("Forbidden");
   return data as { id: string; owner_id: string; room_id: string; name: string };
@@ -142,7 +136,6 @@ export async function createBookingFromApp(me: string, body: Record<string, unkn
       listened: body.listened === true,
       offered_rent: offered,
     });
-  await a.from("profiles").update({ mobile, primary_role: "tenant" }).eq("id", me);
   const { data: ins, error } = await a
     .from("bookings")
     .insert({
@@ -518,7 +511,7 @@ const DOC_TYPES = [
 
 export async function kycList(me: string) {
   const a = await admin();
-  const [{ data: docs }, { data: v }] = await Promise.all([
+  const [{ data: docs, error: listError }, { data: v, error: statusError }] = await Promise.all([
     a
       .from("tenant_documents")
       .select("id, doc_type, status, admin_note, created_at, reviewed_at")
@@ -526,6 +519,7 @@ export async function kycList(me: string) {
       .order("created_at", { ascending: false }),
     a.rpc("tenant_verified", { _uid: me }),
   ]);
+  if (listError || statusError) throw new Error("Could not load verified documents.");
   return { verified: v === true, docs: docs ?? [] };
 }
 
@@ -534,40 +528,28 @@ export async function kycUpload(me: string, body: Record<string, unknown>) {
   const type = str(body.doc_type, 30);
   if (!(DOC_TYPES as readonly string[]).includes(type)) throw new Error("Choose a document type.");
   const b64 = typeof body.image_base64 === "string" ? body.image_base64 : "";
-  if (!b64) throw new Error("Choose a photo of the document.");
-  if (b64.length > 8_000_000) throw new Error("Photo is too large. Try a smaller one.");
-  const mime = /^image\/(jpeg|png|webp)$/.test(str(body.mime, 30))
-    ? str(body.mime, 30)
-    : "image/jpeg";
-  const { data: existing } = await a
-    .from("tenant_documents")
-    .select("id, status, storage_path")
-    .eq("user_id", me)
-    .eq("doc_type", type);
-  if ((existing ?? []).some((d: any) => d.status === "verified"))
-    throw new Error("This document is already verified.");
-  const { count } = await a
-    .from("tenant_documents")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", me)
-    .eq("status", "pending");
-  const pendingSame = (existing ?? []).filter((d: any) => d.status === "pending");
-  if ((count ?? 0) - pendingSame.length >= 6)
-    throw new Error("Too many documents waiting for review.");
-  const path = `${me}/${type}-${Date.now()}.${mime.split("/")[1]}`;
-  const { error: upErr } = await a.storage
-    .from("tenant-docs")
-    .upload(path, Buffer.from(b64, "base64"), { contentType: mime, upsert: false });
-  if (upErr) throw new Error("Couldn't upload. Please try again.");
-  // A new upload replaces an older pending/rejected one of the same type.
-  for (const d of (existing ?? []) as any[]) {
-    await a.from("tenant_documents").delete().eq("id", d.id);
-    await a.storage.from("tenant-docs").remove([d.storage_path]);
+  if (!b64 || b64.length > 4 * 1024 * 1024 || b64.length % 4 || /[^A-Za-z0-9+/=]/.test(b64))
+    throw new Error("Choose a JPG, PNG, WebP or PDF up to 3 MB.");
+  const file = Buffer.from(b64, "base64");
+  const header = file.subarray(0,12);
+  const format = header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff ? ["jpg","image/jpeg"] :
+    header.subarray(0,8).toString("hex") === "89504e470d0a1a0a" ? ["png","image/png"] :
+    header.toString("ascii",0,4) === "RIFF" && header.toString("ascii",8) === "WEBP" ? ["webp","image/webp"] :
+    header.toString("ascii",0,5) === "%PDF-" && type !== "photo" ? ["pdf","application/pdf"] : null;
+  if (!format) throw new Error("This file format is unsupported.");
+  const path = `${me}/${type}-${crypto.randomUUID()}.${format[0]}`;
+  const storage = a.storage.from("tenant-docs");
+  const { error: uploadError } = await storage.upload(path,file,{contentType:format[1],upsert:false});
+  if (uploadError) throw new Error("Could not upload the document.");
+  const { error } = await a.rpc("register_tenant_document",{_user:me,_type:type,_path:path});
+  if (error) {
+    // Remove only after a definite database rejection. A network timeout may follow a commit.
+    if (error.code === "P0001") {
+      await storage.remove([path]);
+      throw new Error(error.message);
+    }
+    throw new Error("Could not confirm submission. Refresh your documents before retrying.");
   }
-  const { error } = await a
-    .from("tenant_documents")
-    .insert({ user_id: me, doc_type: type, storage_path: path });
-  if (error) throw new Error("Couldn't save. Please try again.");
   return { ok: true };
 }
 

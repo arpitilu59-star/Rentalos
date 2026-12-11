@@ -1,5 +1,6 @@
+import { ThemeProvider } from "@/components/ThemePreference";
 import React, { useEffect, useRef, useState } from "react";
-import { View, ActivityIndicator } from "react-native";
+import { View, Image } from "react-native";
 import { Text } from "@/components/Text";
 import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -78,7 +79,7 @@ function Gate() {
       <View
         style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: c.bg }}
       >
-        <ActivityIndicator color={c.primary} size="large" />
+        <Image source={require("../assets/icon.png")} resizeMode="contain" accessibilityLabel="RentalOS" style={{ width: 136, height: 136 }} />
       </View>
     );
   if (lock !== "open") {
@@ -121,7 +122,6 @@ function Gate() {
         <Stack.Screen name="login" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={!!session}>
-        <Stack.Screen name="digilocker" options={{title:t("DigiLocker verification")}} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="stay" options={{ title: t("My stay") }} />
         <Stack.Screen name="meter" options={{ title: t("Meter reading") }} />
@@ -149,14 +149,14 @@ function Gate() {
 export default function Root() {
   return (
     <QueryClientProvider client={qc}>
-      <LangProvider>
+      <ThemeProvider><LangProvider>
         <AuthProvider>
           <StatusBar style="auto" />
           <OnboardingProvider>
             <Gate />
           </OnboardingProvider>
         </AuthProvider>
-      </LangProvider>
+      </LangProvider></ThemeProvider>
     </QueryClientProvider>
   );
 }

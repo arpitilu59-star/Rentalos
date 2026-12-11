@@ -169,10 +169,6 @@ export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       const path = new URL(request.url).pathname;
-      if(path === "/api/digilocker/callback" && request.method === "GET"){
-        const {digiCallback}=await import("./lib/digilocker.server");
-        return digiCallback(request);
-      }
       if (path === "/api/auth/whatsapp/status" && request.method === "GET") {
         const { phoneLoginReady } = await import("./lib/whatsapp/phone-auth.server");
         return Response.json({ available: phoneLoginReady() }, {headers: {"cache-control": "no-store"}});

@@ -3739,6 +3739,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      list_tenant_account_matches: {
+        Args: Record<string, never>
+        Returns: { id: string; tenant_name: string; room_number: string; tenant_email: string; tenant_phone: string }[]
+      }
+      decide_tenant_account_match: {
+        Args: { _match: string; _approve: boolean }
+        Returns: undefined
+      }
       accept_room_booking: {
         Args: {
           _booking: string

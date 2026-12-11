@@ -3,6 +3,13 @@ import { matchByTitle, matchPerson, requestedOperation } from "../whatsapp/partn
 import { partnerIntent } from "../whatsapp/partner-intents";
 
 describe("landlord chat changes", () => {
+  it("distinguishes lookups from a command to issue a bill", () => {
+    for (const s of ["Ravi ka bill dikhao", "Show Ravi's invoice", "रवि का बिल कितना है"]) expect(partnerIntent(s)).toBe("view_bill");
+    for (const s of ["Ravi ka bill kaise banaye", "Ravi ka bill mat banana", "If Ravi comes create a bill"]) expect(partnerIntent(s)).toBe("unknown");
+    expect(partnerIntent("please generate Ravi's bill")).toBe("bill");
+    expect(matchPerson("Ravi Verma ka bill", [{ name:"Ravi Sharma" }])).toHaveLength(0);
+    expect(matchPerson("Ravi ka bill", [{ name:"Ravi" },{ name:"Ravi Sharma" }])).toHaveLength(2);
+  });
   it.each([
     ["Room 204 ka rent ₹7,500 karo", { kind: "rent", room: "204", amount: 7500 }],
     [

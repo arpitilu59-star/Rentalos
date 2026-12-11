@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-/** Resolve the tenant rows linked to the current authed user by user_id, mobile, or email. */
+/** Tenancy data is visible only after a booking or an explicit landlord confirmation links the account. */
 export const getMyTenants = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -13,15 +13,10 @@ export const getMyTenants = createServerFn({ method: "GET" })
     const { data: prof } = await supabase.from("profiles").select("mobile").eq("id", userId).maybeSingle();
     const mobile = prof?.mobile ?? null;
 
-    // Match by tenant_user_id (auto-linked), or mobile, or email
-    const filters: string[] = [`tenant_user_id.eq.${userId}`];
-    if (mobile) filters.push(`phone.eq.${mobile}`);
-    if (email) filters.push(`email.ilike.${email}`);
-
     const { data, error } = await supabaseAdmin
       .from("tenants")
       .select("*, rooms(*, properties(*))")
-      .or(filters.join(","))
+      .eq("tenant_user_id", userId)
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
 
@@ -39,22 +34,13 @@ export const getMyTenants = createServerFn({ method: "GET" })
 const TidSchema = z.object({ tenant_id: z.string().uuid() });
 
 async function assertTenantAccess(supabaseAdmin: any, userId: string, tenantId: string) {
-  const { data: u } = await supabaseAdmin.auth.admin.getUserById(userId);
-  const email = u?.user?.email?.toLowerCase() ?? null;
-  const { data: prof } = await supabaseAdmin.from("profiles").select("mobile").eq("id", userId).maybeSingle();
-  const mobile = prof?.mobile ?? null;
-
   const { data } = await supabaseAdmin
     .from("tenants")
     .select("id, email, phone, room_id, owner_id, name, persons, rent_share, move_in_date, active, tenant_user_id")
     .eq("id", tenantId)
+    .eq("tenant_user_id", userId)
     .maybeSingle();
   if (!data) throw new Error("Forbidden");
-  const ok =
-    data.tenant_user_id === userId ||
-    (email && data.email && data.email.toLowerCase() === email) ||
-    (mobile && data.phone && data.phone === mobile);
-  if (!ok) throw new Error("Forbidden");
   return data;
 }
 

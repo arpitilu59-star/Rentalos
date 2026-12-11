@@ -4,6 +4,10 @@ import { detectIntent } from "../intents";
 describe("detectIntent", () => {
   it.each([
     ["when is rent due", "GET_RENT_DUE_DATE"],
+    ["mera kiraya kab dena hai", "GET_RENT_DUE_DATE"],
+    ["मेरा किराया कितना है", "GET_CURRENT_RENT"],
+    ["mera payment mila kya", "GET_PAYMENT_STATUS"],
+    ["मेरी शिकायत का क्या हुआ", "GET_MAINTENANCE_STATUS"],
     ["what is my rent", "GET_CURRENT_RENT"],
     ["payment status", "GET_PAYMENT_STATUS"],
     ["maintenance status", "GET_MAINTENANCE_STATUS"],

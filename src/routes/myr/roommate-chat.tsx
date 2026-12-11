@@ -1,3 +1,4 @@
+import { supabase } from "@/integrations/supabase/client";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -27,9 +28,9 @@ function Page() {
         </Link>
         <h1 className="text-2xl font-semibold tracking-tight mt-3">Roommate chat</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Baat-cheet aur video call yahin app ke andar hoti hai — aapka phone number ya email share nahi hota.
+          Message your roommate here or join a video call in your browser.
         </p>
-        {t ? <ThreadView id={t} /> : <ThreadList />}
+        {t ? <ThreadView key={t} id={t} /> : <ThreadList />}
       </div>
     </div>
   );
@@ -68,13 +69,28 @@ function ThreadView({ id }: { id: string }) {
   const send = useServerFn(sendRoommateMessage);
   const respond = useServerFn(respondRoommateRequest);
   const call = useServerFn(startRoommateCall);
+  const [connected, setConnected] = useState(false);
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    const refreshThread = () => { if (active) void qc.invalidateQueries({ queryKey: ["rm-thread", id] }); };
+    const channel = supabase.channel("roommate-thread-" + id)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "roommate_messages", filter: "thread_id=eq." + id }, refreshThread)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "roommate_threads", filter: "id=eq." + id }, refreshThread)
+      .subscribe(status => {
+        if (!active) return;
+        setConnected(status === "SUBSCRIBED");
+        if (status === "SUBSCRIBED") refreshThread();
+      });
+    return () => { active = false; void supabase.removeChannel(channel); };
+  }, [id, qc]);
   const [text, setText] = useState("");
   const [callUrl, setCallUrl] = useState<string | null>(null);
   const [err, setErr] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
 
-  const { data, isLoading, error } = useQuery({ queryKey: ["rm-thread", id], queryFn: () => get({ data: { threadId: id } }), refetchInterval: 4000 });
-  useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [data?.messages.length]);
+  const { data, isLoading, error } = useQuery({ queryKey: ["rm-thread", id], queryFn: () => get({ data: { threadId: id } }), refetchInterval: connected ? 60000 : 5000 });
+  useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [data?.messages.at(-1)?.id]);
 
   const refresh = () => { qc.invalidateQueries({ queryKey: ["rm-thread", id] }); qc.invalidateQueries({ queryKey: ["rm-threads"] }); };
   const fail = (e: unknown) => setErr((e as Error).message || "Something went wrong");
@@ -105,15 +121,10 @@ function ThreadView({ id }: { id: string }) {
         </div>
       </div>
 
-      {callUrl && (
-        <div className="border-b border-border">
-          <div className="flex items-center justify-between px-3 py-1.5 text-xs text-muted-foreground">
-            <span>Video call (private room)</span>
-            <button onClick={() => setCallUrl(null)} className="inline-flex items-center gap-1 hover:text-foreground"><X className="size-3" /> End</button>
-          </div>
-          <iframe title="Video call" src={callUrl} allow="camera; microphone; fullscreen; display-capture; autoplay" className="w-full h-72 bg-black" />
-        </div>
-      )}
+      {active && callUrl && <div className="flex items-center justify-between border-b border-border p-3">
+        <a href={callUrl} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-primary px-4 py-2 text-primary-foreground">Join video call ↗</a>
+        <button onClick={() => setCallUrl(null)} aria-label="Dismiss invitation"><X className="size-5" /></button>
+      </div>}
 
       <div className="flex-1 overflow-y-auto p-4 space-y-2">
         {data.messages.map((m) => {
@@ -121,9 +132,9 @@ function ThreadView({ id }: { id: string }) {
           if (m.kind === "call")
             return (
               <div key={m.id} className="text-center">
-                <button onClick={() => data.callUrl && setCallUrl(data.callUrl)} className="text-xs px-3 py-1.5 rounded-full bg-primary/10 text-primary inline-flex items-center gap-1.5">
+                <a href={active && data.callUrl || undefined} target="_blank" rel="noopener noreferrer" className="text-xs px-3 py-1.5 rounded-full bg-primary/10 text-primary inline-flex items-center gap-1.5">
                   <Video className="size-3.5" /> {mine ? "You started a video call" : `${data.name} started a video call`} — join
-                </button>
+                </a>
               </div>
             );
           return (

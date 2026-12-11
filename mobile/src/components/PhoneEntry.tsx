@@ -19,13 +19,15 @@ export function PhoneEntry({ legacy }: { legacy: React.ReactNode }) {
 
   useEffect(() => {
     const ac = new AbortController();
+    const timeout = setTimeout(() => { ac.abort(); setEnabled(false); }, 5000);
     fetch(WEB + "/api/auth/whatsapp/status", { signal: ac.signal })
       .then((r) => r.json())
       .then((v) => setEnabled(v.available === true))
       .catch(() => {
         if (!ac.signal.aborted) setEnabled(false);
-      });
-    return () => ac.abort();
+      })
+      .finally(() => clearTimeout(timeout));
+    return () => { clearTimeout(timeout); ac.abort(); };
   }, []);
   if (fallback && !enabled) return <>{legacy}</>;
   const input = {

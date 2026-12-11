@@ -75,6 +75,7 @@ function ChooseTenant() {
       <div className="max-w-xl">
         <h1 className="text-2xl font-semibold tracking-tight">Welcome</h1>
         <p className="text-sm text-muted-foreground mt-1">Aapki tenancies aur booking requests.</p>
+        <Link to="/myr/bookings" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-semibold">My booking requests <ArrowRight className="size-4" /></Link>
         {isLoading ? (
           <div className="mt-10 grid place-items-center"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
         ) : error ? (
@@ -129,7 +130,7 @@ function ChooseTenant() {
 
             {tenants.length === 0 && pendings.length === 0 && (
               <div className="rounded-2xl border border-dashed border-border p-6 text-sm text-muted-foreground">
-                No tenancy or bookings yet. <Link to="/myr/browse" className="text-primary underline">Browse rooms</Link> to book one.
+                Already live in a room your landlord added? Verify the same email and phone in your profile. Your room appears here after your landlord confirms. You can also <Link to="/myr/browse" className="text-primary underline">browse rooms</Link> to send a booking request.
               </div>
             )}
           </div>

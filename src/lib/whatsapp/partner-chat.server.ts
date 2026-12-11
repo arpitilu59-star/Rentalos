@@ -140,7 +140,7 @@ export async function partnerChat(
       `Kharcha add karein? ${money(amount)} · ${category} · ${today()}\n${t}`,
     );
   }
-  if (intent === "tenants" || intent === "bill") {
+  if (intent === "tenants" || intent === "bill" || intent === "view_bill") {
     const { data, error } = await db
       .from("tenants")
       .select("id,name,rooms(room_number)")
@@ -167,10 +167,23 @@ export async function partnerChat(
     const matches = matchPerson(t, candidates);
     if (matches.length !== 1)
       return {
-        text: "Tenant ka poora naam aur room ke saath bill ki request likhein. Jaise: Ravi Sharma room 204 ka bill banao.",
+        text: (matches.length > 1 ? "Is naam ke kai tenants mile. " : "Tenant pehchan nahi aaya. ") +
+          "Poora naam aur room number likhein. Jaise: Ravi Sharma room 204 ka bill " + (intent === "view_bill" ? "dikhao." : "banao."),
       };
-    const tenant = matches[0],
-      draft = await landlord.billDraft(uid, { tenant_id: tenant.id });
+    const tenant = matches[0];
+    if (intent === "view_bill") {
+      const { data: records, error } = await db.from("bills")
+        .select("rent_period_start,rent_period_end,due_date,total_amount,amount_paid")
+        .eq("owner_id", uid).eq("tenant_id", tenant.id).eq("archived", false)
+        .order("rent_period_start", { ascending: false }).order("created_at", { ascending: false }).limit(3);
+      if (error) throw new Error("Could not load the recorded bills.");
+      if (!records?.length) return { text: tenant.name + " ka koi recorded bill nahi mila." };
+      return { text: tenant.name + " · Latest recorded bills\n" + records.map(b =>
+        b.rent_period_start + " – " + b.rent_period_end + " · Total " + money(b.total_amount) +
+        " · Baaki " + money(Math.max(0, Number(b.total_amount) - Number(b.amount_paid ?? 0))) + " · Due " + b.due_date
+      ).join("\n") };
+    }
+    const draft = await landlord.billDraft(uid, { tenant_id: tenant.id });
     return propose(
       { kind: "bill", tenant_id: tenant.id, quote: fingerprint(draft) },
       "App ke current billing period ka draft:\n" + billDetails(draft),

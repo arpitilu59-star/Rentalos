@@ -1,4 +1,5 @@
 import { useLandlordOwner } from "@/lib/landlord-owner";
+import { TenantMatchApprovals } from "@/components/TenantMatchApprovals";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/AppShell";
@@ -66,6 +67,7 @@ function TenantsPage() {
         }
       />
 
+      <TenantMatchApprovals owner={ownerId} onApproved={load} />
       {rooms.length === 0 && (
         <div className="mb-4">
           <EmptyState title="Add a room first." />
@@ -250,7 +252,7 @@ function TenantForm({
               className={input}
             />
           </Field>
-          <Field label="Email (for receipts)">
+          <Field label="Email (used with phone for account matching)">
             <input
               type="email"
               value={email}

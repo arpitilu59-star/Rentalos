@@ -68,47 +68,52 @@ export async function startChat(me: string, otherUserId: string, message: string
 
 export async function listThreads(me: string) {
   const admin = await getAdmin();
-  const { data } = await admin
+  const { data, error } = await admin
     .from("roommate_threads")
     .select("*")
     .or(`requester_id.eq.${me},recipient_id.eq.${me}`)
     .neq("status", "declined")
     .order("last_message_at", { ascending: false })
     .limit(100);
+  if (error) throw new Error("Could not load your conversations.");
   const rows = (data ?? []) as Thread[];
-  const items = [];
-  for (const t of rows) {
-    const other = t.requester_id === me ? t.recipient_id : t.requester_id;
-    items.push({
-      id: t.id,
-      status: t.status,
-      incoming: t.recipient_id === me && t.status === "pending",
-      outgoing: t.requester_id === me && t.status === "pending",
-      name: await nameOf(admin, other),
-      last_message: t.last_message,
-      last_message_at: t.last_message_at,
-    });
-  }
-  return items;
+  if (rows.length === 0) return [];
+  const peer = (t: Thread) => t.requester_id === me ? t.recipient_id : t.requester_id;
+  const ids = [...new Set(rows.map(peer))];
+  const [display, profile] = await Promise.all([
+    admin.from("myr_user_profiles").select("user_id,display_name").in("user_id", ids),
+    admin.from("profiles").select("id,full_name").in("id", ids),
+  ]);
+  const names = new Map<string, string>();
+  for (const p of profile.data ?? []) if (p.full_name) names.set(p.id, p.full_name.split(" ")[0]);
+  for (const p of display.data ?? []) if (p.display_name) names.set(p.user_id, p.display_name);
+  return rows.map(t => ({
+    id: t.id, status: t.status, name: names.get(peer(t)) || "A roommate",
+    incoming: t.recipient_id === me && t.status === "pending",
+    outgoing: t.requester_id === me && t.status === "pending",
+    last_message: t.last_message, last_message_at: t.last_message_at,
+  }));
 }
 
 export async function getThread(me: string, threadId: string) {
   const admin = await getAdmin();
   const t = await loadThread(admin, threadId, me);
-  const { data: msgs } = await admin
-    .from("roommate_messages")
-    .select("id, sender_id, kind, body, created_at")
-    .eq("thread_id", t.id)
-    .order("created_at", { ascending: true })
-    .limit(300);
   const other = t.requester_id === me ? t.recipient_id : t.requester_id;
+  const [history, name, myName] = await Promise.all([
+    admin.from("roommate_messages").select("id, sender_id, kind, body, created_at")
+      .eq("thread_id", t.id).order("created_at", { ascending: false })
+      .order("id", { ascending: false }).limit(300),
+    nameOf(admin, other),
+    t.status === "active" ? nameOf(admin, me) : Promise.resolve(""),
+  ]);
+  if (history.error) throw new Error("Could not load messages. Please retry.");
   return {
     me,
     status: t.status,
     incoming: t.recipient_id === me && t.status === "pending",
-    name: await nameOf(admin, other),
-    messages: (msgs ?? []) as { id: string; sender_id: string; kind: "text" | "call"; body: string; created_at: string }[],
-    callUrl: t.status === "active" ? callUrlFor(t.id, me, await nameOf(admin, me)) : null,
+    name,
+    messages: (history.data ?? []).reverse() as { id: string; sender_id: string; kind: "text" | "call"; body: string; created_at: string }[],
+    callUrl: t.status === "active" ? callUrlFor(t.id, me, myName) : null,
   };
 }
 
@@ -145,9 +150,11 @@ export async function startCall(me: string, threadId: string) {
   const t = await loadThread(admin, threadId, me);
   const chk = canSend(t.status);
   if (!chk.ok) throw new Error(chk.message);
-  await admin.from("roommate_messages").insert({ thread_id: t.id, sender_id: me, kind: "call", body: "Started a video call" });
+  const { error } = await admin.from("roommate_messages").insert({ thread_id: t.id, sender_id: me, kind: "call", body: "Started a video call" });
+  if (error) throw new Error("Could not send the call invite. Please try again.");
+  const caller = await nameOf(admin, me);
   await admin.from("roommate_threads").update({ last_message: "📹 Video call", last_message_at: new Date().toISOString() }).eq("id", t.id);
   const other = t.requester_id === me ? t.recipient_id : t.requester_id;
-  await notify(admin, other, "Video call invite", `${await nameOf(admin, me)} is calling you. Open Roommate chat to join.`);
-  return { url: callUrlFor(t.id, me, await nameOf(admin, me)) };
+  await notify(admin, other, "Video call invite", `${caller} is calling you. Open Roommate chat to join.`);
+  return { url: callUrlFor(t.id, me, caller) };
 }

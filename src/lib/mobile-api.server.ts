@@ -10,7 +10,7 @@ const json = (data: unknown, status = 200) =>
     headers: { "content-type": "application/json", "cache-control": "no-store" },
   });
 
-export async function userFromRequest(request: Request): Promise<string | null> {
+async function verifiedUser(request: Request) {
   const h = request.headers.get("authorization") ?? "";
   if (!h.startsWith("Bearer ")) return null;
   const token = h.slice(7).trim();
@@ -19,7 +19,11 @@ export async function userFromRequest(request: Request): Promise<string | null> 
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data, error } = await sb.auth.getUser(token);
-  return error || !data.user ? null : data.user.id;
+  return error ? null : data.user;
+}
+
+export async function userFromRequest(request: Request): Promise<string | null> {
+  return (await verifiedUser(request))?.id ?? null;
 }
 
 const str = (v: unknown, max: number): string =>
@@ -44,12 +48,20 @@ export async function handleMobileApi(request: Request, path: string): Promise<R
       return json(await dispatchPendingPush());
     }
     if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
-    const me = await userFromRequest(request);
+    const account = await verifiedUser(request);
+    const me = account?.id;
     if (!me) return json({ error: "Please sign in again." }, 401);
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    if(path.startsWith("/api/app/digilocker/")){
-      const {documentAction}=await import("./digilocker.server");
-      return json(await documentAction(me,path.substring("/api/app/digilocker/".length),body));
+    if (path.startsWith("/api/app/whatsapp-link/")) {
+      const link = await import("./whatsapp/profile-link.server");
+      switch (path.slice("/api/app/whatsapp-link/".length)) {
+        case "status": return json(await link.profileLinkStatus(me));
+        case "start": return json(await link.startProfileLink(me, body.phone));
+        case "confirm": return json(await link.confirmProfileLink(me, body.challenge, body.code));
+        case "consent": return json(await link.setProfileLinkConsent(me, body.enabled));
+        case "unlink": return json(await link.removeProfileLink(me));
+        default: return json({ error: "Unknown WhatsApp action." }, 404);
+      }
     }
 
     if (path === "/api/app/room/engagement") {
@@ -101,26 +113,19 @@ export async function handleMobileApi(request: Request, path: string): Promise<R
     }
 
     if (path === "/api/app/home") {
-      // Same ownership rules as the web tenant portal: linked by user id, mobile or email.
       const { getAdmin } = await import("./whatsapp/db");
       const admin = await getAdmin();
-      const { data: u } = await admin.auth.admin.getUserById(me);
-      const email = u?.user?.email?.toLowerCase() ?? null;
-      const { data: prof } = await admin
-        .from("profiles")
-        .select("mobile, full_name")
-        .eq("id", me)
-        .maybeSingle();
-      const filters = [`tenant_user_id.eq.${me}`];
-      if (prof?.mobile) filters.push(`phone.eq.${prof.mobile}`);
-      if (email) filters.push(`email.ilike.${email}`);
-      const { data: tenants } = await admin
-        .from("tenants")
-        .select(
-          "id, name, rent_share, active, rooms(room_number, rent_amount, properties(name, myr_city, city))",
-        )
-        .or(filters.join(","))
-        .eq("active", true);
+      const email = account.email?.toLowerCase() ?? null;
+      const [profile, tenancy, booking, verification] = await Promise.all([
+        admin.from("profiles").select("full_name").eq("id", me).maybeSingle(),
+        admin.from("tenants").select("id, name, rent_share, active, rooms(room_number, rent_amount, properties(name, myr_city, city))")
+          .eq("tenant_user_id", me).eq("active", true),
+        admin.from("bookings").select("id, status, created_at, rooms(room_number, rent_amount, properties(name, myr_city, city))")
+          .eq("tenant_user_id", me).in("status", ["pending","rejected"]).order("created_at", { ascending: false }).limit(10),
+        admin.rpc("tenant_verified", { _uid: me }),
+      ]);
+      if (profile.error || tenancy.error || booking.error || verification.error) throw new Error("Could not load your dashboard. Please retry.");
+      const prof = profile.data, tenants = tenancy.data, pending = booking.data, tv = verification.data;
       const ids = (tenants ?? []).map((t: { id: string }) => t.id);
       const { data: bills } = ids.length
         ? await admin
@@ -138,16 +143,6 @@ export async function handleMobileApi(request: Request, path: string): Promise<R
           status: string | null;
         }>
       ).filter((b) => (b.total_amount ?? 0) - (b.amount_paid ?? 0) > 0 && b.status !== "paid");
-      const { data: pending } = await admin
-        .from("bookings")
-        .select(
-          "id, status, created_at, rooms(room_number, rent_amount, properties(name, myr_city, city))",
-        )
-        .eq("tenant_user_id", me)
-        .in("status", ["pending", "rejected"])
-        .order("created_at", { ascending: false })
-        .limit(10);
-      const { data: tv } = await admin.rpc("tenant_verified", { _uid: me });
       const tenantName =
         ((tenants ?? []) as Array<{ name?: string | null }>)
           .map((t) => t.name)

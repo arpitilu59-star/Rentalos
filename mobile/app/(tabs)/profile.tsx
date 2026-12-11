@@ -1,3 +1,4 @@
+import { WhatsAppProfile } from "@/components/WhatsAppProfile";
 import {ProfileEmail} from "@/components/ProfileEmail";
 import React, { useEffect, useState } from "react";
 import { Alert, Linking, ScrollView, Switch, View } from "react-native";
@@ -9,6 +10,7 @@ import { WEB } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Button, Card, screen } from "@/components/ui";
 import { api } from "@/lib/api";
+import { ThemePicker } from "@/components/ThemePreference";
 import { LangPicker } from "@/components/LangPicker";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useColors, R } from "@/theme";
@@ -92,6 +94,8 @@ export default function Profile() {
         </Text>
       </Card>
       <Card><ProfileEmail /></Card>
+      <WhatsAppProfile key={session?.user.id} />
+      <Button title="Verify identity with a document" onPress={() => router.push("/(tabs)/verify")} />
       <Card style={{ gap: 8 }}>
         <Text style={{ color: c.muted, fontSize: 12, fontWeight: "700" }}>MERA NAAM</Text>
         <TextInput
@@ -134,8 +138,9 @@ export default function Profile() {
         })}
       </Card>
       <Card style={{ gap: 8 }}>
-        <Text style={{ color: c.muted, fontSize: 12, fontWeight: "700" }}>भाषा / LANGUAGE</Text>
+        <Text style={{ color: c.muted, fontSize: 12, fontWeight: "700" }}>Language</Text>
         <LangPicker />
+        <ThemePicker />
       </Card>
       <Button
         kind="ghost"

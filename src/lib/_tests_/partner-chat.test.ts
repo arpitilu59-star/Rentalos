@@ -4,7 +4,6 @@ import {PGlite} from "@electric-sql/pglite";
 import {Webhook} from "standardwebhooks";
 import {actionConfirmation,containsName,expenseAmount,partnerIntent} from "../whatsapp/partner-intents";
 import {handlePhoneHook} from "../whatsapp/phone-auth.server";
-import {documentAction} from "../digilocker.server";
 
 vi.mock("../whatsapp/db",()=>({getAdmin:async()=>({})}));
 afterEach(()=>{vi.unstubAllEnvs();vi.unstubAllGlobals();});
@@ -48,13 +47,5 @@ describe("landlord messages",()=>{
    const signed={...headers,"webhook-signature":new Webhook(key).sign("fixture",now,documented)};
    expect((await handlePhoneHook(new Request(uri,{method:"POST",body:documented,headers:signed}))).status).toBe(200);
    expect(JSON.parse(String((fetcher.mock.calls[1] as unknown as [string,RequestInit])[1].body)).to).toBe("919000000003");
- });
- it("binds the DigiLocker callback to the initiating RentalOS account before exchanging the code",async()=>{
-   for(const k of ["CLIENT_ID","CLIENT_SECRET","ISSUER_ID","DOCUMENT_TYPE","DOCUMENT_LABEL"])vi.stubEnv("DIGILOCKER_"+k,"test");
-   const fetcher=vi.fn();vi.stubGlobal("fetch",fetcher);
-   const start=await documentAction("alice","start",{client:"web"});
-   expect(String(start.url)).toContain("code_challenge_method=S256");
-   await expect(documentAction("bob","finish",{state:start.state,code:"fixture"})).rejects.toThrow("expired");
-   expect(fetcher).not.toHaveBeenCalled();
  });
 });

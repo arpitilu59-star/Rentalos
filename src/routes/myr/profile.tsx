@@ -1,4 +1,6 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { WhatsAppLinkCard } from "@/components/WhatsAppLinkCard";
+import { TenantIdentity } from "@/components/TenantIdentity";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { MyrShell } from "@/components/MyrShell";
@@ -53,6 +55,11 @@ function ProfilePage() {
           {saving && <Loader2 className="size-4 animate-spin" />} Save
         </button>
       </form>
+      <div className="mt-5 max-w-lg space-y-5">
+        <Link to="/myr/bookings" className="inline-flex min-h-11 items-center text-primary underline">My booking requests</Link>
+        <TenantIdentity />
+        <WhatsAppLinkCard />
+      </div>
     </MyrShell>
   );
 }

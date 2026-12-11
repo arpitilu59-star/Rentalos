@@ -1,3 +1,6 @@
+import { Alert } from "react-native";
+import { useT } from "@/lib/i18n";
+import { supabase } from "@/lib/supabase";
 import React, { useEffect, useRef, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, View, Pressable } from "react-native";
 import { Text, TextInput } from "@/components/Text";
@@ -15,19 +18,38 @@ type Thread = { me: string; status: string; incoming: boolean; name: string; mes
 
 export default function Chat() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const t = useT();
   const c = useColors();
   const qc = useQueryClient();
+  const [connected, setConnected] = useState(false);
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    const refreshThread = () => { if (active) void qc.invalidateQueries({ queryKey: ["thread", id] }); };
+    const channel = supabase.channel("roommate-thread-" + id)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "roommate_messages", filter: "thread_id=eq." + id }, refreshThread)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "roommate_threads", filter: "id=eq." + id }, refreshThread)
+      .subscribe(status => {
+        if (!active) return;
+        setConnected(status === "SUBSCRIBED");
+        if (status === "SUBSCRIBED") refreshThread();
+      });
+    return () => { active = false; void supabase.removeChannel(channel); };
+  }, [id, qc]);
   const [text, setText] = useState("");
   const list = useRef<FlatList<Msg>>(null);
-  const q = useQuery({ queryKey: ["thread", id], queryFn: () => api<Thread>("roommate/thread", { threadId: id }), refetchInterval: 4000 });
+  const q = useQuery({ queryKey: ["thread", id], queryFn: () => api<Thread>("roommate/thread", { threadId: id }), refetchInterval: connected ? 60000 : 5000 });
   const refresh = () => { qc.invalidateQueries({ queryKey: ["thread", id] }); qc.invalidateQueries({ queryKey: ["threads"] }); };
   const send = useMutation({ mutationFn: (body: string) => api("roommate/send", { threadId: id, body }), onSuccess: () => { setText(""); refresh(); } });
   const respond = useMutation({ mutationFn: (decision: string) => api("roommate/respond", { threadId: id, decision }), onSuccess: refresh });
   const call = useMutation({
     mutationFn: () => api<{ url: string }>("roommate/call", { threadId: id }),
-    onSuccess: async (r) => { void Haptics.impactAsync(); refresh(); await WebBrowser.openBrowserAsync(r.url); },
+    onSuccess: async (r) => { void Haptics.impactAsync().catch(() => {}); refresh(); await WebBrowser.openBrowserAsync(r.url); },
   });
-  useEffect(() => { setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50); }, [q.data?.messages.length]);
+  useEffect(() => {
+    const timer = setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50);
+    return () => clearTimeout(timer);
+  }, [q.data?.messages[q.data.messages.length - 1]?.id]);
 
   const d = q.data;
   const active = d?.status === "active";
@@ -48,7 +70,7 @@ export default function Chat() {
         renderItem={({ item: m }) => {
           const mine = m.sender_id === d?.me;
           if (m.kind === "call") return (
-            <Pressable onPress={() => d?.callUrl && WebBrowser.openBrowserAsync(d.callUrl)} style={{ alignSelf: "center", backgroundColor: c.soft, paddingHorizontal: 14, paddingVertical: 7, borderRadius: 99 }}>
+            <Pressable disabled={!active || !d?.callUrl} onPress={() => { if (d?.callUrl) void WebBrowser.openBrowserAsync(d.callUrl).catch(() => Alert.alert(t("Could not open the video call."))); }} style={{ alignSelf: "center", backgroundColor: c.soft, paddingHorizontal: 14, paddingVertical: 7, borderRadius: 99 }}>
               <Text style={{ color: c.primary, fontWeight: "700", fontSize: 12 }}>📹 {mine ? "You started" : `${d?.name} started`} a video call — tap to join</Text>
             </Pressable>
           );

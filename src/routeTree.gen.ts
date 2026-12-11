@@ -14,7 +14,6 @@ import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ContactRouteImport } from './routes/contact'
-import { Route as DigilockerRouteImport } from './routes/digilocker'
 import { Route as ForLandlordsRouteImport } from './routes/for-landlords'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as LoginRouteImport } from './routes/login'
@@ -122,11 +121,6 @@ const AdminRoute = AdminRouteImport.update({
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DigilockerRoute = DigilockerRouteImport.update({
-  id: '/digilocker',
-  path: '/digilocker',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForLandlordsRoute = ForLandlordsRouteImport.update({
@@ -566,7 +560,6 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/admin': typeof AdminRouteWithChildren
   '/contact': typeof ContactRoute
-  '/digilocker': typeof DigilockerRoute
   '/for-landlords': typeof ForLandlordsRoute
   '/how-it-works': typeof HowItWorksRoute
   '/login': typeof LoginRoute
@@ -656,7 +649,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
-  '/digilocker': typeof DigilockerRoute
   '/for-landlords': typeof ForLandlordsRoute
   '/how-it-works': typeof HowItWorksRoute
   '/login': typeof LoginRoute
@@ -745,7 +737,6 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/admin': typeof AdminRouteWithChildren
   '/contact': typeof ContactRoute
-  '/digilocker': typeof DigilockerRoute
   '/for-landlords': typeof ForLandlordsRoute
   '/how-it-works': typeof HowItWorksRoute
   '/login': typeof LoginRoute
@@ -838,7 +829,6 @@ export interface FileRouteTypes {
     | '/about'
     | '/admin'
     | '/contact'
-    | '/digilocker'
     | '/for-landlords'
     | '/how-it-works'
     | '/login'
@@ -928,7 +918,6 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/contact'
-    | '/digilocker'
     | '/for-landlords'
     | '/how-it-works'
     | '/login'
@@ -1016,7 +1005,6 @@ export interface FileRouteTypes {
     | '/about'
     | '/admin'
     | '/contact'
-    | '/digilocker'
     | '/for-landlords'
     | '/how-it-works'
     | '/login'
@@ -1109,7 +1097,6 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AdminRoute: typeof AdminRouteWithChildren
   ContactRoute: typeof ContactRoute
-  DigilockerRoute: typeof DigilockerRoute
   ForLandlordsRoute: typeof ForLandlordsRoute
   HowItWorksRoute: typeof HowItWorksRoute
   LoginRoute: typeof LoginRoute
@@ -1159,13 +1146,6 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/digilocker': {
-      id: '/digilocker'
-      path: '/digilocker'
-      fullPath: '/digilocker'
-      preLoaderRoute: typeof DigilockerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/for-landlords': {
@@ -1964,7 +1944,6 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AdminRoute: AdminRouteWithChildren,
   ContactRoute: ContactRoute,
-  DigilockerRoute: DigilockerRoute,
   ForLandlordsRoute: ForLandlordsRoute,
   HowItWorksRoute: HowItWorksRoute,
   LoginRoute: LoginRoute,

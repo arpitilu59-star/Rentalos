@@ -94,9 +94,15 @@ export function requestedOperation(body: string): Operation | undefined {
 }
 
 export function matchPerson<T extends { name: string }>(text: string, rows: T[]): T[] {
-  const full = rows.filter((r) => containsName(text, r.name));
+  const full = rows.filter((r) => normalize(r.name).includes(" ") && containsName(text, r.name));
   if (full.length) return full;
-  return rows.filter((r) => containsName(text, r.name.trim().split(/\s+/)[0]));
+  // A short name is usable only if its next word is a command word or the end.
+  // Thus "Ravi Verma" cannot select Ravi Sharma when Verma isn't on this landlord's list.
+  const tokens = normalize(text).split(/\s+/);
+  return rows.filter((r) => {
+    const i = tokens.indexOf(normalize(r.name).split(/\s+/)[0]);
+    return i >= 0 && (!tokens[i+1] || /^(?:ka|ki|ke|ko|se|room|bill|invoice|booking|rent|s|का|की|के|को|रूम|बिल|कमरा)$/.test(tokens[i+1]));
+  });
 }
 export function matchByTitle<T extends { id: string; title: string }>(
   text: string,

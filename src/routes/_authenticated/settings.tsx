@@ -225,7 +225,6 @@ export function SettingsPage() {
               >
                 Open document verification
               </Link>
-              <Link to="/digilocker" className="block py-2 text-primary underline">Verify with DigiLocker</Link>
             </div>
           )}
           {tab === "account" && (

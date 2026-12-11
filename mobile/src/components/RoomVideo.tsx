@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, AppState, Image, Pressable, View } from "react-native";
 import { useEvent } from "expo";
-import { useFocusEffect } from "expo-router";
+import { useIsFocused } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useQuery } from "@tanstack/react-query";
 import { Text } from "@/components/Text";
@@ -24,7 +24,7 @@ export function RoomVideo({
   onComplete?: () => void;
 }) {
   const c = useColors();
-  const [focused, setFocused] = useState(false);
+  const focused = useIsFocused();
   const [foreground, setForeground] = useState(AppState.currentState === "active");
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState(false);
@@ -65,15 +65,6 @@ export function RoomVideo({
     };
   }, [player, preview, onComplete]);
   const { status } = useEvent(player, "statusChange", { status: player.status });
-  useFocusEffect(
-    useCallback(() => {
-      setFocused(true);
-      return () => {
-        setFocused(false);
-        player.pause();
-      };
-    }, [player]),
-  );
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) => setForeground(state === "active"));
     return () => sub.remove();

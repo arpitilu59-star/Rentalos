@@ -1,3 +1,4 @@
+import { useAuth } from "@/lib/auth";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,6 +15,11 @@ const errMsg = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong. Please try again.";
 
 export function WhatsAppLinkCard() {
+  const { user } = useAuth();
+  return user ? <WhatsAppLinkCardForm key={user.id} userId={user.id} /> : null;
+}
+
+function WhatsAppLinkCardForm({ userId }: { userId: string }) {
   const qc = useQueryClient();
   const getLink = useServerFn(getMyWhatsAppLink);
   const start = useServerFn(startWhatsAppLink);
@@ -21,10 +27,10 @@ export function WhatsAppLinkCard() {
   const optIn = useServerFn(setWhatsAppOptIn);
   const unlink = useServerFn(unlinkWhatsApp);
 
-  const q = useQuery({ queryKey: ["whatsapp-link"], queryFn: () => getLink(), retry: false });
+  const q = useQuery({ queryKey: ["whatsapp-link", userId], queryFn: () => getLink(), retry: false });
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
-  const [codeSent, setCodeSent] = useState(false);
+  const [challenge, setChallenge] = useState<{challenge:string; phone:string} | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
@@ -34,7 +40,7 @@ export function WhatsAppLinkCard() {
     try {
       const ok = await fn();
       if (ok) setMsg({ kind: "ok", text: ok });
-      await qc.invalidateQueries({ queryKey: ["whatsapp-link"] });
+      await qc.invalidateQueries({ queryKey: ["whatsapp-link", userId] });
     } catch (e) {
       setMsg({ kind: "err", text: errMsg(e) });
     } finally {
@@ -48,15 +54,14 @@ export function WhatsAppLinkCard() {
   return (
     <section className="rounded-xl border bg-card p-5">
       <h2 className="flex items-center gap-2 text-base font-semibold">
-        <MessageCircle className="h-4 w-4" /> WhatsApp updates
+        <MessageCircle className="h-4 w-4" /> WhatsApp verification and automation
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
         Get rent, payment and maintenance updates on WhatsApp. You can turn this off any time.
       </p>
       {q.data && !q.data.liveDelivery && (
         <p className="mt-2 rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
-          WhatsApp delivery isn't switched on for this site yet, so codes and messages are
-          simulated.
+          Automated messages will start when RentalOS activates its messaging number.
         </p>
       )}
 
@@ -67,7 +72,8 @@ export function WhatsAppLinkCard() {
         </p>
       )}
 
-      {q.data && !verified && (
+      {q.data && !verified && !q.data.verificationAvailable && <p className="mt-3 text-sm">WhatsApp verification opens here when RentalOS activates its OTP number.</p>}
+      {q.data?.verificationAvailable && !verified && (
         <div className="mt-4 space-y-3">
           <div className="flex gap-2">
             <input
@@ -75,7 +81,8 @@ export function WhatsAppLinkCard() {
               placeholder="+919876543210"
               inputMode="tel"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              aria-label="WhatsApp number with country code"
+              onChange={(e) => { setPhone(e.target.value); setChallenge(null); }}
             />
             <button
               disabled={busy || !phone}
@@ -83,21 +90,20 @@ export function WhatsAppLinkCard() {
               onClick={() =>
                 run(async () => {
                   const r = await start({ data: { phone } });
-                  setCodeSent(true);
-                  return r.mocked
-                    ? "Code generated, but delivery is simulated on this site."
-                    : "Code sent on WhatsApp.";
+                  setChallenge(r);
+                  setCode("");
+                  return "Code sent to " + r.phone + " on WhatsApp.";
                 })
               }
             >
               Send code
             </button>
           </div>
-          {codeSent && (
+          {challenge && (
             <div className="flex gap-2">
               <input
                 className="h-10 flex-1 rounded-md border bg-background px-3 text-sm tracking-widest"
-                placeholder="6-digit code"
+                aria-label="Six-digit WhatsApp code" placeholder="6-digit code"
                 inputMode="numeric"
                 maxLength={6}
                 value={code}
@@ -108,9 +114,9 @@ export function WhatsAppLinkCard() {
                 className="h-10 rounded-md bg-primary px-4 text-sm text-primary-foreground disabled:opacity-50"
                 onClick={() =>
                   run(async () => {
-                    await confirm({ data: { code } });
+                    await confirm({ data: { code, challenge: challenge.challenge } });
                     setCode("");
-                    setCodeSent(false);
+                    setChallenge(null);
                     return "WhatsApp linked.";
                   })
                 }
@@ -138,7 +144,7 @@ export function WhatsAppLinkCard() {
                 })
               }
             />
-            Send me updates on WhatsApp
+            Enable WhatsApp messages and commands
           </label>
           <button
             disabled={busy}

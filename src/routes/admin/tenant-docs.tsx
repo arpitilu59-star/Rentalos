@@ -48,7 +48,7 @@ function TenantDocs() {
                 </div>
                 <span className="text-[11px] rounded-full bg-muted px-2 py-0.5 h-fit">{LABEL[d.docType] ?? d.docType}</span>
               </div>
-              {d.url ? <a href={d.url} target="_blank" rel="noreferrer"><img src={d.url} alt={d.docType} className="w-full max-h-72 object-contain rounded-lg border border-border bg-muted" /></a> : <p className="text-xs text-destructive">File missing.</p>}
+              {d.url ? <a href={d.url} target="_blank" rel="noreferrer">{d.pdf ? <span className="text-primary underline">Open private PDF</span> : <img src={d.url} alt={d.docType} className="w-full max-h-72 object-contain rounded-lg border border-border bg-muted" />}</a> : <p className="text-xs text-destructive">File missing.</p>}
               <div className="text-xs text-muted-foreground">Uploaded {new Date(d.createdAt).toLocaleString("en-IN")}{d.note ? ` · note: ${d.note}` : ""}</div>
               {status === "pending" && (
                 <div className="space-y-2">

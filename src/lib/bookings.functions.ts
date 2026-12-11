@@ -154,12 +154,6 @@ export const createBooking = createServerFn({ method: "POST" })
         );
     }
 
-    // Store mobile on tenant profile for future landlord auto-link
-    await supabase
-      .from("profiles")
-      .update({ mobile: data.tenant_mobile, primary_role: "tenant" })
-      .eq("id", userId);
-
     if (data.offered_rent != null) {
       const { createOfferBooking } = await import("./offers.server");
       return createOfferBooking(adminForTerms, userId, {

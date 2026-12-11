@@ -9,7 +9,11 @@ export type Intent =
   | "UNKNOWN";
 
 const PATTERNS: [Intent, RegExp][] = [
-  ["HELP", /^(help|menu|hi|hello|hey|start|options|\?)$/i],
+  ["HELP", /^(help|menu|hi|hello|hey|start|options|namaste|madad|नमस्ते|मदद|\?)[!. ]*$/i],
+  ["GET_RENT_DUE_DATE", /(?:rent|kiraya|bill|किराया|बिल).*(?:kab|कब|तारीख)|(?:kab|कब).*(?:rent|kiraya|किराया)/iu],
+  ["GET_PAYMENT_STATUS", /(?:payment|paisa|bhugtan|पेमेंट|भुगतान).*(?:hua|mila|aaya|हुआ|मिला|आया|स्थिति)/iu],
+  ["GET_MAINTENANCE_STATUS", /(?:complaint|repair|shikayat|शिकायत|मरम्मत).*(?:kya|kahan|hui|हुई|कहाँ|स्थिति|क्या)/iu],
+  ["GET_CURRENT_RENT", /(?:rent|kiraya|bill|किराया|बिल).*(?:kitna|kitne|कितना|कितने)|(?:kitna|कितना).*(?:rent|kiraya|किराया)/iu],
   ["GET_RENT_DUE_DATE", /(rent|bill).*(due|date|when)|when.*(rent|bill)|due date/i],
   [
     "GET_PAYMENT_STATUS",

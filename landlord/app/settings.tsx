@@ -1,3 +1,4 @@
+import { WhatsAppProfile } from "@/components/WhatsAppProfile";
 import {ProfileEmail} from "@/components/ProfileEmail";
 import React, { useEffect, useState } from "react";
 import { ScrollView, View, Pressable } from "react-native";
@@ -9,6 +10,7 @@ import { Text } from "@/components/Text";
 import { Button, Card, ErrorText } from "@/components/ui";
 import { Field } from "@/lib/ui2";
 import { useColors } from "@/theme";
+import { ThemePicker } from "@/components/ThemePreference";
 import { LangPicker } from "@/components/LangPicker";
 
 type Profile = {
@@ -26,6 +28,7 @@ const tabs = [
   "Document verification",
   "Bank details",
   "Language",
+  "Appearance",
   "Account",
 ];
 export default function Settings() {
@@ -157,6 +160,7 @@ export default function Settings() {
             )}
           </>
         )}
+        {tab === "Profile" && <WhatsAppProfile />}
         {tab === "Help & feedback" && (
           <>
             {link("Help & support", "/support")}
@@ -170,7 +174,6 @@ export default function Settings() {
               Review your submitted documents and verification status.
             </Text>
             {link("Open document verification", "/verification")}
-            {link("Verify with DigiLocker", "/digilocker")}
           </>
         )}
         {tab === "Bank details" && (
@@ -179,6 +182,7 @@ export default function Settings() {
           </Text>
         )}
         {tab === "Language" && <LangPicker />}
+        {tab === "Appearance" && <ThemePicker />}
         {tab === "Account" && (
           <>
             {link("Plan & features", "/subscription")}

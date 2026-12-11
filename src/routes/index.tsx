@@ -2,7 +2,6 @@ import { RentalStories } from "@/components/RentalScenes";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { seo, organizationSchema, websiteSchema } from "@/lib/seo";
 import { useEffect, useMemo, useState } from "react";
-import { motion, useReducedMotion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Search,
@@ -72,7 +71,6 @@ const formatINR = (n: number) =>
 
 function MyrLanding() {
   const nav = useNavigate();
-  const reduce = useReducedMotion();
   const [city, setCity] = useState("");
   const [myRole, setMyRole] = useState<"landlord" | "tenant" | null>(null);
 
@@ -133,16 +131,6 @@ function MyrLanding() {
     nav({ to: "/myr/browse", search: { city: city || undefined } as never });
   };
 
-  // Shared, reduced-motion-aware variants
-  const fadeUp = reduce ? {} : { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 } };
-  const fadeUpInView = reduce
-    ? {}
-    : {
-        initial: { opacity: 0, y: 20 },
-        whileInView: { opacity: 1, y: 0 },
-        viewport: { once: true, margin: "-60px" },
-      };
-
   const STEPS = [
     { k: "Discover", d: "Watch real room videos", to: "/myr/browse" },
     { k: "Connect", d: "Talk to the landlord directly", to: "/myr/browse" },
@@ -163,13 +151,8 @@ function MyrLanding() {
         Skip to content
       </a>
       <SiteNavbar />
-
-      <AnimatePresence>
         {myRole && (
-          <motion.div
-            initial={reduce ? undefined : { height: 0, opacity: 0 }}
-            animate={reduce ? undefined : { height: "auto", opacity: 1 }}
-            exit={reduce ? undefined : { height: 0, opacity: 0 }}
+          <div
             className="bg-accent/60 border-b border-border overflow-hidden"
           >
             <div className="max-w-6xl mx-auto px-4 py-2 text-sm flex items-center justify-between">
@@ -181,34 +164,27 @@ function MyrLanding() {
                 Go to Dashboard →
               </Link>
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
 
       <main id="main-content">
         {/* HERO */}
         <section className="max-w-6xl mx-auto px-4 pt-12 pb-10 md:pt-16 md:pb-12 grid lg:grid-cols-[1.1fr_0.9fr] gap-10 items-center">
           <div>
-            <motion.h1
-              {...fadeUp}
-              transition={{ duration: 0.5 }}
+            <h1
               className="text-4xl md:text-5xl font-semibold tracking-tight leading-[1.1]"
             >
               The smarter way to <span className="text-primary">rent, manage and live.</span>
-            </motion.h1>
-            <motion.p
-              {...fadeUp}
-              transition={{ duration: 0.5, delay: 0.08 }}
+            </h1>
+            <p
               className="mt-4 text-base text-muted-foreground max-w-lg"
             >
               Find your next place. Manage your rental. Stay connected. RentalOS joins rental
               discovery with rent, bills, meter readings and maintenance — so renting stays simple
               for tenants and landlords.
-            </motion.p>
+            </p>
 
-            <motion.form
-              {...fadeUp}
-              transition={{ duration: 0.5, delay: 0.14 }}
+            <form
               onSubmit={submitSearch}
               role="search"
               className="mt-6 grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 max-w-lg bg-card border border-border rounded-2xl p-2 shadow-card"
@@ -232,11 +208,9 @@ function MyrLanding() {
               <button className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 ring-ring/60">
                 <Search className="size-4" /> Explore Rentals
               </button>
-            </motion.form>
+            </form>
 
-            <motion.div
-              {...fadeUp}
-              transition={{ duration: 0.5, delay: 0.2 }}
+            <div
               className="mt-4 flex flex-wrap items-center gap-3 text-sm"
             >
               <Link
@@ -252,7 +226,7 @@ function MyrLanding() {
               >
                 <Users className="size-3.5" /> Find a roommate match
               </Link>
-            </motion.div>
+            </div>
           </div>
 
           <div className="relative overflow-hidden rounded-[2rem] bg-[#fff0d5] shadow-sm">

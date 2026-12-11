@@ -1,3 +1,4 @@
+import { WhatsAppLinkCard } from "@/components/WhatsAppLinkCard";
 import {ProfileEmail} from "@/components/ProfileEmail";
 import { Link, createFileRoute, useParams } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -30,7 +31,11 @@ function Page() {
         </div>
       )}
       <div className="max-w-xl">
-        <Link to="/digilocker" className="mb-4 inline-flex min-h-11 items-center text-primary underline">Verify with DigiLocker</Link>
+        <nav className="my-3 flex flex-wrap gap-4 text-sm text-primary underline">
+          <Link to="/tenant/$tenantId/documents" params={{tenantId}}>Verify identity with a document</Link>
+          <Link to="/myr/bookings">My booking requests</Link>
+        </nav>
+        <WhatsAppLinkCard />
       <ProfileEmail />
         <AccountSettings onSignedOutTo="/tenant/login" />
       </div>

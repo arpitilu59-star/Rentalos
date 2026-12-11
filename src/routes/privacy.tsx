@@ -42,10 +42,6 @@ const items: [string, string][] = [
     "ID documents and proofs are stored privately and opened only through short-lived links. Please upload only what is needed.",
   ],
   [
-    "Optional DigiLocker verification",
-    "When DigiLocker verification is available, you can choose it in your profile. With your permission, RentalOS checks whether DigiLocker returned the requested issued document. RentalOS records the document type and verification time against your account. You can cancel before sharing.",
-  ],
-  [
     "Keeping and deleting data",
     "You can delete your account any time from the app (Profile → Delete my account) or by contacting us. Deleting the account removes your sign-in; some records tied to a tenancy (for example bills an owner issued) may remain with the owner for their accounting.",
   ],

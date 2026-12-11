@@ -1,4 +1,5 @@
 import React from "react";
+import {router} from "expo-router";
 import { ScrollView, Share, View } from "react-native";
 import { Text } from "@/components/Text";
 import { useQuery } from "@tanstack/react-query";
@@ -20,6 +21,7 @@ export default function Documents() {
   const empty = q.data && !q.data.terms.length && !q.data.receipts.length;
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+      <Button title="Upload an identity document" onPress={() => router.push("/(tabs)/verify")} />
       <ErrorText error={q.error} />
       {q.isLoading && <Empty text="Loading…" />}
       {empty && <Empty text="Abhi koi document nahi. Booking aur payment verify hone par yahan aayenge." />}

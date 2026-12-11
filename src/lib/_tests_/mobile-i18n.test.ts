@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { STRINGS } from "../../../mobile/src/lib/strings";
+import { STRINGS } from "../../../shared/i18n/strings";
 import { translate, translateLoose } from "../../../mobile/src/lib/translate";
 
 describe("app language", () => {
@@ -33,7 +33,7 @@ describe("app language", () => {
     }
   });
   it("has no duplicate keys (a later one would silently win)", () => {
-    const src = readFileSync("mobile/src/lib/strings.ts", "utf8");
+    const src = readFileSync("shared/i18n/strings.ts", "utf8");
     const keys = [...src.matchAll(/^\s*(?:\/\/.*\n\s*)?|"((?:[^"\\]|\\.)+)":\s*\[/gm)].map((m) => m[1]).filter(Boolean);
     const seen = new Set<string>(); const dup: string[] = [];
     for (const k of keys) { if (seen.has(k)) dup.push(k); seen.add(k); }
