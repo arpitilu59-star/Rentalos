@@ -1,4 +1,5 @@
 {
+  "regions": ["icn1"],
   "buildCommand": "vite build --config vite.config.vercel.ts",
   "framework": null,
   "redirects": [

@@ -157,6 +157,9 @@ export default function Explore() {
       <ErrorText error={q.error ?? (locErr ? new Error(locErr) : null)} />
       <FlatList
         data={rooms}
+        initialNumToRender={4}
+        maxToRenderPerBatch={4}
+        windowSize={7}
         keyExtractor={(r) => r.id}
         extraData={visibleRooms}
         viewabilityConfig={viewability}

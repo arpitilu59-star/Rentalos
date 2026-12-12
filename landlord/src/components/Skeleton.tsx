@@ -9,8 +9,8 @@ export function SkeletonCard({ height = 150 }: { height?: number }) {
   useEffect(() => {
     const a = Animated.loop(
       Animated.sequence([
-        Animated.timing(o, { toValue: 1, duration: 700, useNativeDriver: true }),
-        Animated.timing(o, { toValue: 0.45, duration: 700, useNativeDriver: true }),
+        Animated.timing(o, { toValue: 1, duration: 700, useNativeDriver: true, isInteraction: false }),
+        Animated.timing(o, { toValue: 0.45, duration: 700, useNativeDriver: true, isInteraction: false }),
       ]),
     );
     a.start();

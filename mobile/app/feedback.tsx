@@ -50,7 +50,7 @@ export default function Feedback() {
           style={{ marginTop: 12, minHeight: 120, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 12, color: c.text, textAlignVertical: "top" }}
         />
         <ErrorText error={send.error} />
-        {send.isSuccess ? <Text style={{ color: "#16a34a", marginTop: 8 }}>Dhanyavaad! Hume mil gaya.</Text> : null}
+        {send.isSuccess ? <Text style={{ color: c.ok, marginTop: 8 }}>Dhanyavaad! Hume mil gaya.</Text> : null}
         <View style={{ marginTop: 12 }}>
           <Button title="Bhejein" busy={send.isPending} disabled={body.trim().length < 3} onPress={() => send.mutate()} />
         </View>

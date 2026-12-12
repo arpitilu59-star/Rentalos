@@ -1,10 +1,10 @@
 import React from "react";
-import { RefreshControl, ScrollView, View } from "react-native";
+import { Image, RefreshControl, ScrollView, View } from "react-native";
 import { Text } from "@/components/Text";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { api } from "@/lib/api";
-import { Button, Card, Empty, ErrorText, screen } from "@/components/ui";
+import { Button, Card, ErrorText, screen } from "@/components/ui";
 import { useColors, inr } from "@/theme";
 
 type Home = {
@@ -49,8 +49,8 @@ export default function HomeTab() {
       <View>
         <Text style={{ color: c.muted, fontSize: 14 }}>Namaste</Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <Text style={{ color: c.text, fontSize: 26, fontWeight: "800" }}>
-            {d?.name ? d.name.trim() : "Welcome"} 👋
+          <Text style={{ color: c.text, fontSize: 30, letterSpacing: -0.8, fontWeight: "800" }}>
+            {d?.name ? d.name.trim() : "Welcome"}
           </Text>
           {d?.verified && (
             <Text
@@ -70,6 +70,22 @@ export default function HomeTab() {
           )}
         </View>
       </View>
+      {d && d.tenancies.length === 0 && d.pendingBookings.length === 0 && (
+        <View style={{ borderRadius: 24, overflow: "hidden", backgroundColor: c.hero }}>
+          <Image accessible={false} source={require("../../assets/room-interior.jpg")} resizeMode="cover"
+            style={{ width: "100%", height: 144, backgroundColor: c.soft }} />
+          <View style={{ padding: 18, gap: 8 }}>
+            <Text style={{ color: c.heroText, fontSize: 23, fontWeight: "800", letterSpacing: -0.5 }}>
+              Apna room dhoondhein
+            </Text>
+            <Text style={{ color: c.heroMuted, lineHeight: 20 }}>
+              Verified owners ke rooms, live photos aur video ke saath. Koi brokerage nahi.
+            </Text>
+            <Button kind="ghost" title="Explore rooms" style={{ alignSelf: "flex-start", marginTop: 4 }}
+              onPress={() => router.push("/(tabs)/explore")} />
+          </View>
+        </View>
+      )}
       {d && d.verified === false && (
         <Card style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <View style={{ flex: 1 }}>
@@ -87,11 +103,11 @@ export default function HomeTab() {
           <Text style={{ color: c.goldLight, fontSize: 12, fontWeight: "700" }}>
             {due > 0 ? "RENT DUE" : "ALL CLEAR"}
           </Text>
-          <Text style={{ color: "#ffffff", fontSize: 34, fontWeight: "800", marginTop: 4 }}>
+          <Text style={{ color: c.heroText, fontSize: 34, fontWeight: "800", marginTop: 4 }}>
             {due > 0 ? inr(due) : "No dues 🎉"}
           </Text>
           {d.nextDue && due > 0 && (
-            <Text style={{ color: "#b7c2dc", marginTop: 2 }}>
+            <Text style={{ color: c.heroMuted, marginTop: 2 }}>
               Due{" "}
               {new Date(d.nextDue.due_date).toLocaleDateString("en-IN", {
                 day: "numeric",
@@ -102,7 +118,8 @@ export default function HomeTab() {
           {due > 0 && (
             <Button
               title="Pay rent"
-              style={{ marginTop: 18, backgroundColor: c.gold }}
+              kind="ghost"
+              style={{ marginTop: 18 }}
               onPress={() => router.push("/bills")}
             />
           )}
@@ -185,21 +202,6 @@ export default function HomeTab() {
             </Card>
           ))}
         </View>
-      )}
-      {d && d.tenancies.length === 0 && d.pendingBookings.length === 0 && (
-        <Card>
-          <Text style={{ color: c.text, fontWeight: "700", fontSize: 17 }}>
-            Apna room dhoondhein
-          </Text>
-          <Text style={{ color: c.muted, marginTop: 4 }}>
-            Verified owners ke rooms, live photos aur video ke saath. Koi brokerage nahi.
-          </Text>
-          <Button
-            title="Explore rooms"
-            style={{ marginTop: 12 }}
-            onPress={() => router.push("/(tabs)/explore")}
-          />
-        </Card>
       )}
       <Card>
         <Text style={{ color: c.text, fontWeight: "700", fontSize: 16 }}>Roommate chahiye?</Text>

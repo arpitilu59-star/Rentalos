@@ -50,7 +50,7 @@ export function InsightsCard() {
         </View>
         {q.isError ? (
           <Pressable onPress={() => void q.refetch()} accessibilityRole="button">
-            <Text style={{ color: "#fff", paddingVertical: 12 }}>
+            <Text style={{ color: c.heroText, paddingVertical: 12 }}>
               Insights load nahi hue. Dobara try karein.
             </Text>
           </Pressable>
@@ -61,10 +61,10 @@ export function InsightsCard() {
               ["Save", d?.totals.saves],
               ["Requests", d?.totals.requests],
             ].map(([label, value]) => (
-              <View key={String(label)} style={{ flex: 1, alignItems: "center", gap: 5 }}>
+              <View key={String(label)} style={{ flex: 1, minWidth: 0, gap: 6 }}>
                 <Text
                   style={{
-                    color: "#fff",
+                    color: c.heroText,
                     fontSize: 34,
                     fontWeight: "800",
                     fontVariant: ["tabular-nums"],
@@ -72,13 +72,16 @@ export function InsightsCard() {
                 >
                   {value == null ? "—" : Number(value).toLocaleString("en-IN")}
                 </Text>
-                <Text style={{ color: "#b7c2dc", fontSize: 13 }}>{String(label)}</Text>
+                <Text style={{ color: c.heroMuted, fontSize: 13 }}>{String(label)}</Text>
+                {d && <View accessible={false} style={{ height: 4, backgroundColor: c.heroLine, borderRadius: 2, overflow: "hidden" }}>
+                  <View style={{ height: 4, backgroundColor: c.sage, width: `${100 * Number(value) / Math.max(1, d.totals.views, d.totals.saves, d.totals.requests)}%` }} />
+                </View>}
               </View>
             ))}
           </View>
         )}
-        <View style={{ borderTopWidth: 1, borderTopColor: "#ffffff25", paddingTop: 13, gap: 10 }}>
-          <Text style={{ color: "#b7c2dc", fontSize: 12, lineHeight: 18 }}>
+        <View style={{ borderTopWidth: 1, borderTopColor: c.heroLine, paddingTop: 13, gap: 10 }}>
+          <Text style={{ color: c.heroMuted, fontSize: 12, lineHeight: 18 }}>
             Sirf count, kaun aaya ye nahi dikhta. Ek viewer ka har room par ek view per day.
           </Text>
           <Pressable

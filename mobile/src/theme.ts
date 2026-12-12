@@ -1,39 +1,57 @@
+import { createContext, useContext } from "react";
 import { useColorScheme } from "react-native";
 
+export type ThemeMode = "system" | "light" | "dark";
+export const ThemeModeContext = createContext<ThemeMode>("system");
+
 const light = {
-  bg: "#fffaf8",
-  card: "#ffffff",
-  text: "#33212a",
-  muted: "#716069",
-  border: "#e7dce0",
-  primary: "#70233b",
-  onPrimary: "#ffffff",
-  soft: "#faecee",
-  danger: "#d52f3b",
-  warn: "#b96908",
-  ok: "#008b69",
-  gold: "#ba840c",
-  goldLight: "#ffdc72",
-  hero: "#70233b",
+  bg: "#faf5e9",
+  card: "#fffdf6",
+  text: "#123b29",
+  muted: "#566656",
+  border: "#d8ddc9",
+  primary: "#095631",
+  onPrimary: "#fffdf3",
+  soft: "#e7eed9",
+  danger: "#ac3938",
+  onDanger: "#ffffff",
+  warn: "#895411",
+  ok: "#22643c",
+  gold: "#835821",
+  goldLight: "#eacc94",
+  hero: "#103e2c",
+  heroText: "#fff9e9",
+  heroMuted: "#dae6cd",
+  heroLine: "#51705a",
+  sage: "#c4d6a6",
 };
 const dark: typeof light = {
-  bg: "#20151a",
-  card: "#302128",
-  text: "#fff7f9",
-  muted: "#cebfc5",
-  border: "#523b46",
-  primary: "#ffdc72",
-  onPrimary: "#70233b",
-  soft: "#412c36",
-  danger: "#ff7d88",
-  warn: "#f6ba68",
-  ok: "#4bd5ac",
-  gold: "#f4c64d",
-  goldLight: "#ffdc72",
-  hero: "#70233b",
+  bg: "#101b15",
+  card: "#1b2b21",
+  text: "#f2f1dc",
+  muted: "#b6c5ac",
+  border: "#394e3d",
+  primary: "#b4d69d",
+  onPrimary: "#11351f",
+  soft: "#2a4030",
+  danger: "#ffaaa1",
+  onDanger: "#431616",
+  warn: "#f0c27d",
+  ok: "#a3d8a5",
+  gold: "#dfc08a",
+  goldLight: "#eed3a0",
+  hero: "#214936",
+  heroText: "#fbf6e5",
+  heroMuted: "#d2e1c7",
+  heroLine: "#587962",
+  sage: "#a6c58e",
 };
 export type Colors = typeof light;
-export const useColors = (): Colors => (useColorScheme() === "dark" ? dark : light);
+export function useColors(): Colors {
+  const mode = useContext(ThemeModeContext);
+  const system = useColorScheme();
+  return (mode === "system" ? system : mode) === "dark" ? dark : light;
+}
 export const R = { s: 10, m: 16, l: 24 };
 export const inr = (n: number | null | undefined) =>
   "₹" + Math.round(n ?? 0).toLocaleString("en-IN");

@@ -43,7 +43,7 @@ export default function HomeTab() {
       accessibilityRole="button"
       accessibilityLabel={`${label}: ${value}`}
     >
-      <Card style={{ gap: 2 }}>
+      <Card style={{ gap: 5, backgroundColor: c.soft }}>
         <Text style={{ color: c.muted, fontSize: 12 }}>{label}</Text>
         <Text style={{ color: tone ?? c.text, fontSize: 20, fontWeight: "800" }}>{value}</Text>
       </Card>
@@ -120,7 +120,7 @@ export default function HomeTab() {
     >
       <View>
         <Text style={{ color: c.muted }}>Namaste</Text>
-        <Text style={{ color: c.text, fontSize: 28, fontWeight: "800" }}>
+        <Text style={{ color: c.text, fontSize: 30, fontWeight: "800", letterSpacing: -0.8 }}>
           {me.data?.name ?? "Landlord"}
         </Text>
       </View>
@@ -142,10 +142,10 @@ export default function HomeTab() {
                 <Pressable
                   key={String(label)}
                   onPress={() => router.push(href as never)}
-                  style={{ paddingVertical: 6 }}
+                  style={{ minHeight: 44, paddingVertical: 9, justifyContent: "center", flexDirection: "row", alignItems: "center", gap: 10 }}
                 >
-                  <Text style={{ color: done ? c.ok : c.text }}>
-                    {done ? "✅ " : "⬜ "}
+                  <Ionicons name={done ? "checkmark-circle" : "ellipse-outline"} size={19} color={done ? c.ok : c.muted} />
+                  <Text style={{ flex: 1, color: done ? c.ok : c.text }}>
                     {String(label)}
                   </Text>
                 </Pressable>
@@ -192,22 +192,13 @@ export default function HomeTab() {
               </Text>
               {d.recent.map((r) => (
                 <Pressable key={r.id} onPress={() => router.push("/notifications" as never)}>
-                  <Card style={{ gap: 2 }}>
+                  <Card style={{ gap: 5, backgroundColor: c.soft }}>
                     <Text style={{ color: c.text, fontWeight: "700" }}>{r.title}</Text>
                     <Text style={{ color: c.muted, fontSize: 12 }}>{dmy(r.created_at)}</Text>
                   </Card>
                 </Pressable>
               ))}
             </>
-          ) : null}
-          {d.properties === 0 ? (
-            <Card style={{ gap: 6 }}>
-              <Text style={{ color: c.text, fontWeight: "800" }}>Shuruaat karein</Text>
-              <Text style={{ color: c.muted }}>
-                1) Rooms tab mein property add karein 2) Room banayein 3) Terms, photos aur details
-                bharke room list karein.
-              </Text>
-            </Card>
           ) : null}
           {me.data && !me.data.upi ? (
             <Pressable onPress={() => router.push("/settings" as never)}>

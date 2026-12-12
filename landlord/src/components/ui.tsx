@@ -20,16 +20,19 @@ export function Button({
 }) {
   const c = useColors();
   const bg = kind === "primary" ? c.primary : kind === "danger" ? c.danger : c.card;
-  const fg = kind === "ghost" ? c.text : "#fff";
+  const fg = kind === "primary" ? c.onPrimary : kind === "danger" ? c.onDanger : c.text;
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled || !!busy, busy: !!busy }}
       onPress={onPress}
       disabled={disabled || busy}
       style={({ pressed }) => [
         {
           backgroundColor: bg,
-          borderRadius: R.m,
-          paddingVertical: 13,
+          borderRadius: 23,
+          minHeight: 46,
+          paddingVertical: 12,
           paddingHorizontal: 18,
           alignItems: "center",
           justifyContent: "center",
@@ -44,7 +47,7 @@ export function Button({
         <ActivityIndicator color={fg} />
       ) : (
         <Text
-          style={{ color: kind === "primary" ? c.onPrimary : fg, fontWeight: "700", fontSize: 15 }}
+          style={{ color: fg, fontWeight: "700", fontSize: 15 }}
         >
           {title}
         </Text>
@@ -64,11 +67,6 @@ export function Card({ children, style }: { children: React.ReactNode; style?: V
           borderWidth: 1,
           borderColor: c.border,
           padding: 18,
-          shadowColor: "#111b3d",
-          shadowOpacity: 0.035,
-          shadowRadius: 12,
-          shadowOffset: { width: 0, height: 3 },
-          elevation: 1,
         },
         style,
       ]}

@@ -51,26 +51,28 @@ async function need(me: string, f: "payment_verification" | "live_feed_video" | 
 
 /** A landlord account = has the landlord role or already owns a property. Tenants are kept out. */
 export async function isLandlord(a: any, me: string): Promise<boolean> {
-  const [{ data: role }, { count }] = await Promise.all([
+  const [{ data: role }, { data: property }] = await Promise.all([
     a
       .from("myr_user_roles")
       .select("user_id")
       .eq("user_id", me)
       .eq("role", "landlord")
       .maybeSingle(),
-    a.from("properties").select("id", { count: "exact", head: true }).eq("owner_id", me),
+    a.from("properties").select("id").eq("owner_id", me).limit(1).maybeSingle(),
   ]);
-  return !!role || (count ?? 0) > 0;
+  return !!role || !!property;
 }
 
 export async function landlordMe(me: string) {
   const a = await admin();
-  if (!(await isLandlord(a, me))) return { landlord: false as const };
-  const { data: p } = await a
-    .from("profiles")
-    .select("full_name, business_name, upi_id, phone, mobile, address, city, bank_details")
-    .eq("id", me)
-    .maybeSingle();
+  const [allowed, { data: p }] = await Promise.all([
+    isLandlord(a, me),
+    a.from("profiles")
+      .select("full_name, business_name, upi_id, phone, mobile, address, city, bank_details")
+      .eq("id", me)
+      .maybeSingle(),
+  ]);
+  if (!allowed) return { landlord: false as const };
   return {
     landlord: true as const,
     name: p?.business_name || p?.full_name || null,
@@ -115,13 +117,10 @@ export async function saveProfile(me: string, body: Record<string, unknown>) {
 
 export async function landlordHome(me: string) {
   const a = await admin();
-  const { data: totals, error: totalsError } = await a.rpc("landlord_dashboard_totals", {
-    _owner: me,
-  });
-  if (totalsError || !totals) throw new Error("Dashboard totals could not load. Please try again.");
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
   const soon = d2(new Date(Date.now() + 7 * 864e5));
-  const [{ data: upcoming }, { data: recent }] = await Promise.all([
+  const [{ data: totals, error: totalsError }, { data: upcoming }, { data: recent }] = await Promise.all([
+    a.rpc("landlord_dashboard_totals", { _owner: me }),
     a
       .from("bills")
       .select("id, total_amount, amount_paid, due_date, tenants(name), rooms(room_number)")
@@ -139,6 +138,7 @@ export async function landlordHome(me: string) {
       .order("created_at", { ascending: false })
       .limit(5),
   ]);
+  if (totalsError || !totals) throw new Error("Dashboard totals could not load. Please try again.");
   return {
     upcoming: (upcoming ?? []).map((b: any) => ({
       id: b.id,

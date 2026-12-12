@@ -77,13 +77,18 @@ export function PhoneEntry({ legacy }: { legacy: React.ReactNode }) {
         backgroundColor: c.bg,
       }}
     >
-      <Image
-        source={require("../../assets/icon.png")}
-        accessibilityLabel="RentalOS"
-        resizeMode="contain"
-        style={{ width: 100, height: 100, alignSelf: "center", borderRadius: 16 }}
-      />
-      <Text style={{ color: c.text, fontSize: 25, fontWeight: "800" }}>
+      <View style={{ flexDirection: "row", backgroundColor: c.hero, borderRadius: 24, overflow: "hidden" }}>
+        <View style={{ flex: 1.35, padding: 18, gap: 14, justifyContent: "space-between" }}>
+          <Image source={require("../../assets/icon.png")} accessible={false} resizeMode="contain"
+            style={{ width: 44, height: 44, borderRadius: 12 }} />
+          <Text accessibilityRole="header" style={{ color: c.heroText, fontSize: 27, lineHeight: 32, fontWeight: "800", letterSpacing: -0.7 }}>
+            RentalOS
+          </Text>
+        </View>
+        <Image accessible={false} source={require("../../assets/room-interior.jpg")} resizeMode="cover"
+          style={{ flex: 1, width: undefined, height: undefined, alignSelf: "stretch", minHeight: 132 }} />
+      </View>
+      <Text accessibilityRole="header" style={{ color: c.text, fontSize: 23, fontWeight: "700", letterSpacing: -0.45 }}>
         Sign in or create an account
       </Text>
       <LangPicker />

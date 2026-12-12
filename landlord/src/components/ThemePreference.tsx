@@ -2,10 +2,10 @@ import React, { createContext, useContext, useEffect, useRef, useState } from "r
 import { Appearance, Pressable, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Text } from "@/components/Text";
-import { useColors } from "@/theme";
+import { ThemeModeContext, useColors, type ThemeMode } from "@/theme";
 
 const choices = { system: "Device theme", light: "Light", dark: "Dark" } as const;
-type Mode = keyof typeof choices;
+type Mode = ThemeMode;
 const key = "rentalos.theme";
 const ThemeContext = createContext<{ mode: Mode; select: (value: Mode) => void }>({ mode: "system", select: () => {} });
 
@@ -28,7 +28,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setMode(value);
     void AsyncStorage.setItem(key, value).catch(() => {});
   }
-  return <ThemeContext.Provider value={{ mode, select }}>{children}</ThemeContext.Provider>;
+  return <ThemeModeContext.Provider value={mode}><ThemeContext.Provider value={{ mode, select }}>{children}</ThemeContext.Provider></ThemeModeContext.Provider>;
 }
 
 export function ThemePicker() {
