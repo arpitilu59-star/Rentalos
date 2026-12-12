@@ -1,3 +1,4 @@
+import { usePortalMembership } from "@/lib/use-portal-membership";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,29 +11,18 @@ import { Loader2, HomeIcon, ArrowRight, Building2 } from "lucide-react";
 export const Route = createFileRoute("/tenant/")({ component: TenantHome });
 
 function TenantHome() {
-  const nav = useNavigate();
-  const [state, setState] = useState<"loading" | "signed-out" | "wrong-role" | "ok">("loading");
-
+  const [userId, setUserId] = useState<string | null>();
+  const membership = usePortalMembership("tenant", userId);
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { if (!cancelled) setState("signed-out"); return; }
-      const { data: prof } = await supabase.from("profiles").select("primary_role").eq("id", session.user.id).maybeSingle();
-      if (cancelled) return;
-      if (prof?.primary_role === "landlord") { nav({ to: "/rentdesk" }); return; }
-      if (prof?.primary_role == null) {
-        try { await supabase.rpc("claim_primary_role", { _role: "tenant" }); } catch { /* ignore */ }
-      }
-      setState("ok");
-    })();
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => { if (!s) setState("signed-out"); });
-    return () => { cancelled = true; sub.subscription.unsubscribe(); };
-  }, [nav]);
-
-  if (state === "loading") return <div className="min-h-screen grid place-items-center bg-background"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>;
-  if (state === "signed-out") return <SignedOut />;
-  return <ChooseTenant />;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUserId(session?.user.id ?? null);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+  if (userId === null) return <SignedOut />;
+  if (membership.isError) return <div role="alert" className="p-6">Could not open your tenant portal. <button className="underline" onClick={() => void membership.refetch()}>Try again</button></div>;
+  if (!userId || !membership.isSuccess) return <div className="min-h-screen grid place-items-center"><Loader2 className="size-6 animate-spin" /></div>;
+  return <ChooseTenant key={userId} userId={userId} />;
 }
 
 function SignedOut() {
@@ -56,9 +46,9 @@ function SignedOut() {
   );
 }
 
-function ChooseTenant() {
+function ChooseTenant({ userId }: { userId: string }) {
   const fetchMine = useServerFn(getMyTenants);
-  const { data, isLoading, error } = useQuery({ queryKey: ["my-tenants"], queryFn: () => fetchMine() });
+  const { data, isLoading, error } = useQuery({ queryKey: ["my-tenants", userId], queryFn: () => fetchMine() });
   const nav = useNavigate();
 
   useEffect(() => {

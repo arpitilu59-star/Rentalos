@@ -84,7 +84,7 @@ export function SiteNavbar() {
               Landlord
             </button>
             <button
-              onClick={() => nav({ to: "/tenant/login" })}
+              onClick={() => nav({ to: "/login" })}
               className="px-3 py-1.5 text-sm rounded-lg hover:bg-accent focus-visible:outline-none focus-visible:ring-2 ring-ring/60"
             >
               Login
@@ -135,7 +135,7 @@ export function SiteNavbar() {
             </button>
             <div className="grid grid-cols-2 gap-2 pt-2">
               <Link
-                to="/tenant/login"
+                to="/login"
                 onClick={() => setOpen(false)}
                 className="text-center px-3 py-2.5 text-sm rounded-lg border border-border"
               >

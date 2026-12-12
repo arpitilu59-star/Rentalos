@@ -1,5 +1,4 @@
 import { Link, useLocation, useNavigate, useParams } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { LayoutDashboard, Home as HomeIcon, Receipt, Wallet, Gauge, Wrench, FileText, Bell, UserCircle, LogOut, History, Users } from "lucide-react";
 
@@ -7,14 +6,6 @@ export function TenantShell({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation();
   const params = useParams({ strict: false }) as { tenantId?: string };
   const nav = useNavigate();
-  const [name, setName] = useState("");
-
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      setName(data.user?.user_metadata?.full_name || data.user?.email?.split("@")[0] || "");
-    });
-  }, []);
-
   const tid = params.tenantId;
   const logout = async () => { await supabase.auth.signOut(); nav({ to: "/tenant" }); };
 
@@ -54,6 +45,7 @@ export function TenantShell({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
         <div className="mt-auto p-3 text-sm">
+          <Link to="/landlord/login" className="block rounded-lg px-3 py-2 hover:bg-accent">Switch to landlord</Link>
           <button onClick={logout} className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-destructive hover:bg-destructive/10">
             <LogOut className="size-4" /> Sign out
           </button>
@@ -65,7 +57,7 @@ export function TenantShell({ children }: { children: React.ReactNode }) {
           <div className="size-8 rounded-lg bg-primary text-primary-foreground grid place-items-center font-bold text-sm">T</div>
           <div className="font-semibold">Tenant</div>
         </Link>
-        <div className="text-xs text-muted-foreground truncate max-w-[160px]">{name}</div>
+        <Link to="/landlord/login" className="text-xs font-medium text-primary">Switch to landlord</Link>
       </header>
 
       {tid && (

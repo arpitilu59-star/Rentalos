@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { getOwnerId } from "@/lib/db";
@@ -68,8 +68,9 @@ function Onboarding() {
     <div className="min-h-screen bg-background grid place-items-center p-4">
       <div className="w-full max-w-md">
         <div className="flex items-center gap-2 justify-center mb-6">
-          <div className="size-10 rounded-xl bg-primary text-primary-foreground grid place-items-center font-bold">R</div>
-          <div className="text-xl font-semibold">Setup your RentalOS Partner</div>
+          <img src="/brand/partner.webp" alt="" className="size-10 rounded-xl" />
+          <div className="text-xl font-semibold">Set up RentalOS Partner</div>
+          <Link to="/tenant/login" className="ml-auto text-sm font-medium text-primary">Switch to tenant</Link>
         </div>
 
         <div className="flex items-center gap-3 mb-4 text-xs">

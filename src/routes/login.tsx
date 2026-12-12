@@ -1,10 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { PortalPicker } from "@/components/PortalPicker";
 
-export const Route = createFileRoute("/login")({ component: LoginRedirect });
-
-function LoginRedirect() {
-  const nav = useNavigate();
-  useEffect(() => { nav({ to: "/", replace: true }); }, [nav]);
-  return null;
-}
+export const Route = createFileRoute("/login")({ component: () => <PortalPicker /> });

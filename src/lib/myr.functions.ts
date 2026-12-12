@@ -8,42 +8,8 @@ export const ensureMyrRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => RoleSchema.parse(input))
   .handler(async ({ data, context }) => {
-    const { supabase, userId } = context;
-    const { error } = await supabase
-      .from("myr_user_roles")
-      .upsert({ user_id: userId, role: data.role }, { onConflict: "user_id,role" });
+    const { error } = await context.supabase.rpc("claim_primary_role", { _role: data.role });
     if (error) throw new Error(error.message);
-
-    // Ensure a myr_user_profiles row exists
-    const { data: existing } = await supabase
-      .from("myr_user_profiles")
-      .select("user_id")
-      .eq("user_id", userId)
-      .maybeSingle();
-    if (!existing) {
-      const { data: prof } = await supabase
-        .from("profiles")
-        .select("full_name")
-        .eq("id", userId)
-        .maybeSingle();
-      await supabase
-        .from("myr_user_profiles")
-        .insert({ user_id: userId, display_name: prof?.full_name ?? null });
-    }
-
-    // For landlords, ensure a free subscription
-    if (data.role === "landlord") {
-      const { data: sub } = await supabase
-        .from("myr_subscriptions")
-        .select("id")
-        .eq("landlord_id", userId)
-        .maybeSingle();
-      if (!sub) {
-        await supabase
-          .from("myr_subscriptions")
-          .insert({ landlord_id: userId, plan: "free" });
-      }
-    }
     return { ok: true };
   });
 
@@ -126,19 +92,8 @@ export const publishPropertyToMyr = createServerFn({ method: "POST" })
     if (prop.owner_id !== userId) throw new Error("Forbidden");
 
     // 2. Ensure landlord role + subscription
-    await supabase
-      .from("myr_user_roles")
-      .upsert({ user_id: userId, role: "landlord" }, { onConflict: "user_id,role" });
-    const { data: existProf } = await supabase
-      .from("myr_user_profiles").select("user_id").eq("user_id", userId).maybeSingle();
-    if (!existProf) {
-      const { data: rdProf } = await supabase
-        .from("profiles").select("full_name").eq("id", userId).maybeSingle();
-      await supabase.from("myr_user_profiles").insert({ user_id: userId, display_name: rdProf?.full_name ?? null });
-    }
-    const { data: sub } = await supabase
-      .from("myr_subscriptions").select("id").eq("landlord_id", userId).maybeSingle();
-    if (!sub) await supabase.from("myr_subscriptions").insert({ landlord_id: userId, plan: "free" });
+    const { error: roleError } = await supabase.rpc("claim_primary_role", { _role: "landlord" });
+    if (roleError) throw new Error(roleError.message);
 
     // 3. Check if a listing already exists for this property (idempotent via notes marker)
     const marker = `[rentdesk:${prop.id}]`;

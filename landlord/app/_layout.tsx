@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui";
 import { ThemeProvider } from "@/components/ThemePreference";
 import { LangProvider, useT } from "@/lib/i18n";
 import React from "react";
@@ -5,9 +6,9 @@ import { Image, View } from "react-native";
 import { Text } from "@/components/Text";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "@/lib/auth";
-import { configured } from "@/lib/supabase";
+import { configured, supabase } from "@/lib/supabase";
 import { useColors } from "@/theme";
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 15_000 } } });
@@ -16,6 +17,17 @@ function Gate() {
   const { session, loading } = useAuth();
   const c = useColors();
   const t = useT();
+
+  const membership = useQuery({
+    queryKey: ["portal-membership", session?.user.id, "landlord"],
+    enabled: configured && !!session,
+    staleTime: Infinity,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("claim_primary_role", { _role: "landlord" });
+      if (error) throw error;
+      return data;
+    },
+  });
 
   if (!configured) {
     return (
@@ -27,7 +39,14 @@ function Gate() {
       </View>
     );
   }
-  if (loading)
+  if (session && membership.isError) return (
+    <View style={{ flex: 1, justifyContent: "center", padding: 24, gap: 12, backgroundColor: c.bg }}>
+      <Text style={{ color: c.text }}>Could not open your account. Check your connection.</Text>
+      <Button title={t("Try again")} onPress={() => void membership.refetch()} />
+      <Button title={t("Sign out")} onPress={() => void supabase.auth.signOut()} />
+    </View>
+  );
+  if (loading || (session && !membership.isSuccess))
     return (
       <View
         style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: c.bg }}

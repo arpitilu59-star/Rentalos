@@ -16,14 +16,15 @@ async function verifiedUser(request: Request) {
   const token = h.slice(7).trim();
   if (!token || !process.env.SUPABASE_URL || !process.env.SUPABASE_PUBLISHABLE_KEY) return null;
   const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_PUBLISHABLE_KEY, {
+    global: { headers: { Authorization: h } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data, error } = await sb.auth.getUser(token);
-  return error ? null : data.user;
+  return error || !data.user ? null : { user: data.user, client: sb };
 }
 
 export async function userFromRequest(request: Request): Promise<string | null> {
-  return (await verifiedUser(request))?.id ?? null;
+  return (await verifiedUser(request))?.user.id ?? null;
 }
 
 const str = (v: unknown, max: number): string =>
@@ -48,9 +49,10 @@ export async function handleMobileApi(request: Request, path: string): Promise<R
       return json(await dispatchPendingPush());
     }
     if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
-    const account = await verifiedUser(request);
+    const identity = await verifiedUser(request);
+    const account = identity?.user;
     const me = account?.id;
-    if (!me) return json({ error: "Please sign in again." }, 401);
+    if (!identity || !me) return json({ error: "Please sign in again." }, 401);
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     if (path.startsWith("/api/app/whatsapp-link/")) {
       const link = await import("./whatsapp/profile-link.server");
@@ -290,7 +292,11 @@ export async function handleMobileApi(request: Request, path: string): Promise<R
     if (path.startsWith("/api/app/l/")) {
       const L = await import("./mobile-landlord.server");
       const route = path.slice("/api/app/l/".length);
-      if (route === "claim") return json(await L.claimLandlord(me));
+      if (route === "claim") {
+        const { error } = await identity.client.rpc("claim_primary_role", { _role: "landlord" });
+        if (error) throw new Error(error.message);
+        return json({ ok: true });
+      }
       if (route === "me") return json(await L.landlordMe(me));
       // Everything below is landlord-only: tenant accounts are refused here.
       const { getAdmin } = await import("./whatsapp/db");

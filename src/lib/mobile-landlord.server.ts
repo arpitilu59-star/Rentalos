@@ -63,34 +63,6 @@ export async function isLandlord(a: any, me: string): Promise<boolean> {
   return !!role || (count ?? 0) > 0;
 }
 
-/** Called right after RentalOS Partner sign-up: marks the new account as a landlord (same as web landlord signup). */
-export async function claimLandlord(me: string) {
-  const a = await admin();
-  // A person who already rents a room as a tenant keeps that; landlord role is simply added.
-  await a
-    .from("myr_user_roles")
-    .upsert({ user_id: me, role: "landlord" }, { onConflict: "user_id,role" });
-  const { data: existing } = await a
-    .from("myr_user_profiles")
-    .select("user_id")
-    .eq("user_id", me)
-    .maybeSingle();
-  if (!existing) {
-    const { data: prof } = await a.from("profiles").select("full_name").eq("id", me).maybeSingle();
-    await a
-      .from("myr_user_profiles")
-      .insert({ user_id: me, display_name: prof?.full_name ?? null });
-  }
-  const { data: sub } = await a
-    .from("myr_subscriptions")
-    .select("id")
-    .eq("landlord_id", me)
-    .maybeSingle();
-  if (!sub) await a.from("myr_subscriptions").insert({ landlord_id: me, plan: "free" });
-  await a.from("profiles").update({ primary_role: "landlord" }).eq("id", me);
-  return { ok: true };
-}
-
 export async function landlordMe(me: string) {
   const a = await admin();
   if (!(await isLandlord(a, me))) return { landlord: false as const };

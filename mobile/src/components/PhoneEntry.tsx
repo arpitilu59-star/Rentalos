@@ -58,14 +58,7 @@ export function PhoneEntry({ legacy }: { legacy: React.ReactNode }) {
       } else {
         const { error } = await supabase.auth.verifyOtp({ phone: sent, token: code, type: "sms" });
         if (error) throw error;
-        try {
-          const role = await supabase.rpc("claim_primary_role", { _role: "tenant" });
-          if (role.error)
-            throw new Error("This account belongs to the other app. Use its sign-in screen.");
-        } catch (e) {
-          await supabase.auth.signOut();
-          throw e;
-        }
+
       }
     } catch (e) {
       setError(e);

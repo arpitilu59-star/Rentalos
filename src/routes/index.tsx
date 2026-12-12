@@ -72,26 +72,17 @@ const formatINR = (n: number) =>
 function MyrLanding() {
   const nav = useNavigate();
   const [city, setCity] = useState("");
-  const [myRole, setMyRole] = useState<"landlord" | "tenant" | null>(null);
+  const [signedIn, setSignedIn] = useState(false);
 
   const [rooms, setRooms] = useState<PublicRoom[]>([]);
   const [loadingRooms, setLoadingRooms] = useState(true);
   const [activeCity, setActiveCity] = useState<string | null>(null);
 
   useEffect(() => {
-    (async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session) return;
-      const { data: prof } = await supabase
-        .from("profiles")
-        .select("primary_role")
-        .eq("id", session.user.id)
-        .maybeSingle();
-      if (prof?.primary_role === "landlord" || prof?.primary_role === "tenant")
-        setMyRole(prof.primary_role);
-    })();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSignedIn(!!session);
+    });
+    return () => subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
@@ -151,18 +142,13 @@ function MyrLanding() {
         Skip to content
       </a>
       <SiteNavbar />
-        {myRole && (
+        {signedIn && (
           <div
             className="bg-accent/60 border-b border-border overflow-hidden"
           >
             <div className="max-w-6xl mx-auto px-4 py-2 text-sm flex items-center justify-between">
-              <span>You're already signed in.</span>
-              <Link
-                to={myRole === "landlord" ? "/rentdesk" : "/tenant"}
-                className="font-medium text-primary hover:underline"
-              >
-                Go to Dashboard →
-              </Link>
+              <Link to="/tenant/login" className="font-medium text-primary hover:underline">Tenant portal</Link>
+              <Link to="/landlord/login" className="font-medium text-primary hover:underline">Landlord dashboard</Link>
             </div>
           </div>
         )}

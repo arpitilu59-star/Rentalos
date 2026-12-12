@@ -162,6 +162,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
         <div className="mt-auto p-3 space-y-1">
+          <Link to="/tenant/login" className="block rounded-lg px-3 py-2 text-sm hover:bg-accent">Switch to tenant</Link>
           <Link
             to="/profile"
             className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-sidebar-accent/60"
@@ -231,6 +232,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   Profile
                 </Link>
               </DropdownMenuItem>
+              <DropdownMenuItem asChild><Link to="/tenant/login" className="min-h-11">Switch to tenant</Link></DropdownMenuItem>
               <DropdownMenuItem onSelect={logout} className="min-h-11 text-destructive">
                 Sign out
               </DropdownMenuItem>

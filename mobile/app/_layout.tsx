@@ -4,14 +4,14 @@ import { View, Image } from "react-native";
 import { Text } from "@/components/Text";
 import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { useColors } from "@/theme";
 import { registerForPush, listenForNotificationTaps } from "@/lib/push";
 import { playVibe } from "@/lib/vibe";
 import { biometricAvailable, getBiometricOn, unlock } from "@/lib/security";
 import { Button } from "@/components/ui";
-import { configured } from "@/lib/supabase";
+import { configured, supabase } from "@/lib/supabase";
 import { LangProvider, useT } from "@/lib/i18n";
 import { routeForLink } from "@/lib/links";
 import { OnboardingProvider, useOnboarding } from "@/lib/onboarding";
@@ -64,6 +64,17 @@ function Gate() {
     return listenForNotificationTaps((link) => router.push(routeForLink(link) as never));
   }, [ready, userId, router]);
 
+  const membership = useQuery({
+    queryKey: ["portal-membership", session?.user.id, "tenant"],
+    enabled: configured && !!session && lock === "open",
+    staleTime: Infinity,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("claim_primary_role", { _role: "tenant" });
+      if (error) throw error;
+      return data;
+    },
+  });
+
   if (!configured) {
     return (
       <View style={{ flex: 1, justifyContent: "center", padding: 24, backgroundColor: c.bg }}>
@@ -74,7 +85,14 @@ function Gate() {
       </View>
     );
   }
-  if (loading || lock === "checking" || onboarded === null)
+  if (session && lock === "open" && membership.isError) return (
+    <View style={{ flex: 1, justifyContent: "center", padding: 24, gap: 12, backgroundColor: c.bg }}>
+      <Text style={{ color: c.text }}>Could not open your account. Check your connection.</Text>
+      <Button title={t("Try again")} onPress={() => void membership.refetch()} />
+      <Button title={t("Sign out")} onPress={() => void supabase.auth.signOut()} />
+    </View>
+  );
+  if (loading || (session && lock === "open" && !membership.isSuccess) || lock === "checking" || onboarded === null)
     return (
       <View
         style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: c.bg }}

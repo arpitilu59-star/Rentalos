@@ -1,3 +1,4 @@
+import { usePortalMembership } from "@/lib/use-portal-membership";
 import { seo } from "@/lib/seo";
 import { createFileRoute, Outlet, useNavigate, useLocation } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -27,7 +28,10 @@ function AuthLayout() {
   const { pathname } = useLocation();
   const cache = useQueryClient();
   const [ownerId, setOwnerId] = useState<string | null>();
+  const membership = usePortalMembership("landlord", ownerId);
   const previousOwner = useRef<string | null | undefined>(undefined);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [readyOwner, setReadyOwner] = useState<string | null>(null);
 
   useEffect(() => {
@@ -37,6 +41,7 @@ function AuthLayout() {
       if (previousOwner.current !== undefined) cache.clear();
       previousOwner.current = id;
       setReadyOwner(null);
+      setLoadFailed(false);
       setOwnerId(id);
     });
     return () => subscription.unsubscribe();
@@ -52,10 +57,10 @@ function AuthLayout() {
         return;
       }
 
-      const [{ data: profile }, { data: props }] = await Promise.all([
+      const [profileResult, propertiesResult] = await Promise.all([
         supabase
           .from("profiles")
-          .select("full_name, phone, primary_role")
+          .select("full_name, phone")
           .eq("id", ownerId)
           .maybeSingle(),
         supabase.from("properties").select("id").eq("owner_id", ownerId).limit(1),
@@ -63,21 +68,12 @@ function AuthLayout() {
 
       if (cancelled || previousOwner.current !== ownerId) return;
 
-      // Role guard — this subtree is landlord-only
-      const role = profile?.primary_role ?? null;
-      if (role === "tenant") {
-        nav({ to: "/tenant" });
+      if (profileResult.error || propertiesResult.error) {
+        setLoadFailed(true);
         return;
       }
-      if (role === null) {
-        // Claim landlord role for legacy user
-        try {
-          await supabase.rpc("claim_primary_role", { _role: "landlord" });
-        } catch {
-          /* ignore */
-        }
-      }
-
+      const profile = profileResult.data;
+      const props = propertiesResult.data;
       const onboarded = !!profile?.full_name && !!profile?.phone && (props?.length ?? 0) > 0;
       if (cancelled || previousOwner.current !== ownerId) return;
       if (!onboarded && pathname !== "/onboarding") {
@@ -99,9 +95,12 @@ function AuthLayout() {
     return () => {
       cancelled = true;
     };
-  }, [nav, pathname, ownerId]);
+  }, [nav, pathname, ownerId, attempt]);
 
-  if (!ownerId || readyOwner !== ownerId) {
+  if (ownerId && (membership.isError || loadFailed)) return (
+    <div role="alert" className="p-6">Could not open your landlord dashboard. <button className="underline" onClick={() => { if (membership.isError) void membership.refetch(); setLoadFailed(false); setAttempt(n => n + 1); }}>Try again</button></div>
+  );
+  if (!ownerId || readyOwner !== ownerId || !membership.isSuccess) {
     return (
       <div className="min-h-screen grid place-items-center bg-background">
         <Loader2 className="size-6 animate-spin text-muted-foreground" />

@@ -4,6 +4,7 @@
  * Keys with {name} placeholders are filled by t(key, { name }).
  */
 export const STRINGS: Record<string, [string | null, string]> = {
+  "Could not open your account. Check your connection.": [null, "खाता नहीं खुल सका। अपना इंटरनेट कनेक्शन जाँचें।"],
   // tabs / titles
   Home: [null, "होम"],
   Explore: [null, "खोजें"],

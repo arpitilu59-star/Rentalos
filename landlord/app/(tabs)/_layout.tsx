@@ -5,7 +5,6 @@ import { Text } from "@/components/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { setAuthNotice, isClaiming } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { registerForPush } from "@/lib/push";
 import { track } from "@/lib/track";
@@ -22,15 +21,6 @@ export default function TabsLayout() {
     enabled: me.data?.landlord === true,
     refetchInterval: 60_000,
   });
-  // A tenant account must never sit inside the landlord app.
-  useEffect(() => {
-    if (me.data && !me.data.landlord && !isClaiming()) {
-      setAuthNotice(
-        "Ye account landlord account nahi hai (is account par koi property ya landlord role nahi). Landlord banne ke liye 'Naya account' se signup karein, ya landlord wale email se login karein.",
-      );
-      void supabase.auth.signOut();
-    }
-  }, [me.data]);
   // Landlords only: register for push (no-op in Expo Go/emulator/when denied) and log one app_open.
   useEffect(() => {
     if (me.data?.landlord === true) {

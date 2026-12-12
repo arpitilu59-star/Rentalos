@@ -1,6 +1,6 @@
 import {PhoneEntry} from "@/components/PhoneEntry";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useServerFn } from "@tanstack/react-start";
 import { claimRole } from "@/lib/account.functions";
@@ -9,6 +9,10 @@ import { GoogleButton, OrDivider } from "@/components/GoogleButton";
 import { Loader2, User, ArrowLeft } from "lucide-react";
 
 export const Route = createFileRoute("/tenant/login")({
+  validateSearch: (search: Record<string, unknown>): { mode?: "signup"; redirect?: string } => ({
+    mode: search.mode === "signup" ? "signup" : undefined,
+    redirect: typeof search.redirect === "string" ? search.redirect : undefined,
+  }),
   component: () => <PhoneEntry role="tenant" legacy={<TenantLogin/>} />,
   head: () => ({
     meta: [{ title: "Tenant sign in — RentalOS" }, { name: "robots", content: "noindex" }],
@@ -18,7 +22,8 @@ export const Route = createFileRoute("/tenant/login")({
 function TenantLogin() {
   const nav = useNavigate();
   const claim = useServerFn(claimRole);
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const search = Route.useSearch();
+  const [mode, setMode] = useState<"signin" | "signup">(search.mode ?? "signin");
   const [forgot, setForgot] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -38,21 +43,6 @@ function TenantLogin() {
     if (r) window.location.href = r;
     else nav({ to: "/tenant" });
   };
-
-  useEffect(() => {
-    (async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session) return;
-      const res = await claim({ data: { role: "tenant" } });
-      if (res.ok) goNext();
-      else if (res.mismatch && res.existing === "landlord") {
-        setError("Ye email landlord account se registered hai. Please use Landlord login.");
-        await supabase.auth.signOut();
-      }
-    })();
-  }, [claim]);
 
   const normalizeMobile = (raw: string) => {
     const t = raw.trim().replace(/[\s\-()]/g, "");
@@ -80,26 +70,16 @@ function TenantLogin() {
           const { error: siErr } = await supabase.auth.signInWithPassword({ email, password });
           if (siErr) throw siErr;
         }
-        if (mobile) {
-          const m = normalizeMobile(mobile);
-          const {
-            data: { user },
-          } = await supabase.auth.getUser();
-          if (user)
-            await supabase
-              .from("profiles")
-              .upsert({ id: user.id, full_name: name, mobile: m, email });
+        if (mobile && data.session && data.user) {
+          const { error: profileError } = await supabase.from("profiles")
+            .update({ mobile: normalizeMobile(mobile) }).eq("id", data.user.id).is("mobile", null);
+          if (profileError) throw profileError;
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       }
-      const res = await claim({ data: { role: "tenant" } });
-      if (!res.ok && res.mismatch) {
-        setError(`Ye email pehle se ${res.existing} account hai. Landlord login use karein.`);
-        await supabase.auth.signOut();
-        return;
-      }
+      await claim({ data: { role: "tenant" } });
       goNext();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed");
@@ -149,7 +129,7 @@ function TenantLogin() {
               }}
               className={`py-1.5 rounded-md transition ${mode === "signup" ? "bg-card shadow-sm" : "text-muted-foreground"}`}
             >
-              Create tenant account
+              Create account
             </button>
           </div>
 
@@ -224,7 +204,7 @@ function TenantLogin() {
                   className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-primary text-primary-foreground px-4 py-2.5 text-sm font-medium disabled:opacity-60"
                 >
                   {loading && <Loader2 className="size-4 animate-spin" />}
-                  {mode === "signup" ? "Create tenant account" : "Sign in as tenant"}
+                  {mode === "signup" ? "Create account" : "Sign in as tenant"}
                 </button>
               </form>
             </>

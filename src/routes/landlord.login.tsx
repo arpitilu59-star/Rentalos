@@ -1,6 +1,6 @@
 import {PhoneEntry} from "@/components/PhoneEntry";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useServerFn } from "@tanstack/react-start";
 import { claimRole } from "@/lib/account.functions";
@@ -9,6 +9,10 @@ import { GoogleButton, OrDivider } from "@/components/GoogleButton";
 import { Loader2, Building2, ArrowLeft } from "lucide-react";
 
 export const Route = createFileRoute("/landlord/login")({
+  validateSearch: (search: Record<string, unknown>): { mode?: "signup"; redirect?: string } => ({
+    mode: search.mode === "signup" ? "signup" : undefined,
+    redirect: typeof search.redirect === "string" ? search.redirect : undefined,
+  }),
   component: () => <PhoneEntry role="landlord" legacy={<LandlordLogin/>} />,
   head: () => ({
     meta: [{ title: "Landlord sign in — RentalOS" }, { name: "robots", content: "noindex" }],
@@ -18,28 +22,14 @@ export const Route = createFileRoute("/landlord/login")({
 function LandlordLogin() {
   const nav = useNavigate();
   const claim = useServerFn(claimRole);
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const search = Route.useSearch();
+  const [mode, setMode] = useState<"signin" | "signup">(search.mode ?? "signin");
   const [forgot, setForgot] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    (async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session) return;
-      const res = await claim({ data: { role: "landlord" } });
-      if (res.ok) nav({ to: "/rentdesk" });
-      else if (res.mismatch && res.existing === "tenant") {
-        setError("Ye email tenant account se registered hai. Please use Tenant login.");
-        await supabase.auth.signOut();
-      }
-    })();
-  }, [nav, claim]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,12 +55,7 @@ function LandlordLogin() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       }
-      const res = await claim({ data: { role: "landlord" } });
-      if (!res.ok && res.mismatch) {
-        setError(`Ye email pehle se ${res.existing} account hai. Tenant login use karein.`);
-        await supabase.auth.signOut();
-        return;
-      }
+      await claim({ data: { role: "landlord" } });
       nav({ to: "/rentdesk" });
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed");
@@ -120,7 +105,7 @@ function LandlordLogin() {
               }}
               className={`py-1.5 rounded-md transition ${mode === "signup" ? "bg-card shadow-sm" : "text-muted-foreground"}`}
             >
-              Create landlord account
+              Create account
             </button>
           </div>
 
@@ -180,7 +165,7 @@ function LandlordLogin() {
                   className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-primary text-primary-foreground px-4 py-2.5 text-sm font-medium disabled:opacity-60"
                 >
                   {loading && <Loader2 className="size-4 animate-spin" />}
-                  {mode === "signup" ? "Create landlord account" : "Sign in as landlord"}
+                  {mode === "signup" ? "Create account" : "Sign in as landlord"}
                 </button>
               </form>
             </>

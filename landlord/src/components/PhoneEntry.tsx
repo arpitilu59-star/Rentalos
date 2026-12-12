@@ -6,9 +6,6 @@ import { LangPicker } from "@/components/LangPicker";
 import { supabase } from "@/lib/supabase";
 import { WEB } from "@/lib/api";
 import { useColors } from "@/theme";
-import { setClaiming } from "@/lib/auth";
-import { api } from "@/lib/api";
-import { useQueryClient } from "@tanstack/react-query";
 
 export function PhoneEntry({ legacy }: { legacy: React.ReactNode }) {
   const c = useColors();
@@ -19,7 +16,6 @@ export function PhoneEntry({ legacy }: { legacy: React.ReactNode }) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const queries = useQueryClient();
   useEffect(() => {
     const ac = new AbortController();
     const timeout = setTimeout(() => { ac.abort(); setEnabled(false); }, 5000);
@@ -59,24 +55,13 @@ export function PhoneEntry({ legacy }: { legacy: React.ReactNode }) {
         if (error) throw error;
         setSent(phone);
       } else {
-        setClaiming(true);
         const { error } = await supabase.auth.verifyOtp({ phone: sent, token: code, type: "sms" });
         if (error) throw error;
-        try {
-          const role = await supabase.rpc("claim_primary_role", { _role: "landlord" });
-          if (role.error)
-            throw new Error("This account belongs to the other app. Use its sign-in screen.");
-          await api("l/claim");
-          await queries.invalidateQueries({ queryKey: ["me"] });
-        } catch (e) {
-          await supabase.auth.signOut();
-          throw e;
-        }
+
       }
     } catch (e) {
       setError(e);
     } finally {
-      setClaiming(false);
       setBusy(false);
     }
   }

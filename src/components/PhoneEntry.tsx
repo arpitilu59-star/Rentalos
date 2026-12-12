@@ -21,13 +21,14 @@ export function PhoneEntry({
   const claim = useServerFn(claimRole);
   useEffect(() => {
     const controller = new AbortController();
+    const timeout = setTimeout(() => { controller.abort(); setEnabled(false); }, 5000);
     fetch("/api/auth/whatsapp/status", { signal: controller.signal })
       .then((r) => r.json())
       .then((r) => setEnabled(r.available === true))
       .catch(() => {
         if (!controller.signal.aborted) setEnabled(false);
-      });
-    return () => controller.abort();
+      }).finally(() => clearTimeout(timeout));
+    return () => { clearTimeout(timeout); controller.abort(); };
   }, []);
   function goNext() {
     const redirect = new URLSearchParams(location.search).get("redirect");
@@ -37,11 +38,7 @@ export function PhoneEntry({
     );
   }
   async function finish() {
-    const result = await claim({ data: { role } });
-    if (!result.ok) {
-      await supabase.auth.signOut();
-      throw new Error("This account belongs to the other portal. Choose its sign-in page.");
-    }
+    await claim({ data: { role } });
     goNext();
   }
   useEffect(() => {
