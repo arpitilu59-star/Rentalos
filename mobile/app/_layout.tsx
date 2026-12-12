@@ -7,7 +7,7 @@ import { StatusBar } from "expo-status-bar";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { useColors } from "@/theme";
-import { registerForPush, listenForNotificationTaps } from "@/lib/push";
+import { registerForPush, listenForNotificationTaps, signOutFromDevice } from "@/lib/push";
 import { playVibe } from "@/lib/vibe";
 import { biometricAvailable, getBiometricOn, unlock } from "@/lib/security";
 import { Button } from "@/components/ui";
@@ -89,7 +89,7 @@ function Gate() {
     <View style={{ flex: 1, justifyContent: "center", padding: 24, gap: 12, backgroundColor: c.bg }}>
       <Text style={{ color: c.text }}>Could not open your account. Check your connection.</Text>
       <Button title={t("Try again")} onPress={() => void membership.refetch()} />
-      <Button title={t("Sign out")} onPress={() => void supabase.auth.signOut()} />
+      <Button title={t("Sign out")} onPress={() => void signOutFromDevice()} />
     </View>
   );
   if (loading || (session && lock === "open" && !membership.isSuccess) || lock === "checking" || onboarded === null)

@@ -1,3 +1,4 @@
+import { signOutFromDevice } from "@/lib/push";
 import { Button } from "@/components/ui";
 import { ThemeProvider } from "@/components/ThemePreference";
 import { LangProvider, useT } from "@/lib/i18n";
@@ -43,7 +44,7 @@ function Gate() {
     <View style={{ flex: 1, justifyContent: "center", padding: 24, gap: 12, backgroundColor: c.bg }}>
       <Text style={{ color: c.text }}>Could not open your account. Check your connection.</Text>
       <Button title={t("Try again")} onPress={() => void membership.refetch()} />
-      <Button title={t("Sign out")} onPress={() => void supabase.auth.signOut()} />
+      <Button title={t("Sign out")} onPress={() => void signOutFromDevice()} />
     </View>
   );
   if (loading || (session && !membership.isSuccess))

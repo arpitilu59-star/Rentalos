@@ -1,3 +1,4 @@
+import { notificationTarget } from "@/lib/notification-link";
 import React, { useEffect } from "react";
 import { Pressable, View } from "react-native";
 import { Tabs, useRouter } from "expo-router";
@@ -6,7 +7,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
-import { registerForPush } from "@/lib/push";
+import { listenForNotificationTaps, registerForPush } from "@/lib/push";
 import { track } from "@/lib/track";
 import { useColors } from "@/theme";
 
@@ -21,14 +22,17 @@ export default function TabsLayout() {
     enabled: me.data?.landlord === true,
     refetchInterval: 60_000,
   });
-  // Landlords only: register for push (no-op in Expo Go/emulator/when denied) and log one app_open.
+  const router = useRouter();
   useEffect(() => {
     if (me.data?.landlord === true) {
       void registerForPush();
       track("app_open");
     }
   }, [me.data?.landlord]);
-  const router = useRouter();
+  useEffect(() => {
+    if (!me.data?.landlord) return;
+    return listenForNotificationTaps((link) => router.push(notificationTarget({ link }) as never));
+  }, [me.data?.landlord, router]);
   const unread = useQuery({
     queryKey: ["unread-count"],
     refetchInterval: 60_000,

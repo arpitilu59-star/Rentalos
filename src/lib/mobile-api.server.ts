@@ -79,17 +79,22 @@ export async function handleMobileApi(request: Request, path: string): Promise<R
       );
     }
 
-    if (path === "/api/app/push-token") {
+    if (path === "/api/app/push-token" || path === "/api/app/push-token/remove") {
       const token = str(body.token, 200);
       const platform = body.platform === "ios" ? "ios" : "android";
       const { isExpoToken } = await import("./push");
       if (!isExpoToken(token)) return json({ error: "Invalid push token." }, 400);
       const { getAdmin } = await import("./whatsapp/db");
       const admin = await getAdmin();
+      if (path.endsWith("/remove")) {
+        const { error } = await admin.from("push_tokens").delete().eq("user_id", me).eq("token", token);
+        return error ? json({ error: "Could not unregister this phone." }, 503) : json({ ok: true });
+      }
+      const appRole = body.appRole === "tenant" || body.appRole === "landlord" ? body.appRole : null;
       const { error } = await admin
         .from("push_tokens")
         .upsert(
-          { user_id: me, token, platform, last_seen_at: new Date().toISOString() },
+          { user_id: me, token, platform, app_role: appRole, last_seen_at: new Date().toISOString() },
           { onConflict: "token" },
         );
       if (error) return json({ error: "Could not register this phone. Please try again." }, 503);

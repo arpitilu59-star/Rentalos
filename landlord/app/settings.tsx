@@ -1,3 +1,4 @@
+import { signOutFromDevice } from "@/lib/push";
 import { WhatsAppProfile } from "@/components/WhatsAppProfile";
 import {ProfileEmail} from "@/components/ProfileEmail";
 import React, { useEffect, useState } from "react";
@@ -5,7 +6,6 @@ import { ScrollView, View, Pressable } from "react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { api } from "@/lib/api";
-import { supabase } from "@/lib/supabase";
 import { Text } from "@/components/Text";
 import { Button, Card, ErrorText } from "@/components/ui";
 import { Field } from "@/lib/ui2";
@@ -191,7 +191,7 @@ export default function Settings() {
               kind="ghost"
               title="Sign out"
               onPress={() => {
-                void supabase.auth.signOut();
+                void signOutFromDevice();
               }}
             />
           </>

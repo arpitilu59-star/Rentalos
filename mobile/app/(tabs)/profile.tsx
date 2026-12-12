@@ -1,3 +1,4 @@
+import { signOutFromDevice } from "@/lib/push";
 import { WhatsAppProfile } from "@/components/WhatsAppProfile";
 import {ProfileEmail} from "@/components/ProfileEmail";
 import React, { useEffect, useState } from "react";
@@ -5,7 +6,6 @@ import { Alert, Linking, ScrollView, Switch, View } from "react-native";
 import { useT } from "@/lib/i18n";
 import { Text, TextInput } from "@/components/Text";
 import { useRouter } from "expo-router";
-import { supabase } from "@/lib/supabase";
 import { WEB } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Button, Card, screen } from "@/components/ui";
@@ -184,7 +184,7 @@ export default function Profile() {
                 async (t) => {
                   try {
                     await api("account/delete", { confirm: t });
-                    await supabase.auth.signOut();
+                    await signOutFromDevice();
                   } catch (e) {
                     Alert.alert("Error", e instanceof Error ? e.message : "Try again");
                   }
@@ -230,7 +230,7 @@ export default function Profile() {
               onPress={async () => {
                 try {
                   await api("account/delete", { confirm: delText });
-                  await supabase.auth.signOut();
+                  await signOutFromDevice();
                 } catch (e) {
                   Alert.alert("Error", e instanceof Error ? e.message : "Try again");
                 }
@@ -245,7 +245,7 @@ export default function Profile() {
         onPress={() =>
           Alert.alert(t("Sign out?"), "", [
             { text: t("Cancel"), style: "cancel" },
-            { text: t("Sign out"), style: "destructive", onPress: () => supabase.auth.signOut() },
+            { text: t("Sign out"), style: "destructive", onPress: () => signOutFromDevice() },
           ])
         }
       />
