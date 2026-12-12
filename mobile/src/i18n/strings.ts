@@ -5,6 +5,13 @@
  */
 export const STRINGS: Record<string, [string | null, string]> = {
   "Could not open your account. Check your connection.": [null, "खाता नहीं खुल सका। अपना इंटरनेट कनेक्शन जाँचें।"],
+  "This phone is registered for notifications.": [null, "यह फ़ोन सूचनाएँ पाने के लिए पंजीकृत है।"],
+  "Allow notifications for this app in phone settings.": [null, "फ़ोन की सेटिंग में इस ऐप की सूचनाएँ चालू करें।"],
+  "Turn on RentalOS alerts in phone settings.": [null, "फ़ोन की सेटिंग में RentalOS अलर्ट चालू करें।"],
+  "Open the installed app to enable phone notifications.": [null, "फ़ोन की सूचनाएँ चालू करने के लिए इंस्टॉल किया हुआ ऐप खोलें।"],
+  "Phone registration failed. Check your connection and try again.": [null, "फ़ोन पंजीकृत नहीं हो सका। इंटरनेट कनेक्शन जाँचकर फिर कोशिश करें।"],
+  "Check phone notifications": [null, "फ़ोन की सूचनाएँ जाँचें"],
+  "Open phone settings": [null, "फ़ोन की सेटिंग खोलें"],
   // tabs / titles
   Home: [null, "होम"],
   Explore: [null, "खोजें"],

@@ -13,6 +13,7 @@
       "backgroundColor": "#f5f6f7"
     },
     "android": {
+      "googleServicesFile": "./google-services.json",
       "versionCode": 5,
       "package": "in.rentalos.app",
       "adaptiveIcon": {

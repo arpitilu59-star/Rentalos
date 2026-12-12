@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "612276295860",
+    "project_id": "rentalos-695fb",
+    "storage_bucket": "rentalos-695fb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:612276295860:android:03827f75676a19fdfd9fe1",
+        "android_client_info": {
+          "package_name": "in.rentalos.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDp1-E5JTx1xcpWEzV9KNKwGl-s20FMn0U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

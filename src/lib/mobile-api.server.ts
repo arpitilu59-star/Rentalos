@@ -86,12 +86,13 @@ export async function handleMobileApi(request: Request, path: string): Promise<R
       if (!isExpoToken(token)) return json({ error: "Invalid push token." }, 400);
       const { getAdmin } = await import("./whatsapp/db");
       const admin = await getAdmin();
-      await admin
+      const { error } = await admin
         .from("push_tokens")
         .upsert(
           { user_id: me, token, platform, last_seen_at: new Date().toISOString() },
           { onConflict: "token" },
         );
+      if (error) return json({ error: "Could not register this phone. Please try again." }, 503);
       return json({ ok: true });
     }
 

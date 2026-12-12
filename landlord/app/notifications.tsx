@@ -1,3 +1,4 @@
+import { DevicePushSettings } from "@/components/DevicePushSettings";
 import React from "react";
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { Text } from "@/components/Text";
@@ -73,6 +74,7 @@ export default function Notifications() {
       contentContainerStyle={{ padding: 16, gap: 10 }}
       refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => q.refetch()} />}
     >
+      <DevicePushSettings />
       {unread > 0 ? (
         <Button
           kind="ghost"

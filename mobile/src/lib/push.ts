@@ -1,4 +1,3 @@
-import * as Device from "expo-device";
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import { Platform } from "react-native";
 import { api } from "./api";
@@ -19,23 +18,33 @@ async function notifications() {
   }
 }
 
-/** Asks permission and registers this phone for push. Silent no-op in Expo Go / emulators / when denied. */
-export async function registerForPush(): Promise<void> {
+export type PushStatus = "ready" | "denied" | "channel-off" | "unavailable" | "failed";
+
+export async function registerForPush(): Promise<PushStatus> {
   try {
-    if (!Device.isDevice) return;
     const N = await notifications();
-    if (!N) return;
+    if (!N || Platform.OS === "web") return "unavailable";
     if (Platform.OS === "android") {
-      await N.setNotificationChannelAsync("default", { name: "Rentalos", importance: N.AndroidImportance.HIGH });
+      await N.setNotificationChannelAsync("default", {
+        name: "RentalOS alerts",
+        importance: N.AndroidImportance.HIGH,
+        sound: "default",
+      });
     }
-    let { status } = await N.getPermissionsAsync();
-    if (status !== "granted") status = (await N.requestPermissionsAsync()).status;
-    if (status !== "granted") return;
-    const projectId = (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId;
-    const token = (await N.getExpoPushTokenAsync(projectId ? { projectId } : undefined)).data;
-    await api("push-token", { token, platform: Platform.OS === "ios" ? "ios" : "android" });
+    let permission = await N.getPermissionsAsync();
+    if (!permission.granted && permission.canAskAgain) permission = await N.requestPermissionsAsync();
+    if (!permission.granted) return "denied";
+    if (Platform.OS === "android") {
+      const channel = await N.getNotificationChannelAsync("default");
+      if (channel?.importance === N.AndroidImportance.NONE) return "channel-off";
+    }
+    const projectId = Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId;
+    if (!projectId) return "failed";
+    const { data: token } = await N.getExpoPushTokenAsync({ projectId });
+    await api("push-token", { token, platform: Platform.OS });
+    return "ready";
   } catch {
-    /* push is optional */
+    return "failed";
   }
 }
 

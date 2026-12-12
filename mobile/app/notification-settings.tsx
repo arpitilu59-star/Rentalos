@@ -1,3 +1,4 @@
+import { DevicePushSettings } from "@/components/DevicePushSettings";
 import React from "react";
 import { ScrollView, Switch, View } from "react-native";
 import { Text } from "@/components/Text";
@@ -47,6 +48,7 @@ export default function NotificationSettings() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}>
+      <DevicePushSettings />
       <ErrorText error={q.error ?? save.error} />
       {inExpoGo && <Card><Text style={{ color: c.warn }}>Push isn't available in Expo Go. It works in the installed app (APK).</Text></Card>}
       {p && (<>
