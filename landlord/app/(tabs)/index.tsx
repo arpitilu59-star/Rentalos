@@ -9,6 +9,7 @@ import { api } from "@/lib/api";
 import { Card, ErrorText } from "@/components/ui";
 import { SkeletonList } from "@/components/Skeleton";
 import { useColors, inr, dmy } from "@/theme";
+import { useT } from "@/lib/i18n";
 
 type Home = {
   upcoming: Array<{ id: string; due_date: string; left: number; tenant: string; room: string }>;
@@ -26,6 +27,7 @@ type Home = {
 
 export default function HomeTab() {
   const c = useColors();
+  const t = useT();
   const router = useRouter();
   const me = useQuery({
     queryKey: ["me"],
@@ -78,35 +80,35 @@ export default function HomeTab() {
     ? [
         todo(
           d.overdue > 0 ? 1 : 0,
-          `${inr(d.overdue)} rent overdue hai`,
+          t("{amount} rent overdue hai", { amount: inr(d.overdue) }),
           "/money",
           c.danger,
           "alert-circle-outline",
         ),
         todo(
           d.pending.payments,
-          `${d.pending.payments} payment proof verify karne hain`,
+          t("{count} payment proof verify karne hain", { count: d.pending.payments }),
           "/money",
           c.gold,
           "shield-checkmark-outline",
         ),
         todo(
           d.pending.bookings,
-          `${d.pending.bookings} naye booking requests`,
+          t("{count} naye booking requests", { count: d.pending.bookings }),
           "/requests",
           c.gold,
           "mail-unread-outline",
         ),
         todo(
           d.pending.meters,
-          `${d.pending.meters} meter readings approve karni hain`,
+          t("{count} meter readings approve karni hain", { count: d.pending.meters }),
           "/money",
           c.gold,
           "speedometer-outline",
         ),
         todo(
           d.pending.tickets,
-          `${d.pending.tickets} complaints khuli hain`,
+          t("{count} complaints khuli hain", { count: d.pending.tickets }),
           "/requests",
           c.primary,
           "construct-outline",

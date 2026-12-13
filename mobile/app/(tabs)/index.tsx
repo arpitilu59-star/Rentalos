@@ -140,45 +140,45 @@ export default function HomeTab() {
             style={{ marginTop: 12 }}
             onPress={() => router.push("/stay")}
           />
-          <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
             <Button
               kind="ghost"
               title="Bills"
-              style={{ flex: 1 }}
+              style={{ flexGrow: 1 }}
               onPress={() => router.push("/bills")}
             />
             <Button
               kind="ghost"
               title="Meter"
-              style={{ flex: 1 }}
+              style={{ flexGrow: 1 }}
               onPress={() => router.push("/meter")}
             />
             <Button
               kind="ghost"
               title="Complaint"
-              style={{ flex: 1 }}
+              style={{ flexGrow: 1 }}
               onPress={() => router.push("/maintenance")}
             />
           </View>
         </Card>
       ))}
-      <View style={{ flexDirection: "row", gap: 8 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         <Button
           kind="ghost"
           title="❤ Saved"
-          style={{ flex: 1 }}
+          style={{ flexGrow: 1 }}
           onPress={() => router.push("/saved")}
         />
         <Button
           kind="ghost"
           title="My requests"
-          style={{ flex: 1 }}
+          style={{ flexGrow: 1 }}
           onPress={() => router.push("/bookings")}
         />
         <Button
           kind="ghost"
           title="Documents"
-          style={{ flex: 1 }}
+          style={{ flexGrow: 1 }}
           onPress={() => router.push("/documents")}
         />
       </View>

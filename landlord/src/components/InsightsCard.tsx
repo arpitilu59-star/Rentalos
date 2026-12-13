@@ -58,7 +58,7 @@ export function InsightsCard() {
           <View style={{ flexDirection: "row", gap: 12 }}>
             {[
               ["Dekha", d?.totals.views],
-              ["Save", d?.totals.saves],
+              ["Saves", d?.totals.saves],
               ["Requests", d?.totals.requests],
             ].map(([label, value]) => (
               <View key={String(label)} style={{ flex: 1, minWidth: 0, gap: 6 }}>

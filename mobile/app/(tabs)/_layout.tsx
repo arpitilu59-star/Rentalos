@@ -55,7 +55,7 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="roommates"
-        options={{ title: t("Roommates"), tabBarIcon: icon("people") }}
+        options={{ title: t("Roommates"), tabBarLabel: t("Match"), tabBarAccessibilityLabel: t("Find a roommate"), tabBarIcon: icon("people") }}
       />
       <Tabs.Screen
         name="inbox"

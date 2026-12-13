@@ -10,11 +10,13 @@ import { supabase } from "@/lib/supabase";
 import { listenForNotificationTaps, registerForPush } from "@/lib/push";
 import { track } from "@/lib/track";
 import { useColors } from "@/theme";
+import { useT } from "@/lib/i18n";
 
 type Home = { pending: { bookings: number; payments: number; meters: number; tickets: number } };
 
 export default function TabsLayout() {
   const c = useColors();
+  const t = useT();
   const me = useQuery({ queryKey: ["me"], queryFn: () => api<{ landlord: boolean }>("l/me") });
   const home = useQuery({
     queryKey: ["home"],
@@ -105,24 +107,24 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: c.bg },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "RentalOS Partner", tabBarIcon: icon("home-outline") }} />
-      <Tabs.Screen name="rooms" options={{ title: "Rooms", tabBarIcon: icon("bed-outline") }} />
+      <Tabs.Screen name="index" options={{ title: "RentalOS Partner", tabBarLabel: t("Home"), tabBarIcon: icon("home-outline") }} />
+      <Tabs.Screen name="rooms" options={{ title: t("Rooms"), tabBarIcon: icon("bed-outline") }} />
       <Tabs.Screen
         name="requests"
         options={{
-          title: "Requests",
+          title: t("Requests"),
           tabBarIcon: icon("mail-unread-outline"),
           tabBarBadge: badge((p?.bookings ?? 0) + (p?.tickets ?? 0)),
         }}
       />
       <Tabs.Screen
         name="tenants"
-        options={{ title: "Tenants", tabBarIcon: icon("people-outline") }}
+        options={{ title: t("Tenants"), tabBarIcon: icon("people-outline") }}
       />
       <Tabs.Screen
         name="money"
         options={{
-          title: "Money",
+          title: t("Money"),
           tabBarIcon: icon("cash-outline"),
           tabBarBadge: badge((p?.payments ?? 0) + (p?.meters ?? 0)),
         }}
