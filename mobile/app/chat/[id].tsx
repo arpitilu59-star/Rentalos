@@ -38,7 +38,7 @@ export default function Chat() {
   }, [id, qc]);
   const [text, setText] = useState("");
   const list = useRef<FlatList<Msg>>(null);
-  const q = useQuery({ queryKey: ["thread", id], queryFn: () => api<Thread>("roommate/thread", { threadId: id }), refetchInterval: connected ? 60000 : 5000 });
+  const q = useQuery({ queryKey: ["thread", id], queryFn: () => api<Thread>("roommate/thread", { threadId: id }), refetchInterval: connected ? 8000 : 4000, refetchOnReconnect: "always" });
   const refresh = () => { qc.invalidateQueries({ queryKey: ["thread", id] }); qc.invalidateQueries({ queryKey: ["threads"] }); };
   const send = useMutation({ mutationFn: (body: string) => api("roommate/send", { threadId: id, body }), onSuccess: () => { setText(""); refresh(); } });
   const respond = useMutation({ mutationFn: (decision: string) => api("roommate/respond", { threadId: id, decision }), onSuccess: refresh });

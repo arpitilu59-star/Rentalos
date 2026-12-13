@@ -89,7 +89,7 @@ function ThreadView({ id }: { id: string }) {
   const [err, setErr] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
 
-  const { data, isLoading, error } = useQuery({ queryKey: ["rm-thread", id], queryFn: () => get({ data: { threadId: id } }), refetchInterval: connected ? 60000 : 5000 });
+  const { data, isLoading, error } = useQuery({ queryKey: ["rm-thread", id], queryFn: () => get({ data: { threadId: id } }), refetchInterval: connected ? 8000 : 4000, refetchOnReconnect: "always" });
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [data?.messages.at(-1)?.id]);
 
   const refresh = () => { qc.invalidateQueries({ queryKey: ["rm-thread", id] }); qc.invalidateQueries({ queryKey: ["rm-threads"] }); };

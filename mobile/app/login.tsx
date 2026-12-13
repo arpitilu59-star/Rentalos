@@ -37,10 +37,22 @@ export default function Login() {
     } catch (e) { setErr(e); } finally { setBusy(false); }
   };
   const reset = async () => {
-    setErr(null); setInfo("");
-    if (!email.trim()) return setErr(new Error("Enter your email first."));
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
-    if (error) setErr(error); else setInfo("Password reset link sent to your email.");
+    if (busy) return;
+    setErr(null);
+    setInfo("");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setErr(new Error("Enter a valid email address."));
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: "https://www.rentalos.in/reset-password",
+      });
+      if (error) throw error;
+      setInfo("If you have an account, check your email for the reset link.");
+    } catch (e) {
+      setErr(e);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -58,7 +70,7 @@ export default function Login() {
         <ErrorText error={err} />
         {info ? <Text style={{ color: c.primary, fontSize: 13 }}>{info}</Text> : null}
         <Button title={mode === "in" ? "Sign in" : "Create account"} onPress={submit} busy={busy} />
-        {mode === "in" && <Pressable onPress={reset}><Text style={{ color: c.muted, textAlign: "center", marginTop: 4 }}>Forgot password?</Text></Pressable>}
+        {mode === "in" && <Pressable disabled={busy} onPress={reset}><Text style={{ color: c.muted, textAlign: "center", marginTop: 4 }}>Forgot password?</Text></Pressable>}
         <Pressable onPress={() => { setMode(mode === "in" ? "up" : "in"); setErr(null); setInfo(""); }}>
           <Text style={{ color: c.primary, textAlign: "center", marginTop: 8, fontWeight: "600" }}>{mode === "in" ? "New here? Create an account" : "Already have an account? Sign in"}</Text>
         </Pressable>

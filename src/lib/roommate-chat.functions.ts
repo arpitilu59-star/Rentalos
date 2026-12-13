@@ -11,11 +11,11 @@ export const startRoommateChat = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ otherUserId: uuid, message: z.string().trim().min(1).max(500) }).parse(d))
   .handler(async ({ data, context }) => (await core()).startChat(context.userId, data.otherUserId, data.message));
 
-export const listRoommateThreads = createServerFn({ method: "GET" })
+export const listRoommateThreads = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => (await core()).listThreads(context.userId));
 
-export const getRoommateThread = createServerFn({ method: "GET" })
+export const getRoommateThread = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ threadId: uuid }).parse(d))
   .handler(async ({ data, context }) => (await core()).getThread(context.userId, data.threadId));

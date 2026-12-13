@@ -32,10 +32,12 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
       const { data: u } = await supabase.auth.getUser();
       const email = u.user?.email;
       if (email) {
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        // verify password via sign-in
-        const { error: signErr } = await supabaseAdmin.auth.signInWithPassword({ email, password: data.password });
-        if (signErr) throw new Error("Incorrect password");
+        const { handlePasswordSignin } = await import("./password-signin.server");
+        const verification = await handlePasswordSignin(new Request("https://www.rentalos.in/api/auth/password", {
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ email, password: data.password }),
+        }));
+        if (!verification.ok) throw new Error("Could not verify your password. Use email recovery if needed.");
       }
     }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

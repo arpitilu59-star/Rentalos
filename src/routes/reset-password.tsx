@@ -1,7 +1,7 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Loader2, CheckCircle2, AlertTriangle } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, isRecoverySession } from "@/integrations/supabase/client";
 import { seo } from "@/lib/seo";
 import { friendlyResetError, validateNewPassword, MIN_PASSWORD } from "@/lib/password-reset";
 
@@ -13,7 +13,6 @@ export const Route = createFileRoute("/reset-password")({
 type Phase = "checking" | "ready" | "invalid" | "done";
 
 function ResetPassword() {
-  const nav = useNavigate();
   const [phase, setPhase] = useState<Phase>("checking");
   const [pw, setPw] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -22,25 +21,20 @@ function ResetPassword() {
 
   useEffect(() => {
     let alive = true;
-    // The recovery link signs the user into a temporary session (PASSWORD_RECOVERY).
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (!alive) return;
-      if (event === "PASSWORD_RECOVERY" || (event === "SIGNED_IN" && session)) setPhase("ready");
+      if (event === "PASSWORD_RECOVERY" && session) setPhase("ready");
+      if (event === "SIGNED_OUT") setPhase(p => p === "done" ? p : "invalid");
     });
-    (async () => {
-      const hash = window.location.hash || "";
-      const query = window.location.search || "";
-      if (/error=|error_code=/.test(hash + query)) {
-        if (alive) setPhase("invalid");
-        return;
-      }
-      const { data: s } = await supabase.auth.getSession();
-      if (!alive) return;
-      if (s.session) setPhase("ready");
-      else setTimeout(() => alive && setPhase((p) => (p === "checking" ? "invalid" : p)), 2500);
-    })();
+    void supabase.auth.getSession().then(({ data: current }) => {
+      if (alive && isRecoverySession(current.session?.user.id)) setPhase("ready");
+    });
+    const timeout = window.setTimeout(() => {
+      if (alive) setPhase(p => p === "checking" ? "invalid" : p);
+    }, 4000);
     return () => {
       alive = false;
+      clearTimeout(timeout);
       data.subscription.unsubscribe();
     };
   }, []);
@@ -53,10 +47,15 @@ function ResetPassword() {
     setBusy(true);
     setError(null);
     try {
+      const { data: current } = await supabase.auth.getSession();
+      if (!isRecoverySession(current.session?.user.id)) {
+        setPhase("invalid");
+        return;
+      }
       const { error: err } = await supabase.auth.updateUser({ password: pw });
       if (err) throw err;
       // End the temporary recovery session so the user signs in fresh with the new password.
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
       setPhase("done");
     } catch (ex) {
       setError(friendlyResetError(ex instanceof Error ? ex.message : undefined));
@@ -85,13 +84,13 @@ function ResetPassword() {
               Reset links work once and expire quickly. Request a new one from the sign-in page.
             </p>
             <div className="flex gap-2 justify-center text-sm">
-              <Link to="/landlord/login" className="text-primary hover:underline">
+              <a href="/landlord/login" className="text-primary hover:underline">
                 Landlord login
-              </Link>
+              </a>
               <span className="text-muted-foreground">·</span>
-              <Link to="/tenant/login" className="text-primary hover:underline">
+              <a href="/tenant/login" className="text-primary hover:underline">
                 Tenant login
-              </Link>
+              </a>
             </div>
           </div>
         )}
@@ -147,14 +146,14 @@ function ResetPassword() {
             <p className="text-sm font-medium">Password updated</p>
             <p className="text-xs text-muted-foreground">Sign in with your new password.</p>
             <button
-              onClick={() => nav({ to: "/landlord/login" })}
+              onClick={() => window.location.assign("/landlord/login")}
               className="w-full rounded-lg bg-primary text-primary-foreground px-4 py-2.5 text-sm font-medium"
             >
               Landlord sign in
             </button>
-            <Link to="/tenant/login" className="block text-xs text-primary hover:underline">
+            <a href="/tenant/login" className="block text-xs text-primary hover:underline">
               Tenant sign in
-            </Link>
+            </a>
           </div>
         )}
       </div>

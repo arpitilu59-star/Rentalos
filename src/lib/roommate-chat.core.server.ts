@@ -28,9 +28,9 @@ async function nameOf(admin: Admin, userId: string): Promise<string> {
   return ((p?.full_name as string | undefined)?.split(" ")[0]) || "A roommate";
 }
 
-async function notify(admin: Admin, userId: string, title: string, body: string) {
+async function notify(admin: Admin, threadId: string, userId: string, title: string, body: string) {
   try {
-    await admin.from("myr_notifications").insert({ user_id: userId, kind: "roommate_chat", title, body, link: "/myr/roommate-chat" });
+    await admin.from("myr_notifications").insert({ user_id: userId, kind: "roommate_chat", title, body, link: `/myr/roommate-chat?t=${threadId}` });
   } catch {
     /* best effort */
   }
@@ -62,7 +62,7 @@ export async function startChat(me: string, otherUserId: string, message: string
     .single();
   if (error || !row) throw new Error("Couldn't send the request. Please try again.");
   await admin.from("roommate_messages").insert({ thread_id: row.id, sender_id: me, body: msg });
-  await notify(admin, otherUserId, "New roommate request", `${await nameOf(admin, me)} wants to chat about sharing a room.`);
+  await notify(admin, row.id, otherUserId, "New roommate request", `${await nameOf(admin, me)} wants to chat about sharing a room.`);
   return { threadId: row.id as string, status: "pending" as ThreadStatus };
 }
 
@@ -127,7 +127,7 @@ export async function sendMessage(me: string, threadId: string, body: string) {
   if (error) throw new Error("Couldn't send. Please try again.");
   await admin.from("roommate_threads").update({ last_message: text.slice(0, 200), last_message_at: new Date().toISOString() }).eq("id", t.id);
   const other = t.requester_id === me ? t.recipient_id : t.requester_id;
-  await notify(admin, other, "New roommate message", `${await nameOf(admin, me)}: ${text.slice(0, 80)}`);
+  await notify(admin, t.id, other, "New roommate message", `${await nameOf(admin, me)}: ${text.slice(0, 80)}`);
   return { ok: true };
 }
 
@@ -135,13 +135,16 @@ export async function respond(me: string, threadId: string, decision: "accept" |
   const admin = await getAdmin();
   const t = await loadThread(admin, threadId, me);
   if (decision === "block") {
-    await admin.from("roommate_threads").update({ status: "blocked", blocked_by: me }).eq("id", t.id);
+    const { error } = await admin.from("roommate_threads").update({ status: "blocked", blocked_by: me }).eq("id", t.id);
+    if (error) throw new Error("Could not block this conversation. Please try again.");
     return { status: "blocked" as ThreadStatus };
   }
   if (t.recipient_id !== me || t.status !== "pending") throw new Error("Nothing to respond to.");
   const status: ThreadStatus = decision === "accept" ? "active" : "declined";
-  await admin.from("roommate_threads").update({ status }).eq("id", t.id);
-  if (status === "active") await notify(admin, t.requester_id, "Roommate request accepted", `${await nameOf(admin, me)} accepted. You can chat now.`);
+  const { data, error } = await admin.from("roommate_threads").update({ status }).eq("id", t.id)
+    .eq("status", "pending").eq("recipient_id", me).select("id").maybeSingle();
+  if (error || !data) throw new Error("This request changed. Refresh your chat and try again.");
+  if (status === "active") await notify(admin, t.id, t.requester_id, "Roommate request accepted", `${await nameOf(admin, me)} accepted. You can chat now.`);
   return { status };
 }
 
@@ -155,6 +158,6 @@ export async function startCall(me: string, threadId: string) {
   const caller = await nameOf(admin, me);
   await admin.from("roommate_threads").update({ last_message: "📹 Video call", last_message_at: new Date().toISOString() }).eq("id", t.id);
   const other = t.requester_id === me ? t.recipient_id : t.requester_id;
-  await notify(admin, other, "Video call invite", `${caller} is calling you. Open Roommate chat to join.`);
+  await notify(admin, t.id, other, "Video call invite", `${caller} is calling you. Open Roommate chat to join.`);
   return { url: callUrlFor(t.id, me, caller) };
 }

@@ -74,12 +74,22 @@ export default function Login() {
     }
   };
   const reset = async () => {
+    if (busy) return;
     setErr(null);
     setInfo("");
-    if (!email.trim()) return setErr(new Error("Pehle email likhein."));
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
-    if (error) setErr(error);
-    else setInfo("Password reset link email par bhej diya.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setErr(new Error("Enter a valid email address."));
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: "https://www.rentalos.in/reset-password",
+      });
+      if (error) throw error;
+      setInfo("If you have an account, check your email for the reset link.");
+    } catch (e) {
+      setErr(e);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -147,7 +157,7 @@ export default function Login() {
           </Text>
         </Pressable>
         {mode === "in" ? (
-          <Pressable onPress={reset}>
+          <Pressable disabled={busy} onPress={reset}>
             <Text style={{ color: c.muted, textAlign: "center" }}>Password bhool gaye?</Text>
           </Pressable>
         ) : null}
