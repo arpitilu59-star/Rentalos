@@ -5,7 +5,7 @@ const digits = (text: string) =>
 const negate =
   /\b(?:not|never|nahi|nahin|mat|dont|don't|instead|except|maybe|agar|if|unless)\b|नहीं|मत\s|अगर/iu;
 const roomToken =
-  /(?:\broom|कमरा|कमरे|रूम)\s*(?:number\s*|no\.?\s*|#\s*)?([\p{L}\d]+(?:[-/][\p{L}\d]+)*)/iu;
+  /(?:\broom|कमरा|कमरे|रूम)(?![\p{L}\p{M}])\s*(?:number\s*|no\.?\s*|#\s*)?([\p{L}\d]+(?:[-/][\p{L}\d]+)*)/iu;
 const setVerb = /\b(?:set|change|update|badal\w*|kar\s*do|karo|rakho|kardo)\b|बदल|करो|कर दो|रखो/iu;
 const addVerb = /\b(?:add|record|save|log|jod\w*|darj|likh\w*|daal\w*|dalo)\b|जोड़|दर्ज|लिख|डाल/iu;
 const rentWord = /\b(?:rent|kiraya|kiraaya)\b|किराया/iu;
@@ -118,5 +118,5 @@ export function roomInMessage(text: string) {
   return roomToken.exec(digits(text))?.[1];
 }
 export function isVacancyRequest(text: string) {
-  return /vacan|khaali|khali|available room|खाली/iu.test(normalize(text));
+  return /vacan|khaali|khali|available|availability|खाली|उपलब्ध/iu.test(normalize(text));
 }

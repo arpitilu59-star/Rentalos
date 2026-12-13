@@ -206,8 +206,11 @@ export async function partnerChat(
             .slice(0, 30)
             .join("\n") || "Koi property nahi mili.",
       };
+    const room = roomInMessage(t);
+    const requestedRoom = room && /\p{N}/u.test(room) ? normalize(room) : null;
     const rows = properties.flatMap((p) =>
       p.rooms
+        .filter(r => !requestedRoom || normalize(r.room_number) === requestedRoom)
         .filter(
           (r: { capacity: number; occupied: number }) =>
             !isVacancyRequest(t) || Number(r.capacity ?? 1) > r.occupied,

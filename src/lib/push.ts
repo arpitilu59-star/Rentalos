@@ -12,6 +12,7 @@ export type ExpoMessage = {
   title: string;
   body: string;
   sound: "default";
+  priority: "high";
   channelId: string;
   data: { link: string | null; kind: string; id: string };
 };
@@ -33,6 +34,7 @@ export function buildMessages(
         title: n.title.slice(0, 80),
         body: (n.body ?? "").slice(0, 180),
         sound: "default",
+        priority: "high",
         channelId: "default",
         data: { link: n.link, kind: n.kind, id: n.id },
       });
@@ -81,6 +83,7 @@ export const DEFAULT_PREFS: Prefs = {
 
 /** Which settings switch controls a notification kind. Unknown kinds fall under "account" (important, rare). */
 export function categoryForKind(kind: string): Category {
+  kind = kind.toLowerCase();
   if (/^(bill|payment|rent|meter)/.test(kind)) return "rent";
   if (/^(booking|move_in|room_insight)/.test(kind)) return "bookings";
   if (/maintenance|ticket/.test(kind)) return "maintenance";

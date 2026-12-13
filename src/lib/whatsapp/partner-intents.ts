@@ -37,7 +37,12 @@ export function partnerIntent(raw: string): PartnerIntent {
     return "bill";
   if (/expense|kharch|kharchaa|खर्च/.test(s))
     return /\b(add|save|jod\w*|likh\w*|record)\b|जोड़|दर्ज/.test(s) ? "expense" : "expenses";
-  if (/overdue|pending rent|baak?ki|bakaya|outstanding|dues|बकाया/.test(s)) return "dues";
+  if (/overdue|pending rent|baaki|baki|baq[iy]|bakaya|outstanding|dues|बकाया|बाकी/.test(s)) return "dues";
+  // Accept ordinary lookup questions in either word order. Writes are parsed separately.
+  const lookup = /\b(show|list|which|kitn[aey]|kaun|dikha\w*|bata\w*|available)\b|दिखा|बताओ|कितन|कौन|उपलब्ध/u.test(s);
+  if (lookup && /\b(rooms?|kamr[ae]|kamre)\b|कमर[ेा]/u.test(s)) return "rooms";
+  if (lookup && /\b(tenants?|kiray[eab]dar)\b|किरायेदार/u.test(s)) return "tenants";
+  if (lookup && /\bpropert(?:y|ies)\b|संपत्ति|प्रॉपर्टी/u.test(s)) return "properties";
   if (/vacan|khaali|khali|room list|mere rooms|available room|खाली|कमरे/.test(s)) return "rooms";
   if (/tenant list|list tenants|mere tenants|kirayedar|किरायेदार/.test(s)) return "tenants";
   if (/complaint|repair|maintenance|ticket|शिकायत/.test(s)) return "repairs";

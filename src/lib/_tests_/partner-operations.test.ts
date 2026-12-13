@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchByTitle, matchPerson, requestedOperation } from "../whatsapp/partner-operations";
+import { matchByTitle, matchPerson, requestedOperation, roomInMessage } from "../whatsapp/partner-operations";
 import { partnerIntent } from "../whatsapp/partner-intents";
 
 describe("landlord chat changes", () => {
@@ -9,6 +9,15 @@ describe("landlord chat changes", () => {
     expect(partnerIntent("please generate Ravi's bill")).toBe("bill");
     expect(matchPerson("Ravi Verma ka bill", [{ name:"Ravi Sharma" }])).toHaveLength(0);
     expect(matchPerson("Ravi ka bill", [{ name:"Ravi" },{ name:"Ravi Sharma" }])).toHaveLength(2);
+  });
+  it("understands everyday availability and account overview questions", () => {
+    expect(partnerIntent("show my rooms")).toBe("rooms");
+    expect(partnerIntent("room 204 available hai kya")).toBe("rooms");
+    expect(partnerIntent("मेरे कितने किरायेदार हैं")).toBe("tenants");
+    expect(partnerIntent("show my property")).toBe("properties");
+    expect(partnerIntent("किराया कितना बाकी है")).toBe("dues");
+    expect(roomInMessage("show my rooms")).toBeUndefined();
+    expect(roomInMessage("Room B-2 available?")).toBe("B-2");
   });
   it.each([
     ["Room 204 ka rent ₹7,500 karo", { kind: "rent", room: "204", amount: 7500 }],

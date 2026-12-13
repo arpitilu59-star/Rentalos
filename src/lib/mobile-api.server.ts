@@ -39,6 +39,20 @@ const uuid = (v: unknown): string => {
 export async function handleMobileApi(request: Request, path: string): Promise<Response> {
   if (request.method === "OPTIONS") return new Response(null, { status: 204 });
   try {
+    if (path === "/api/app/push/wake") {
+      if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+      const { readSmallJson } = await import("./request-safety.server");
+      const body = await readSmallJson(request, 256).catch(() => null) as { nonce?: string } | null;
+      if (typeof body?.nonce !== "string" || !UUID.test(body.nonce)) return json({ error: "Invalid wake request" }, 400);
+      const { getAdmin } = await import("./whatsapp/db");
+      const admin = await getAdmin();
+      const { data: accepted, error } = await admin.rpc("consume_device_push_wakeup", { _nonce: body.nonce });
+      if (error) return json({ error: "Push unavailable" }, 503);
+      if (!accepted) return json({ error: "Expired wake request" }, 403);
+      const { dispatchPendingPush } = await import("./push.server");
+      await dispatchPendingPush();
+      return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
+    }
     // Scheduler endpoint: shared secret, no user.
     if (path === "/api/app/push/dispatch") {
       const secret = process.env.PUSH_DISPATCH_SECRET || process.env.WHATSAPP_DISPATCH_SECRET;
