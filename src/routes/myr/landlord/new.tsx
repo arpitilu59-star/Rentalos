@@ -1,8 +1,10 @@
+import { PropertyFields } from "@/components/PropertyFields";
+import { propertyIssue, type ListingDetails } from "@/lib/property-types";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { MyrShell } from "@/components/MyrShell";
-import { LISTING_TYPE_LABEL, type ListingType } from "@/lib/myr";
+import { type ListingType } from "@/lib/myr";
 import { Loader2, ArrowLeft } from "lucide-react";
 
 export const Route = createFileRoute("/myr/landlord/new")({ component: NewListing });
@@ -11,10 +13,11 @@ function NewListing() {
   const nav = useNavigate();
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [details,setDetails] = useState<ListingDetails>({});
   const [f, setF] = useState({
     title: "",
     description: "",
-    type: "pg" as ListingType,
+    type: "" as ListingType,
     address_line: "",
     city: "",
     state: "",
@@ -24,6 +27,8 @@ function NewListing() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const issue=propertyIssue(f.type,details);
+    if (issue) return setErr(issue);
     setErr(null);
     setSaving(true);
     const {
@@ -35,7 +40,7 @@ function NewListing() {
     }
     const { data, error } = await supabase
       .from("myr_listings")
-      .insert({ landlord_id: user.id, ...f, status: "draft" })
+      .insert({ landlord_id: user.id, ...f, listing_details:details, status: "draft" })
       .select("id")
       .single();
     setSaving(false);
@@ -63,20 +68,9 @@ function NewListing() {
         className="max-w-2xl space-y-3 rounded-2xl bg-card border border-border p-5"
       >
         <Field label="Title" value={f.title} onChange={(v) => setF({ ...f, title: v })} required />
-        <label className="block">
-          <span className="text-xs font-medium text-muted-foreground">Type</span>
-          <select
-            value={f.type}
-            onChange={(e) => setF({ ...f, type: e.target.value as ListingType })}
-            className="mt-1 w-full px-3 py-2 rounded-lg bg-background border border-input text-sm"
-          >
-            {Object.entries(LISTING_TYPE_LABEL).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </label>
+        <PropertyFields type={f.type} details={details} change={(type,values)=>{
+          setF({...f,type:type as ListingType}); setDetails(values);setErr(null);
+        }}/>
         <label className="block">
           <span className="text-xs font-medium text-muted-foreground">Description</span>
           <textarea

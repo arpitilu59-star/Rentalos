@@ -1,0 +1,62 @@
+// Import an offline translation run into the two standalone native projects.
+import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
+import path from "node:path";
+import ts from "typescript";
+import { createRequire } from "node:module";
+
+const source = process.argv[2];
+if (!source) throw new Error("Provide a directory of language-code JSON dictionaries.");
+const root = new URL("../shared/i18n/",import.meta.url);
+const require = createRequire(import.meta.url);
+function catalog(file, symbol) {
+  const source = readFileSync(new URL(file, root), "utf8");
+  const commonjs = ts.transpileModule(source, { compilerOptions: {module: ts.ModuleKind.CommonJS} }).outputText;
+  const exports = {};
+  new Function("exports", "require", commonjs)(exports,require);
+  return exports[symbol];
+}
+const strings = catalog("strings.ts","STRINGS");
+const core = catalog("core.ts","CORE");
+const langs = new Set(catalog("catalog.ts","LANGUAGE_CODES"));
+const all = new Set(Object.entries(strings).map(([key,[en]]) => en || key));
+for (const map of Object.values(core)) for (const key of Object.keys(map)) all.add(key);
+const names = [...all].sort();
+const output = new URL("packs/", root);
+mkdirSync(output,{recursive:true});
+const placeholders = text => (text.match(/\{\w+\}/g) ?? []).sort().join("|");
+const digits = text => [...text.normalize("NFKC")].filter(c => /\p{Nd}/u.test(c)).map(c => {
+  let cp = c.codePointAt(0), zero = cp;
+  while (zero > 0 && /\p{Nd}/u.test(String.fromCodePoint(zero-1))) zero--;
+  return (cp-zero)%10;
+}).join("");
+const brand = new Set(["Rentalos","RentalOS","RentalOS Partner","WhatsApp","UPI","IST","PAN","GSTIN","WiFi","PDF","KYC"]);
+const codes = [];
+let fallbacks = 0;
+for (const filename of readdirSync(source).sort()) {
+  const lang = filename.replace(/\.json$/,"");
+  if (!langs.has(lang) || !filename.endsWith(".json")) continue;
+  const sourcePack = JSON.parse(readFileSync(path.join(source,filename),"utf8"));
+  const entries = {};
+  for (const key of names) {
+    if (brand.has(key) || /support@rentalos\.in|https?:\/\//i.test(key)) {
+      entries[key] = key === "Rentalos" ? "RentalOS" : key;
+      continue;
+    }
+    const value = core[lang]?.[key] ?? sourcePack[key];
+    if (typeof value !== "string" || !value.trim() || placeholders(value)!==placeholders(key) ||
+        digits(value)!==digits(key) || (key.includes("₹") && !value.includes("₹")) ||
+        /<unk>|<2[a-z]+>|https?:\/\//i.test(value) || /(\S{3,})(?:\s+\1){5,}/iu.test(value)) {
+      fallbacks++;
+      continue;
+    }
+    entries[key] = value;
+  }
+  writeFileSync(new URL(filename,output),JSON.stringify(entries)+"\n");
+  codes.push(lang);
+}
+if (!codes.length) throw new Error("No matching language dictionaries found.");
+const loader = new URL("language-packs.ts",root);
+const current = readFileSync(loader,"utf8");
+const lines = codes.map(code => '  "'+code+'": () => require("./packs/'+code+'.json"),').join("\n");
+writeFileSync(loader,current.replace(/(const loaders: Record<string, \(\) => Pack> = \{\n)[\s\S]*?(\n\};)/, "$1"+lines+"$2"));
+console.log(codes.length+" language packs, "+names.length+" interface keys, "+fallbacks+" entries kept on the source fallback.");

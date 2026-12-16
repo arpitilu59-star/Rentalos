@@ -1,4 +1,4 @@
-import { Alert } from "react-native";
+import { showAlert } from "@/lib/localized-alert";
 import { useT } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 import React, { useEffect, useRef, useState } from "react";
@@ -57,7 +57,7 @@ export default function Chat() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}>
-      <Stack.Screen options={{ title: d?.name ?? "Chat", headerRight: () => (
+      <Stack.Screen options={{ title: d?.name ?? t("Chat"), headerRight: () => (
         <Pressable disabled={!active || call.isPending} onPress={() => call.mutate()} hitSlop={10} style={{ opacity: active ? 1 : 0.35, padding: 6 }}>
           <Ionicons name="videocam" size={26} color={c.primary} />
         </Pressable>
@@ -70,13 +70,13 @@ export default function Chat() {
         renderItem={({ item: m }) => {
           const mine = m.sender_id === d?.me;
           if (m.kind === "call") return (
-            <Pressable disabled={!active || !d?.callUrl} onPress={() => { if (d?.callUrl) void WebBrowser.openBrowserAsync(d.callUrl).catch(() => Alert.alert(t("Could not open the video call."))); }} style={{ alignSelf: "center", backgroundColor: c.soft, paddingHorizontal: 14, paddingVertical: 7, borderRadius: 99 }}>
-              <Text style={{ color: c.primary, fontWeight: "700", fontSize: 12 }}>📹 {mine ? "You started" : `${d?.name} started`} a video call — tap to join</Text>
+            <Pressable disabled={!active || !d?.callUrl} onPress={() => { if (d?.callUrl) void WebBrowser.openBrowserAsync(d.callUrl).catch(() => showAlert(t("Could not open the video call."))); }} style={{ alignSelf: "center", backgroundColor: c.soft, paddingHorizontal: 14, paddingVertical: 7, borderRadius: 99 }}>
+              <Text style={{ color: c.primary, fontWeight: "700", fontSize: 12 }}>📹 {mine ? t("You started a video call. Tap to join.") : t("{name} started a video call. Tap to join.", { name: d?.name ?? "" })}</Text>
             </Pressable>
           );
           return (
             <View style={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "80%", backgroundColor: mine ? c.primary : c.card, borderColor: c.border, borderWidth: mine ? 0 : 1, borderRadius: R.l, paddingHorizontal: 13, paddingVertical: 9 }}>
-              <Text style={{ color: mine ? c.onPrimary : c.text, fontSize: 15 }}>{m.body}</Text>
+              <Text verbatim style={{ color: mine ? c.onPrimary : c.text, fontSize: 15 }}>{m.body}</Text>
             </View>
           );
         }}

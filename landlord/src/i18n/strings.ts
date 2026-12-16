@@ -4,6 +4,447 @@
  * Keys with {name} placeholders are filled by t(key, { name }).
  */
 export const STRINGS: Record<string, [string | null, string]> = {
+  "Test notification queued. Open your phone’s notification bar.": [null, "टेस्ट सूचना भेजी जा रही है। फ़ोन का सूचना पैनल खोलें।"],
+  "A test was requested recently. Check the notification bar or try again in a minute.": [null, "अभी एक टेस्ट भेजा गया था। सूचना पैनल देखें या एक मिनट बाद फिर कोशिश करें।"],
+  "Enable push and account alerts in notification preferences.": [null, "सूचना सेटिंग में पुश और खाते की सूचनाएँ चालू करें।"],
+  "Quiet hours are active. Try the notification test after they end.": [null, "अभी सूचनाएँ शांत हैं। यह समय पूरा होने के बाद फिर जाँचें।"],
+  "Your phone is receiving RentalOS notifications.": [null, "आपके फ़ोन पर RentalOS की सूचनाएँ आ रही हैं।"],
+  "the deadline": [
+    null,
+    "समय सीमा"
+  ],
+  "Enter a valid email address.": [
+    null,
+    "सही ईमेल पता दर्ज करें।"
+  ],
+  "If you have an account, check your email for the reset link.": [
+    null,
+    "यदि आपका खाता है, तो पासवर्ड बदलने का लिंक अपने ईमेल में देखें।"
+  ],
+  "· Not available": [
+    null,
+    "· उपलब्ध नहीं"
+  ],
+  "Name, valid email, subject (4+ characters), query (20+ characters) aur consent fill karein.": [
+    "Enter your name, a valid email, a subject of at least 4 characters and a query of at least 20 characters, then give consent.",
+    "अपना नाम, सही ईमेल, कम से कम 4 अक्षरों का विषय और 20 अक्षरों का सवाल लिखें, फिर सहमति दें।"
+  ],
+  "Query send nahi hui. Dobara try karein.": [
+    "Could not send your query. Please try again.",
+    "सवाल भेजा नहीं जा सका। दोबारा कोशिश करें।"
+  ],
+  "Connection interrupted. Dobara try karein.": [
+    "Connection interrupted. Try again.",
+    "कनेक्शन टूट गया। दोबारा कोशिश करें।"
+  ],
+  "Is link ko open nahi kar paye.": [
+    "Could not open this link.",
+    "यह लिंक खुल नहीं सका।"
+  ],
+  "Could not check your device lock.": [
+    null,
+    "फ़ोन के स्क्रीन लॉक की जाँच नहीं हो सकी।"
+  ],
+  "Your room": [
+    null,
+    "आपका कमरा"
+  ],
+  "Ek ID ki photo upload karein. RentalOS team review karegi aur status yahin dikhega.": [
+    "Upload a photo of one identity document. The RentalOS team will review it and show the status here.",
+    "एक पहचान पत्र की तस्वीर अपलोड करें। RentalOS टीम की जाँच का परिणाम यहाँ दिखेगा।"
+  ],
+  "Send request with my offer": [
+    null,
+    "मेरे प्रस्ताव के साथ अनुरोध भेजें"
+  ],
+  "Language preview: common controls are translated. Other text uses English.": [
+    "Common controls are translated. Other text is in English.",
+    "आम बटन अनूदित हैं। बाकी पाठ अंग्रेज़ी में है।"
+  ],
+  "Your language preference is saved. The translation pack is pending; text currently uses English.": [
+    "This language currently uses English.",
+    "इस भाषा के लिए अभी अंग्रेज़ी दिखाई जाती है।"
+  ],
+  "Enter your number with country code.": [
+    null,
+    "देश के कोड सहित अपना नंबर दर्ज करें।"
+  ],
+  "Resend WhatsApp code": [
+    null,
+    "WhatsApp कोड फिर भेजें"
+  ],
+  "Email aur kam se kam 6 akshar ka password likhein.": [
+    "Enter your email and a password of at least 6 characters.",
+    "अपना ईमेल और कम से कम 6 अक्षरों का पासवर्ड दर्ज करें।"
+  ],
+  "Apna naam likhein.": [
+    "Enter your name.",
+    "अपना नाम दर्ज करें।"
+  ],
+  "Account ban gaya. Email confirm karke sign in karein.": [
+    "Account created. Confirm your email, then sign in.",
+    "खाता बन गया। अपना ईमेल सत्यापित करके साइन इन करें।"
+  ],
+  "Email ya password galat hai.": [
+    "Incorrect email or password.",
+    "ईमेल या पासवर्ड गलत है।"
+  ],
+  "Landlord account banayein": [
+    "Create a landlord account",
+    "मकान मालिक का खाता बनाएँ"
+  ],
+  "Naya account banayein": [
+    "Create an account",
+    "खाता बनाएँ"
+  ],
+  "Pehle se account hai? Sign in": [
+    "Already have an account? Sign in",
+    "पहले से खाता है? साइन इन करें"
+  ],
+  "Koi tenant nahi": [
+    "No tenants",
+    "कोई किरायेदार नहीं"
+  ],
+  "abhi tak koi nahi": [
+    "None yet",
+    "अभी कोई नहीं"
+  ],
+  "Photo upload nahi hui. Internet check karke dobara try karein.": [
+    "Could not upload the photo. Check your connection and try again.",
+    "तस्वीर अपलोड नहीं हुई। इंटरनेट जाँचकर दोबारा कोशिश करें।"
+  ],
+  "koi nahi": [
+    "None",
+    "कोई नहीं"
+  ],
+  "Pehli reading": [
+    "First reading",
+    "पहली रीडिंग"
+  ],
+  "📷 Meter ki photo kheenchein (optional)": [
+    "📷 Take a meter photo (optional)",
+    "📷 मीटर की तस्वीर लें (वैकल्पिक)"
+  ],
+  "tenant": [
+    null,
+    "किरायेदार"
+  ],
+  "(verification baaki)": [
+    "(verification pending)",
+    "(सत्यापन बाकी है)"
+  ],
+  "Location permission chahiye — photo property par li gayi hai ye verify hota hai.": [
+    "Allow location access to verify that the photo was taken at the property.",
+    "तस्वीर संपत्ति पर ली गई है, इसकी जाँच के लिए स्थान की अनुमति दें।"
+  ],
+  "Camera permission chahiye.": [
+    "Allow camera access.",
+    "कैमरे की अनुमति दें।"
+  ],
+  "cancelled": [
+    null,
+    "रद्द"
+  ],
+  "Ye photo property se 50 m se door li gayi lagti hai. Property par jaakar dobara kheenchein.": [
+    "This photo appears to have been taken more than 50 m from the property. Take another photo at the property.",
+    "यह तस्वीर संपत्ति से 50 मीटर से अधिक दूर ली गई लगती है। संपत्ति पर पहुँचकर फिर तस्वीर लें।"
+  ],
+  "Location permission chahiye. Property par jaakar 'Use current location' dabayein.": [
+    "Allow location access, then select Use current location at the property.",
+    "स्थान की अनुमति दें और संपत्ति पर पहुँचकर वर्तमान स्थान चुनें।"
+  ],
+  "Location dhoondh raha hai…": [
+    "Finding your location…",
+    "आपका स्थान खोजा जा रहा है…"
+  ],
+  "📍 Location mil gayi — dobara lein": [
+    "📍 Location found — capture again",
+    "📍 स्थान मिल गया — दोबारा लें"
+  ],
+  "📍 Use current location (property par khade hokar)": [
+    "📍 Use current location at the property",
+    "📍 संपत्ति पर अपना वर्तमान स्थान इस्तेमाल करें"
+  ],
+  "Save & add a room": [
+    null,
+    "सहेजें और कमरा जोड़ें"
+  ],
+  "Room banayein aur details bharein": [
+    "Add a room and enter its details",
+    "कमरा जोड़ें और उसका विवरण भरें"
+  ],
+  "(aapka plan)": [
+    "(your plan)",
+    "(आपकी योजना)"
+  ],
+  "Free": [
+    null,
+    "मुफ़्त"
+  ],
+  "Pehle document ka type chunein.": [
+    "Choose a document type first.",
+    "पहले दस्तावेज़ का प्रकार चुनें।"
+  ],
+  "Gallery permission chahiye.": [
+    "Allow access to your photo library.",
+    "तस्वीरों की गैलरी की अनुमति दें।"
+  ],
+  "Photo 5 MB se badi hai.": [
+    "The photo is larger than 5 MB.",
+    "तस्वीर 5 MB से बड़ी है।"
+  ],
+  "Upload nahi hua. Internet check karke dobara try karein.": [
+    "Upload failed. Check your connection and try again.",
+    "अपलोड नहीं हुआ। इंटरनेट जाँचकर दोबारा कोशिश करें।"
+  ],
+  "Rentalos team review karegi.": [
+    "The RentalOS team will review it.",
+    "RentalOS टीम इसकी जाँच करेगी।"
+  ],
+  "Identity proof": [
+    null,
+    "पहचान का प्रमाण"
+  ],
+  "ID ke saath selfie": [
+    "Selfie with your ID",
+    "पहचान पत्र के साथ सेल्फ़ी"
+  ],
+  "Property proof": [
+    null,
+    "संपत्ति का प्रमाण"
+  ],
+  "Permission chahiye.": [
+    "Permission required.",
+    "अनुमति आवश्यक है।"
+  ],
+  "Dobara upload karein": [
+    "Upload again",
+    "दोबारा अपलोड करें"
+  ],
+  "📷 Selfie lein": [
+    "📷 Take a selfie",
+    "📷 सेल्फ़ी लें"
+  ],
+  "Photo chunein": [
+    "Choose a photo",
+    "तस्वीर चुनें"
+  ],
+  "Location permission chahiye — video property par bani hai ye verify hota hai.": [
+    "Allow location access to verify that the video was recorded at the property.",
+    "वीडियो संपत्ति पर बनाया गया है, इसकी जाँच के लिए स्थान की अनुमति दें।"
+  ],
+  "Kam se kam 5 second ki video banayein.": [
+    "Record at least 5 seconds of video.",
+    "कम से कम 5 सेकंड का वीडियो बनाएँ।"
+  ],
+  "Video 45 second se zyada nahi ho sakti.": [
+    "The video must be 45 seconds or shorter.",
+    "वीडियो अधिकतम 45 सेकंड का हो सकता है।"
+  ],
+  "Video 60 MB se badi hai. Chhoti video banayein.": [
+    "The video exceeds 60 MB. Record a shorter video.",
+    "वीडियो 60 MB से बड़ा है। छोटा वीडियो बनाएँ।"
+  ],
+  "Video upload nahi hui. Internet check karke dobara try karein.": [
+    "Could not upload the video. Check your connection and try again.",
+    "वीडियो अपलोड नहीं हुआ। इंटरनेट जाँचकर फिर कोशिश करें।"
+  ],
+  "Video door se li gayi": [
+    "Video recorded away from the property",
+    "वीडियो संपत्ति से दूर बनाया गया"
+  ],
+  "Video bhej di gayi": [
+    "Video submitted",
+    "वीडियो भेज दिया गया"
+  ],
+  "Ye video property se 50 m se door li gayi lagti hai. Property par jaakar dobara record karein.": [
+    "This video appears to have been recorded more than 50 m from the property. Record it again at the property.",
+    "वीडियो संपत्ति से 50 मीटर से अधिक दूर बनाया गया लगता है। संपत्ति पर फिर से वीडियो बनाएँ।"
+  ],
+  "Rentalos team verify karegi. Verify hote hi tenants ko dikhegi.": [
+    "Tenants will see it once the RentalOS team approves it.",
+    "RentalOS टीम की मंज़ूरी के बाद यह किरायेदारों को दिखेगा।"
+  ],
+  "Landlord": [
+    null,
+    "मकान मालिक"
+  ],
+  "Bill 'paid' mark ho jayega.": [
+    "The bill will be marked as paid.",
+    "बिल पर भुगतान हो जाने का निशान लगेगा।"
+  ],
+  "Badal ke approve": [
+    "Edit and approve",
+    "बदलकर मंज़ूर करें"
+  ],
+  "Approve ✓": [
+    null,
+    "मंज़ूर करें ✓"
+  ],
+  "(purana)": [
+    "(previous)",
+    "(पिछला)"
+  ],
+  "Offer deny karein?": [
+    "Decline the offer?",
+    "प्रस्ताव अस्वीकार करें?"
+  ],
+  "Ye request band ho jayegi. Tenant ko wajah ya aapka minimum nahi bataya jayega.": [
+    "This closes the request. Your reason and minimum rent stay private.",
+    "इससे अनुरोध बंद होगा। आपकी वजह और न्यूनतम किराया निजी रहेंगे।"
+  ],
+  "Request reject karein?": [
+    "Reject this request?",
+    "यह अनुरोध अस्वीकार करें?"
+  ],
+  "Tenant ban jayega aur room ka slot bhar jayega.": [
+    "This assigns the tenant and fills one place in the room.",
+    "इससे किरायेदार जुड़ेगा और कमरे की एक जगह भर जाएगी।"
+  ],
+  "Tenant ko request reject hone ki soochna milegi.": [
+    "The tenant will be notified that the request was declined.",
+    "किरायेदार को अनुरोध अस्वीकार होने की सूचना मिलेगी।"
+  ],
+  "Contact after confirmation": [
+    null,
+    "पुष्टि के बाद संपर्क"
+  ],
+  "Listing": [
+    null,
+    "लिस्टिंग"
+  ],
+  "Ye wapas nahi aayega.": [
+    "This cannot be undone.",
+    "इसे वापस नहीं लिया जा सकता।"
+  ],
+  "City nahi bhari": [
+    "City is missing",
+    "शहर भरना बाकी है"
+  ],
+  "Terms bharein": [
+    "Enter rental terms",
+    "किराये की शर्तें भरें"
+  ],
+  "Full — tenant jaate hi dobara dikhega": [
+    "Full — visible again when a tenant moves out",
+    "कमरा भरा है — किरायेदार के जाने पर फिर दिखेगा"
+  ],
+  "Full hai": [
+    "Full",
+    "भरा है"
+  ],
+  "Tenants ko dikh raha hai": [
+    "Visible to tenants",
+    "किरायेदारों को दिख रहा है"
+  ],
+  "List karne ke liye tap karein": [
+    "Tap to list",
+    "सूची में जोड़ने के लिए टैप करें"
+  ],
+  "Dobara try karein.": [
+    "Please try again.",
+    "दोबारा कोशिश करें।"
+  ],
+  "Requests": [
+    null,
+    "अनुरोध"
+  ],
+  "Tenants": [
+    null,
+    "किरायेदार"
+  ],
+  "Money": [
+    null,
+    "पैसे"
+  ],
+  "Link khul nahi paya. Phone mein WhatsApp / browser check karein.": [
+    "Could not open the link. Check WhatsApp or your browser on this phone.",
+    "लिंक नहीं खुला। फ़ोन में WhatsApp या ब्राउज़र जाँचें।"
+  ],
+  "Tenant ka phone number sahi nahi hai.": [
+    "The tenant's phone number is invalid.",
+    "किरायेदार का फ़ोन नंबर सही नहीं है।"
+  ],
+  "Payment record ho jayegi.": [
+    "The payment will be recorded.",
+    "भुगतान दर्ज किया जाएगा।"
+  ],
+  "Sab kuch bhar diya ✓": [
+    "All details complete ✓",
+    "सभी विवरण पूरे हैं ✓"
+  ],
+  "Type / deposit baaki": [
+    "Type or deposit missing",
+    "प्रकार या जमा राशि बाकी है"
+  ],
+  "Amenities baaki": [
+    "Amenities missing",
+    "सुविधाएँ भरना बाकी है"
+  ],
+  "Room description baaki": [
+    "Room description missing",
+    "कमरे का विवरण बाकी है"
+  ],
+  "Verified photo chahiye. Room video optional hai.": [
+    "A verified photo is required. Room video is optional.",
+    "सत्यापित तस्वीर आवश्यक है। कमरे का वीडियो वैकल्पिक है।"
+  ],
+  "Is listing ke liye photos ya video zaroori nahi hain.": [
+    "Photos and video are optional for this listing.",
+    "इस लिस्टिंग के लिए तस्वीरें और वीडियो वैकल्पिक हैं।"
+  ],
+  "Room publish karein": [
+    "Publish room",
+    "कमरा प्रकाशित करें"
+  ],
+  "Bijli (₹ / mahina)": [
+    "Electricity (₹ per month)",
+    "बिजली (₹ प्रति माह)"
+  ],
+  "Paani ki supply WiFi chalu rakhna Bade repairs": [
+    "Water supply, functioning Wi-Fi and major repairs",
+    "पानी की आपूर्ति, चालू वाई-फ़ाई और बड़ी मरम्मत"
+  ],
+  "Room saaf rakhna Time par rent dena Chhote nuksaan ki bharpai": [
+    "Keep the room clean, pay rent on time and cover minor damage",
+    "कमरा साफ़ रखना, समय पर किराया देना और छोटे नुकसान की भरपाई"
+  ],
+  "Enter a charge name and a valid amount (up to two decimals).": [
+    null,
+    "शुल्क का नाम और सही राशि दर्ज करें (अधिकतम दो दशमलव अंक)।"
+  ],
+  "Each charge needs a different name.": [
+    null,
+    "हर शुल्क का नाम अलग रखें।"
+  ],
+  "minimum rent": [
+    null,
+    "न्यूनतम किराया"
+  ],
+  "Tenant account requests could not be loaded.": [
+    null,
+    "किरायेदार के खाते से जुड़ने के अनुरोध नहीं खुल सके।"
+  ],
+  "Room linked to tenant account": [
+    null,
+    "कमरा किरायेदार के खाते से जुड़ गया"
+  ],
+  "Request declined": [
+    null,
+    "अनुरोध अस्वीकार हुआ"
+  ],
+  "You started a video call. Tap to join.": [
+    null,
+    "आपने वीडियो कॉल शुरू की। जुड़ने के लिए टैप करें।"
+  ],
+  "{name} started a video call. Tap to join.": [
+    null,
+    "{name} ने वीडियो कॉल शुरू की। जुड़ने के लिए टैप करें।"
+  ],
+  "Check your email and password. After five incorrect attempts in five hours, use the email reset link or try again later.": [
+    null,
+    "ईमेल और पासवर्ड जाँचें। पाँच घंटे में पाँच गलत कोशिशों के बाद ईमेल से पासवर्ड बदलें या बाद में कोशिश करें।"
+  ],
   "Could not open your account. Check your connection.": [null, "खाता नहीं खुल सका। अपना इंटरनेट कनेक्शन जाँचें।"],
   "This phone is registered for notifications.": [null, "यह फ़ोन सूचनाएँ पाने के लिए पंजीकृत है।"],
   "Allow notifications for this app in phone settings.": [null, "फ़ोन की सेटिंग में इस ऐप की सूचनाएँ चालू करें।"],
@@ -1076,4 +1517,55 @@ export const STRINGS: Record<string, [string | null, string]> = {
   "Interface preview": [null, "आंशिक अनुवाद"],
   "English fallback \u00b7 pack pending": [null, "अभी अंग्रेज़ी में उपलब्ध"],
   "Alert": [null, "सूचना"],
+  "Select property type": [null, "संपत्ति का प्रकार चुनें"],
+  "Applies to all units in this property.": [null, "यह इस संपत्ति की सभी इकाइयों पर लागू होगा।"],
+  "Apartment / Flat": [null, "अपार्टमेंट / फ़्लैट"],
+  "House / Villa": [null, "मकान / विला"],
+  "Hostel": [null, "छात्रावास"],
+  "Paying guest (PG)": [null, "पेइंग गेस्ट (पीजी)"],
+  "Shop": [null, "दुकान"],
+  "Office": [null, "कार्यालय"],
+  "Showroom": [null, "शोरूम"],
+  "Godown / Warehouse": [null, "गोदाम"],
+  "Plot / Land": [null, "प्लॉट / ज़मीन"],
+  "Furnishing": [null, "फ़र्निशिंग"],
+  "Unfurnished": [null, "बिना फ़र्नीचर के"],
+  "Semi-furnished": [null, "कुछ फ़र्नीचर के साथ"],
+  "Fully furnished": [null, "पूरे फ़र्नीचर के साथ"],
+  "Area (sq ft)": [null, "क्षेत्रफल (वर्ग फुट)"],
+  "Floor": [null, "मंज़िल"],
+  "Basement": [null, "तहखाना"],
+  "Ground floor": [null, "भूतल"],
+  "First floor": [null, "पहली मंज़िल"],
+  "Second floor": [null, "दूसरी मंज़िल"],
+  "Third floor or above": [null, "तीसरी मंज़िल या उससे ऊपर"],
+  "Loading access": [null, "माल चढ़ाने और उतारने की सुविधा"],
+  "Truck access": [null, "ट्रक की पहुँच"],
+  "Small vehicle access": [null, "छोटे वाहन की पहुँच"],
+  "Manual loading only": [null, "सिर्फ़ हाथ से लदान"],
+  "Storage type": [null, "भंडारण का प्रकार"],
+  "Dry storage": [null, "सूखा भंडारण"],
+  "Cold storage": [null, "शीत भंडारण"],
+  "Open yard": [null, "खुला परिसर"],
+  "Permitted use": [null, "अनुमत उपयोग"],
+  "Commercial": [null, "व्यावसायिक"],
+  "Residential": [null, "आवासीय"],
+  "Industrial": [null, "औद्योगिक"],
+  "Agricultural": [null, "कृषि"],
+  "Unit number or name": [null, "इकाई का नंबर या नाम"],
+  "Unit and monthly rent": [null, "इकाई और मासिक किराया"],
+  "Unit description": [null, "इकाई का विवरण"],
+  "Unit": [null, "इकाई"],
+  "Layout": [null, "कमरों की बनावट"],
+  "Complete the required property details.": [null, "संपत्ति की ज़रूरी जानकारी भरें।"],
+  "Enter a valid area in square feet.": [null, "सही क्षेत्रफल वर्ग फुट में दर्ज करें।"],
+  "Save unit and continue": [null, "इकाई सहेजें और आगे बढ़ें"],
+  "Select an option": [null, "एक विकल्प चुनें"],
+  "Unpublish all units before changing property type.": [null, "संपत्ति का प्रकार बदलने से पहले सभी इकाइयों का प्रकाशन रोकें।"],
+  "No amenities": [null, "कोई सुविधाएँ नहीं"],
+  "Water supply": [null, "जल आपूर्ति"],
+  "Security": [null, "सुरक्षा"],
+  "Washroom": [null, "शौचालय"],
+  "Road access": [null, "सड़क से पहुँच"],
+  "All property types": [null, "सभी प्रकार की संपत्तियाँ"],
 };

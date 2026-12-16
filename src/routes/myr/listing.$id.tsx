@@ -1,8 +1,9 @@
+import { nonResidential, propertySummary } from "@/lib/property-types";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import { LISTING_TYPE_LABEL, formatINR, type ListingType, type RoomStatus, type Furnishing, type GenderPref } from "@/lib/myr";
+import { formatINR, type ListingType, type RoomStatus, type Furnishing, type GenderPref } from "@/lib/myr";
 import { reserveRoom } from "@/lib/myr.functions";
 import { MapPin, ShieldCheck, Star, Loader2, Heart, MessageSquare, ArrowLeft, BedDouble, Clock } from "lucide-react";
 
@@ -14,6 +15,7 @@ type Listing = {
   title: string;
   description: string | null;
   type: ListingType;
+  listing_details?:unknown;
   address_line: string | null;
   city: string | null;
   state: string | null;
@@ -151,7 +153,7 @@ function ListingDetail() {
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="text-xs uppercase tracking-wide text-primary font-medium">{LISTING_TYPE_LABEL[listing.type]}</div>
+            <div className="text-xs uppercase tracking-wide text-primary font-medium">{propertySummary(listing.type,listing.listing_details)}</div>
             <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">{listing.title}</h1>
             <div className="text-sm text-muted-foreground mt-1"><MapPin className="size-3.5 inline -mt-0.5" /> {listing.address_line}, {listing.city}</div>
           </div>
@@ -185,9 +187,9 @@ function ListingDetail() {
                 <div className="min-w-0">
                   <div className="font-medium flex items-center gap-2"><BedDouble className="size-4" /> {r.label}</div>
                   <div className="text-xs text-muted-foreground mt-0.5 flex flex-wrap gap-x-3">
-                    <span className="capitalize">{r.furnishing}</span>
+                    {!nonResidential(listing.type) && <><span className="capitalize">{r.furnishing}</span>
                     <span className="capitalize">{r.gender_pref}</span>
-                    <span>Capacity {r.capacity}</span>
+                    <span>Capacity {r.capacity}</span></>}
                     {r.available_from && <span>From {r.available_from}</span>}
                   </div>
                 </div>

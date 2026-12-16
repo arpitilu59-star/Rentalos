@@ -1,19 +1,13 @@
 import { supabase } from "@/integrations/supabase/client";
 
-export type ListingType = "pg" | "room" | "flat" | "hostel" | "shared";
+export type ListingType = import("./property-types").PropertyType;
 export type ListingStatus = "draft" | "pending_review" | "active" | "rejected" | "paused" | "archived";
 export type RoomStatus = "available" | "reserved" | "occupied" | "maintenance";
 export type Furnishing = "unfurnished" | "semi" | "full";
 export type GenderPref = "any" | "male" | "female";
 export type BookingStatus = "reserved" | "confirmed" | "cancelled" | "expired" | "completed";
 
-export const LISTING_TYPE_LABEL: Record<ListingType, string> = {
-  pg: "PG",
-  room: "Room",
-  flat: "Flat",
-  hostel: "Hostel",
-  shared: "Shared",
-};
+export { PROPERTY_NAMES as LISTING_TYPE_LABEL } from "./property-types";
 
 export const formatINR = (n: number) =>
   "₹" + (n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });

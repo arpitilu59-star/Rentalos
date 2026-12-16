@@ -107,7 +107,7 @@ export default function Reports() {
           {d.occupancy.map((o) => (
             <Card key={o.id} style={{ gap: 6 }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                <Text style={{ color: c.text, fontWeight: "700" }}>{o.name}</Text>
+                <Text verbatim style={{ color: c.text, fontWeight: "700" }}>{o.name}</Text>
                 <Text style={{ color: c.muted }}>
                   {o.used}/{o.beds} beds · {o.pct}%
                 </Text>

@@ -1,3 +1,4 @@
+import { activeLocale } from "@/lib/current-language";
 import React from "react";
 import {router} from "expo-router";
 import { ScrollView, Share, View } from "react-native";
@@ -12,7 +13,7 @@ type Docs = {
   terms: Array<{ id: string; terms_version: number | null; accepted_at: string; snapshot_hash: string; snapshot: any; rooms: { room_number: string; rent_amount: number; myr_deposit: number | null } | null; properties: { name: string } | null }>;
   receipts: Array<{ id: string; amount: number; upi_ref: string | null; verified_at: string | null; created_at: string; bills: { rent_period_start: string; rent_period_end: string; rooms: { room_number: string; properties: { name: string } | null } | null } | null }>;
 };
-const d = (s: string) => new Date(s).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const d = (s: string) => new Date(s).toLocaleDateString(activeLocale(), { day: "numeric", month: "short", year: "numeric" });
 
 export default function Documents() {
   const c = useColors();

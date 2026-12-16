@@ -8,7 +8,8 @@ export const RENT_STEP = 500;
 export const PAGE_SIZE = 24;
 export const TERMS_FETCH_CAP = 300;
 
-export const PROPERTY_TYPES = ["pg", "room", "flat", "hostel", "shared"] as const;
+import { nonResidential, PROPERTY_TYPES } from "./property-types";
+export { PROPERTY_TYPES };
 export type PropertyType = (typeof PROPERTY_TYPES)[number];
 export const SORTS = ["newest", "rent_asc", "rent_desc"] as const;
 export type Sort = (typeof SORTS)[number];
@@ -87,6 +88,7 @@ export function parseBrowseSearch(s: Record<string, unknown>): BrowseSearch {
   if (pages !== undefined && pages > 1) out.pages = Math.min(Math.round(pages), 12);
   const tf = parseTermsFilters(s.tf);
   if (tf) out.tf = tf;
+  if (nonResidential(out.type)) { delete out.occ; delete out.size; }
   return out;
 }
 

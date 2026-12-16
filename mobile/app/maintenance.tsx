@@ -1,3 +1,4 @@
+import { activeLocale } from "@/lib/current-language";
 import React, { useState } from "react";
 import { FlatList, Image, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/Text";
@@ -75,7 +76,7 @@ export default function Maintenance() {
           </View>
           {t.description ? <Text style={{ color: c.muted }}>{t.description}</Text> : null}
           {t.photos.length > 0 && <ScrollView horizontal>{t.photos.map((u) => <Image key={u} source={{ uri: u }} style={{ width: 84, height: 84, borderRadius: 10, marginRight: 8, backgroundColor: c.soft }} />)}</ScrollView>}
-          <Text style={{ color: c.muted, fontSize: 12 }}>{t.priority} · {new Date(t.created_at).toLocaleString("en-IN")}</Text>
+          <Text style={{ color: c.muted, fontSize: 12 }}>{t.priority} · {new Date(t.created_at).toLocaleString(activeLocale())}</Text>
           {t.resolution_notes ? <Text style={{ color: c.primary, borderTopWidth: 1, borderTopColor: c.border, paddingTop: 6 }}>Owner: {t.resolution_notes}</Text> : null}
         </Card>
       )}

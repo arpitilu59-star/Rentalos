@@ -1,3 +1,4 @@
+import { nonResidential, propertySummary } from "@/lib/property-types";
 import { recordRoomEvent } from "@/lib/room-engagement";
 import { RoomSaveButton } from "@/components/RoomSaveButton";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -138,6 +139,7 @@ type RoomDetailData = {
     address: string | null;
     myr_description: string | null;
     property_type: string | null;
+    listing_details?: unknown;
   } | null;
 };
 
@@ -169,7 +171,7 @@ function RoomDetail() {
       const { data } = await supabase
         .from("rooms")
         .select(
-          "id, room_number, rent_amount, additional_charges, electricity_per_unit, occupant_type, room_size, myr_amenities, myr_description, myr_deposit, myr_photos, properties!inner(id, name, myr_city, myr_address, city, address, myr_description, property_type)",
+          "id, room_number, rent_amount, additional_charges, electricity_per_unit, occupant_type, room_size, myr_amenities, myr_description, myr_deposit, myr_photos, properties!inner(id, name, myr_city, myr_address, city, address, myr_description, property_type, listing_details)",
         )
         .eq("id", id)
         .eq("is_public", true)
@@ -277,11 +279,11 @@ function RoomDetail() {
           <div>
             {r.properties?.property_type && (
               <div className="text-xs uppercase tracking-wide text-primary font-medium">
-                {r.properties.property_type}
+                {propertySummary(r.properties.property_type,r.properties.listing_details)}
               </div>
             )}
             <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">
-              {r.properties?.name} · Room {r.room_number}
+              {r.properties?.name} · {nonResidential(r.properties?.property_type) ? "Unit" : "Room"} {r.room_number}
             </h1>
             {location && (
               <div className="text-sm text-muted-foreground mt-1">

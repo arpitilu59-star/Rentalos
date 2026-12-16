@@ -2,10 +2,15 @@ import React, { useState } from "react";
 import { Linking, View } from "react-native";
 import { Text } from "@/components/Text";
 import { Button, Card } from "@/components/ui";
-import { registerForPush, type PushStatus } from "@/lib/push";
+import { checkPhoneDelivery, type PhoneCheck } from "@/lib/push";
 
-const messages: Record<PushStatus, string> = {
+const messages: Record<PhoneCheck, string> = {
   ready: "This phone is registered for notifications.",
+  queued: "Test notification queued. Open your phone’s notification bar.",
+  recent: "A test was requested recently. Check the notification bar or try again in a minute.",
+  muted: "Enable push and account alerts in notification preferences.",
+  quiet: "Quiet hours are active. Try the notification test after they end.",
+  unregistered: "Phone registration failed. Check your connection and try again.",
   denied: "Allow notifications for this app in phone settings.",
   "channel-off": "Turn on RentalOS alerts in phone settings.",
   unavailable: "Open the installed app to enable phone notifications.",
@@ -13,12 +18,12 @@ const messages: Record<PushStatus, string> = {
 };
 
 export function DevicePushSettings() {
-  const [status, setStatus] = useState<PushStatus>();
+  const [status, setStatus] = useState<PhoneCheck>();
   const [busy, setBusy] = useState(false);
   const check = async () => {
     setBusy(true);
     try {
-      setStatus(await registerForPush());
+      setStatus(await checkPhoneDelivery());
     } finally {
       setBusy(false);
     }

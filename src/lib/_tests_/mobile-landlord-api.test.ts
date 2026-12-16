@@ -810,3 +810,21 @@ describe("receipt email + tenant verification requests", () => {
     await expect(createOwnVerification(ME, base)).rejects.toThrow(/review mein/);
   });
 });
+
+describe("commercial units in Partner", () => {
+  it("saves only the selected type and omits incompatible publish requirements", async () => {
+    const {saveProperty,listingChecklist} = await L();
+    db.properties.push(completeProperty());
+    const details = {area:"580",storage:"Dry storage",loading:"Truck access"};
+    await saveProperty(ME,{id:P1,name:"Store",property_type:"godown",listing_details:{...details,floor:"First floor"}});
+    expect(db.properties[0].listing_details).toEqual(details);
+    expect(db.properties[0].property_type).toBe("godown");
+    db.rooms.push(completeRoom({properties:completeProperty({property_type:"godown",listing_details:details}),occupant_type:null,room_size:null,myr_amenities:[]}));
+    const result = await listingChecklist(ME,R1);
+    expect(result.items.map(item=>item.key)).not.toContain("r_occ");
+    expect(result.items.map(item=>item.key)).not.toContain("r_size");
+    expect(result.items.find(item=>item.key==="p_type")?.done).toBe(true);
+    await expect(saveProperty(OTHER,{id:P1,name:"Change",property_type:"shop",listing_details:{area:"300",floor:"Ground floor"}})).rejects.toThrow("Property not found");
+    expect(db.properties[0].property_type).toBe("godown");
+  });
+});

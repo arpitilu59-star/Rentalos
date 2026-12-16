@@ -3,7 +3,7 @@
     "name": "RentalOS Partner",
     "slug": "rentdesk",
     "scheme": "rentdesk",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
@@ -14,7 +14,7 @@
     },
     "android": {
       "googleServicesFile": "./google-services.json",
-      "versionCode": 5,
+      "versionCode": 6,
       "package": "in.rentalos.rentdesk",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",

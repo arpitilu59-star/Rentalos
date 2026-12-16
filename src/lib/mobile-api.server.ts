@@ -93,6 +93,19 @@ export async function handleMobileApi(request: Request, path: string): Promise<R
       );
     }
 
+    if (path === "/api/app/push/check") {
+      const { isExpoToken, DEFAULT_PREFS, pushDecision } = await import("./push");
+      const token = str(body.token, 200);
+      if (!isExpoToken(token) || (body.appRole !== "tenant" && body.appRole !== "landlord"))
+        return json({ error: "Invalid device registration" }, 400);
+      const { getAdmin } = await import("./whatsapp/db");
+      const admin = await getAdmin();
+      const prefs = await admin.from("notification_prefs").select("*").eq("user_id", me).maybeSingle().throwOnError();
+      const decision = pushDecision(prefs.data ?? DEFAULT_PREFS, "phone_notification_check", new Date());
+      if (decision !== "send") return json({ status: decision === "skip" ? "muted" : "quiet" });
+      const result = await admin.rpc("queue_phone_notification_check", { _user: me, _token: token, _role: body.appRole }).throwOnError();
+      return json({ status: result.data });
+    }
     if (path === "/api/app/push-token" || path === "/api/app/push-token/remove") {
       const token = str(body.token, 200);
       const platform = body.platform === "ios" ? "ios" : "android";

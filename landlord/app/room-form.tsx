@@ -1,3 +1,4 @@
+import { nonResidential, propertyName, fullHome, homeSize } from "@/lib/property-types";
 import { AdditionalCharges, type AdditionalCharge } from "@/components/AdditionalCharges";
 import React, { useEffect, useState } from "react";
 import { ScrollView } from "react-native";
@@ -57,7 +58,7 @@ const VEH: Array<[string, string]> = [
   ["four_wheeler", "4-wheeler"],
   ["both", "Dono"],
 ];
-type P = { id: string; rooms: R[] };
+type P = { id: string; rooms: R[]; property_type: string|null };
 
 export default function RoomForm() {
   const router = useRouter();
@@ -68,6 +69,8 @@ export default function RoomForm() {
     queryKey: ["props"],
     queryFn: () => api<{ properties: P[] }>("l/properties"),
   });
+  const type = props.data?.properties.find(p=>p.id===property_id)?.property_type;
+  const commercial = nonResidential(type);
   const initial = props.data?.properties.flatMap((p) => p.rooms).find((r) => r.id === id);
   const [number, setNumber] = useState("");
   const [rent, setRent] = useState("");
@@ -122,9 +125,9 @@ export default function RoomForm() {
         electricity_per_unit: electricity,
         water_per_person: water,
         cleaning_amount: cleaning,
-        capacity: cap,
-        occupant_type: occ,
-        room_size: size,
+        capacity: commercial ? 1 : cap,
+        occupant_type: commercial ? null : occ,
+        room_size: commercial || (fullHome(type) && !homeSize(size)) ? null : size,
         parking_kind: pk ?? "unspecified",
         parking_vehicle: pv,
         parking_covered: pCovered,
@@ -147,13 +150,14 @@ export default function RoomForm() {
       contentContainerStyle={{ padding: 16, gap: 14 }}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={{ color: c.text, fontSize: 25, fontWeight: "800" }}>Room aur monthly rent</Text>
+      <Text style={{ color: c.text, fontSize: 25, fontWeight: "800" }}>{commercial ? "Unit and monthly rent" : "Room aur monthly rent"}</Text>
+      {!!type && <Text style={{color:c.primary,fontWeight:"700"}}>{propertyName(type)}</Text>}
       <Text style={{ color: c.muted, lineHeight: 21 }}>
         Step 2 of 3 · Zaroori details bharein. Save ke baad photos, terms aur publish ka review
         milega.
       </Text>
       <Field
-        label="Room number / naam"
+        label={commercial ? "Unit number or name" : "Room number / naam"}
         value={number}
         onChange={guard.wrap(setNumber)}
         required
@@ -198,7 +202,7 @@ export default function RoomForm() {
           />
         </View>
       )}
-      <Field
+      {!commercial && <><Field
         label="Tenant slots (beds)"
         value={cap}
         onChange={guard.wrap(setCap)}
@@ -216,9 +220,10 @@ export default function RoomForm() {
         label="Room size"
         required
         value={size}
-        options={SIZES}
+        options={SIZES.filter(([key])=>!fullHome(type)||homeSize(key))}
         onChange={guard.wrap(setSize)}
       />
+      </>}
       <Choice
         label="Parking"
         value={pk}
@@ -257,7 +262,7 @@ export default function RoomForm() {
       {id ? <OfferSettings roomId={id} /> : null}
       <ErrorText error={save.error} />
       <Button
-        title={id ? "Save karein" : "Room banayein aur details bharein"}
+        title={id ? "Save karein" : commercial ? "Save unit and continue" : "Room banayein aur details bharein"}
         busy={save.isPending}
         disabled={!number.trim() || !(Number(rent) > 0)}
         onPress={() => save.mutate()}

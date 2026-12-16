@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import * as ImagePicker from "expo-image-picker";
-import { Alert } from "react-native";
+import { showAlert } from "@/lib/localized-alert";
 import { useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { Linking, RefreshControl, ScrollView, View } from "react-native";
@@ -108,7 +108,7 @@ function Documents() {
       qc.invalidateQueries({ queryKey: ["kyc"] });
       qc.invalidateQueries({ queryKey: ["verification"] });
     },
-    onError: (e) => Alert.alert("Upload", (e as Error).message),
+    onError: (e) => showAlert("Upload", (e as Error).message),
   });
   const rec = (kind: string) => q.data?.records.find((r) => r.kind === kind);
   return (
@@ -180,7 +180,7 @@ export default function Verification() {
           {q.data.properties.map((p) => (
             <Card key={p.id} style={{ gap: 3 }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
-                <Text style={{ color: c.text, fontWeight: "800", flex: 1 }}>{p.name}</Text>
+                <Text verbatim style={{ color: c.text, fontWeight: "800", flex: 1 }}>{p.name}</Text>
                 <Pill
                   text={
                     p.verification_status === "verified"

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Alert, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
+import { showAlert } from "@/lib/localized-alert";
 import * as ImagePicker from "expo-image-picker";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Text } from "@/components/Text";
@@ -95,7 +96,7 @@ export default function TenantVerify() {
       setNotes("");
       setTarget(null);
       qc.invalidateQueries({ queryKey: ["own-verifications"] });
-      Alert.alert("Bhej diya", "Rentalos team review karegi.");
+      showAlert("Bhej diya", "Rentalos team review karegi.");
     },
   });
   const targets: Array<[string, string]> =

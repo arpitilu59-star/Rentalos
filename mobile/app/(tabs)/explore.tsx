@@ -1,3 +1,4 @@
+import { nonResidential, PROPERTY_TYPES, propertyName } from "@/lib/property-types";
 import React, { useEffect, useMemo, useState, useRef } from "react";
 import { ActivityIndicator, AppState, FlatList, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/Text";
@@ -42,6 +43,7 @@ export default function Explore() {
   ).current;
   const [city, setCity] = useState("");
   const [applied, setApplied] = useState("");
+  const [type,setType] = useState<string|null>(null);
   const [occ, setOcc] = useState<string | null>(null);
   const [size, setSize] = useState<string | null>(null);
   const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
@@ -76,7 +78,7 @@ export default function Explore() {
 
   const PAGE = 20;
   const q = useInfiniteQuery({
-    queryKey: ["rooms", applied, occ, size],
+    queryKey: ["rooms", applied, occ, size,type],
     initialPageParam: 0,
     getNextPageParam: (last: RoomRow[], all) =>
       last.length === PAGE ? all.length * PAGE : undefined,
@@ -84,7 +86,7 @@ export default function Explore() {
       let s = supabase
         .from("rooms")
         .select(
-          "id, room_number, rent_amount, occupant_type, room_size, myr_photos, properties!inner(name, myr_city, city, myr_cover_photos, verification_status, myr_lat, myr_lng, latitude, longitude)",
+          "id, room_number, rent_amount, occupant_type, room_size, myr_photos, properties!inner(name, property_type, myr_city, city, myr_cover_photos, verification_status, myr_lat, myr_lng, latitude, longitude)",
         )
         .eq("is_public", true)
         .eq("myr_available", true)
@@ -95,6 +97,7 @@ export default function Explore() {
         const p = applied.replace(/[^A-Za-z0-9 ]/g, "");
         s = s.or(`myr_city.ilike.%${p}%,city.ilike.%${p}%`, { foreignTable: "properties" });
       }
+      if (type) s = s.eq("properties.property_type",type);
       if (occ) s = s.in("occupant_type", [occ, "anyone"]);
       if (size) s = s.eq("room_size", size);
       const { data, error } = await s.abortSignal(signal);
@@ -136,6 +139,10 @@ export default function Explore() {
         />
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           <Chip label={me ? "📍 Near me ✓" : "📍 Near me"} active={!!me} onPress={nearMe} />
+          {PROPERTY_TYPES.map(key=><Chip key={key} label={propertyName(key)} active={type===key}
+            onPress={()=>{setType(type===key?null:key); if(nonResidential(key)){setOcc(null);setSize(null)}}}/>)}
+        </ScrollView>
+        {!nonResidential(type) && <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           {OCC.map(([k, l]) => (
             <Chip
               key={k}
@@ -152,7 +159,7 @@ export default function Explore() {
               onPress={() => setSize(size === k ? null : k)}
             />
           ))}
-        </ScrollView>
+        </ScrollView>}
       </View>
       <ErrorText error={q.error ?? (locErr ? new Error(locErr) : null)} />
       <FlatList
@@ -205,7 +212,7 @@ export default function Explore() {
                       style={{ color: c.text, fontWeight: "700", fontSize: 16, flex: 1 }}
                       numberOfLines={1}
                     >
-                      {r.properties?.name} · Room {r.room_number}
+                      {r.properties?.name} · {t(propertyName(r.properties?.property_type)||"Room")} {r.room_number}
                     </Text>
                     <Text style={{ color: c.primary, fontWeight: "800", fontSize: 16 }}>
                       {inr(r.rent_amount)}

@@ -1,3 +1,4 @@
+import { useAuth } from "@/lib/auth";
 import { notificationTarget } from "@/lib/notification-link";
 import React, { useEffect } from "react";
 import { Pressable, View } from "react-native";
@@ -7,7 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
-import { listenForNotificationTaps, registerForPush } from "@/lib/push";
+import { listenForNotificationTaps, keepPushRegistration } from "@/lib/push";
 import { track } from "@/lib/track";
 import { useColors } from "@/theme";
 import { useT } from "@/lib/i18n";
@@ -15,6 +16,7 @@ import { useT } from "@/lib/i18n";
 type Home = { pending: { bookings: number; payments: number; meters: number; tickets: number } };
 
 export default function TabsLayout() {
+  const userId = useAuth().session?.user.id;
   const c = useColors();
   const t = useT();
   const me = useQuery({ queryKey: ["me"], queryFn: () => api<{ landlord: boolean }>("l/me") });
@@ -26,11 +28,10 @@ export default function TabsLayout() {
   });
   const router = useRouter();
   useEffect(() => {
-    if (me.data?.landlord === true) {
-      void registerForPush();
-      track("app_open");
-    }
-  }, [me.data?.landlord]);
+    if (!me.data?.landlord || !userId) return;
+    track("app_open");
+    return keepPushRegistration(userId);
+  }, [me.data?.landlord, userId]);
   useEffect(() => {
     if (!me.data?.landlord) return;
     return listenForNotificationTaps((link) => router.push(notificationTarget({ link }) as never));

@@ -7,7 +7,7 @@ import { StatusBar } from "expo-status-bar";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { useColors } from "@/theme";
-import { registerForPush, listenForNotificationTaps, signOutFromDevice } from "@/lib/push";
+import { keepPushRegistration, listenForNotificationTaps, signOutFromDevice } from "@/lib/push";
 import { playVibe } from "@/lib/vibe";
 import { biometricAvailable, getBiometricOn, unlock } from "@/lib/security";
 import { Button } from "@/components/ui";
@@ -56,7 +56,7 @@ function Gate() {
   }, [lock]);
 
   useEffect(() => {
-    if (lock === "open" && userId) void registerForPush();
+    if (lock === "open" && userId) return keepPushRegistration(userId);
   }, [lock, userId]);
 
   useEffect(() => {

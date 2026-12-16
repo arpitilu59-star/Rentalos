@@ -165,6 +165,8 @@ async function handleHealth(): Promise<Response> {
   });
 }
 
+// These pages have a shared public HTML shell. All account data loads on the client.
+const publicShells = new Set(["/", "/how-it-works", "/pricing", "/about", "/contact"]);
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
@@ -204,6 +206,15 @@ export default {
       }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
+      if (request.method === "GET" && publicShells.has(path) && !new URL(request.url).search &&
+          response.status === 200 && response.headers.get("content-type")?.includes("text/html") &&
+          !response.headers.has("set-cookie") && !request.headers.has("authorization") &&
+          !request.headers.has("cookie")) {
+        const headers = new Headers(response.headers);
+        headers.set("Vercel-CDN-Cache-Control", "public, s-maxage=120, stale-while-revalidate=300");
+        headers.set("Cache-Control", "public, max-age=0, must-revalidate");
+        return new Response(response.body, { status: response.status, headers });
+      }
       return await normalizeCatastrophicSsrResponse(response);
     } catch (error) {
       console.error(error);

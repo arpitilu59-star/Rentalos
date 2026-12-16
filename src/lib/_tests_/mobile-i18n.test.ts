@@ -19,6 +19,17 @@ describe("app language", () => {
     expect(translate("Compare {n} rooms", "hi", { n: 3 })).toBe("3 कमरों की तुलना करें");
     expect(translate("Compare {n} rooms", "hinglish", { n: 3 })).toBe("Compare 3 rooms");
   });
+  it("switches offline between regional dictionaries without changing user content or contact details", () => {
+    const term = "Monthly rent";
+    const tamil = translate(term, "ta");
+    const bengali = translate(term, "bn");
+    expect(tamil).toMatch(/[\u0B80-\u0BFF]/u);
+    expect(bengali).toMatch(/[\u0980-\u09FF]/u);
+    expect(translate(term, "ta")).toBe(tamil);
+    expect(translate("Unlisted resident name", "ta")).toBe("Unlisted resident name");
+    expect(translate("support@rentalos.in · +91 9252199283", "ar")).toBe("support@rentalos.in · +91 9252199283");
+    expect(translate("RentalOS Partner", "ne")).toBe("RentalOS Partner");
+  });
   it("loose matching keeps surrounding spaces of sentence fragments", () => {
     expect(translateLoose(" · due ", "hi")).toBe(" · देय ");
     expect(translateLoose("Kata gaya ", "en")).toBe("Deducted ");

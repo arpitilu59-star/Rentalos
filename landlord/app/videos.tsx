@@ -1,5 +1,6 @@
 import React, { useState, useRef } from "react";
-import { Alert, Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
+import { showAlert } from "@/lib/localized-alert";
 import { useEvent } from "expo";
 import * as ImagePicker from "expo-image-picker";
 import * as Location from "expo-location";
@@ -125,7 +126,7 @@ export default function Videos() {
     },
     onSuccess: (r) => {
       done();
-      Alert.alert(
+      showAlert(
         r.verification_status === "flagged" ? "Video door se li gayi" : "Video bhej di gayi",
         r.verification_status === "flagged"
           ? "Ye video property se 50 m se door li gayi lagti hai. Property par jaakar dobara record karein."

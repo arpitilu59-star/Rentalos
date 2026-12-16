@@ -1,3 +1,4 @@
+import { activeLocale } from "@/lib/current-language";
 import React, { useState } from "react";
 import { Linking, Image, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/Text";
@@ -80,7 +81,7 @@ export default function Pay() {
             <Card key={p.id}><View style={{ flexDirection: "row", justifyContent: "space-between" }}>
               <Text style={{ color: c.text, fontWeight: "700" }}>{inr(p.amount)}</Text>
               <Text style={{ color: p.verification_status === "verified" ? c.primary : p.verification_status === "rejected" ? c.danger : c.warn, fontWeight: "700", textTransform: "capitalize" }}>{p.verification_status}</Text>
-            </View><Text style={{ color: c.muted, marginTop: 2 }}>{new Date(p.created_at).toLocaleString("en-IN")}{p.upi_ref ? ` · ${p.upi_ref}` : ""}</Text></Card>
+            </View><Text style={{ color: c.muted, marginTop: 2 }}>{new Date(p.created_at).toLocaleString(activeLocale())}{p.upi_ref ? ` · ${p.upi_ref}` : ""}</Text></Card>
           ))}
         </>)}
       </>)}

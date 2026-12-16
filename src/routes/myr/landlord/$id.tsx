@@ -1,3 +1,5 @@
+import { PropertyFields } from "@/components/PropertyFields";
+import { detailsFor, propertyIssue, nonResidential, type PropertyType } from "@/lib/property-types";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,6 +17,8 @@ import { LiveFeedManager } from "@/components/LiveFeedManager";
 export const Route = createFileRoute("/myr/landlord/$id")({ component: EditListing });
 
 type Listing = {
+  type: PropertyType;
+  listing_details: unknown;
   id: string;
   landlord_id: string;
   title: string;
@@ -87,11 +91,15 @@ function EditListing() {
 
   const saveMeta = async () => {
     if (!l) return;
+    const issue=propertyIssue(l.type,l.listing_details);
+    if (issue) {setNotice(issue);return false;}
     setSavingMeta(true);
     const { error } = await supabase
       .from("myr_listings")
       .update({
         title: l.title,
+        type: l.type,
+        listing_details:detailsFor(l.type,l.listing_details),
         description: l.description,
         address_line: l.address_line,
         city: l.city,
@@ -262,6 +270,7 @@ function EditListing() {
         {/* Meta */}
         <div hidden={step !== 0} className="space-y-4">
           <div className="rounded-2xl bg-card border border-border p-5 space-y-3">
+            <PropertyFields type={l.type} details={detailsFor(l.type,l.listing_details)} change={(type,values)=>setL({...l,type:type as PropertyType, listing_details:values})} shared/>
             <Field label="Title" value={l.title} onChange={(v) => setL({ ...l, title: v })} />
             <label className="block">
               <span className="text-xs font-medium text-muted-foreground">Description</span>
@@ -348,7 +357,7 @@ function EditListing() {
                         )
                       }
                     />
-                    <Field
+                    {!nonResidential(l.type) && <><Field
                       label="Capacity"
                       value={String(r.capacity)}
                       onChange={(v) =>
@@ -396,7 +405,7 @@ function EditListing() {
                         <option value="male">Male</option>
                         <option value="female">Female</option>
                       </select>
-                    </label>
+                    </label></>}
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] uppercase tracking-wide text-muted-foreground">

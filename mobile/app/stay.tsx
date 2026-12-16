@@ -1,3 +1,4 @@
+import { activeLocale } from "@/lib/current-language";
 import React, { useState } from "react";
 import { Linking, Platform, Pressable, ScrollView, View } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
@@ -14,7 +15,7 @@ type Stay = {
   usage: Array<{ date: string; units: number }>;
   notice: { at: string; moveOut: string | null } | null;
 };
-const d = (s: string) => new Date(s).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const d = (s: string) => new Date(s).toLocaleDateString(activeLocale(), { day: "numeric", month: "short", year: "numeric" });
 const wa = (m: string) => { const x = m.replace(/\D/g, ""); return `https://wa.me/${x.length === 10 ? "91" + x : x}`; };
 
 export default function StayScreen() {
@@ -43,7 +44,7 @@ export default function StayScreen() {
           <View key={s.tenant_id} style={{ gap: 12 }}>
             <Card>
               <Text style={{ color: c.text, fontWeight: "800", fontSize: 18 }}>{s.property} · Room {s.room}</Text>
-              <Text style={{ color: c.muted, marginBottom: 8 }}>{[s.address, s.city].filter(Boolean).join(", ")}</Text>
+              <Text verbatim style={{ color: c.muted, marginBottom: 8 }}>{[s.address, s.city].filter(Boolean).join(", ")}</Text>
               {row("Rent", inr(s.rent))}
               {s.rent_share != null && row("Mera hissa", inr(s.rent_share))}
               {row("Move-in", d(s.move_in_date))}
@@ -51,7 +52,7 @@ export default function StayScreen() {
             </Card>
             <Card style={{ gap: 8 }}>
               <Text style={{ color: c.muted, fontWeight: "700", fontSize: 12 }}>OWNER</Text>
-              <Text style={{ color: c.text, fontWeight: "700", fontSize: 16 }}>{s.landlord.name}</Text>
+              <Text verbatim style={{ color: c.text, fontWeight: "700", fontSize: 16 }}>{s.landlord.name}</Text>
               {s.landlord.mobile ? (
                 <View style={{ flexDirection: "row", gap: 8 }}>
                   <Button kind="ghost" title="📞 Call" style={{ flex: 1 }} onPress={() => Linking.openURL(`tel:${s.landlord.mobile}`)} />
@@ -76,7 +77,7 @@ export default function StayScreen() {
                     <View key={u.date} style={{ flex: 1, alignItems: "center", justifyContent: "flex-end" }}>
                       <Text style={{ color: c.text, fontSize: 11, fontWeight: "700" }}>{Math.round(u.units)}</Text>
                       <View style={{ width: "100%", height: Math.max(4, (u.units / max) * 80), backgroundColor: c.primary, borderRadius: 6, marginTop: 2 }} />
-                      <Text style={{ color: c.muted, fontSize: 9, marginTop: 2 }}>{new Date(u.date).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</Text>
+                      <Text style={{ color: c.muted, fontSize: 9, marginTop: 2 }}>{new Date(u.date).toLocaleDateString(activeLocale(), { day: "numeric", month: "short" })}</Text>
                     </View>
                   ))}
                 </View>

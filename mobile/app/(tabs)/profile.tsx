@@ -3,6 +3,7 @@ import { WhatsAppProfile } from "@/components/WhatsAppProfile";
 import {ProfileEmail} from "@/components/ProfileEmail";
 import React, { useEffect, useState } from "react";
 import { Alert, Linking, ScrollView, Switch, View } from "react-native";
+import { showAlert } from "@/lib/localized-alert";
 import { useT } from "@/lib/i18n";
 import { Text, TextInput } from "@/components/Text";
 import { useRouter } from "expo-router";
@@ -42,9 +43,9 @@ export default function Profile() {
     try {
       await api("profile/name", { name });
       await qc.invalidateQueries({ queryKey: ["home"] });
-      Alert.alert(t("Naam save ho gaya"));
+      showAlert(t("Naam save ho gaya"));
     } catch (e) {
-      Alert.alert(t("Error"), e instanceof Error ? e.message : t("Try again"));
+      showAlert(t("Error"), e instanceof Error ? e.message : t("Try again"));
     }
     setSaving(false);
   };
@@ -186,7 +187,7 @@ export default function Profile() {
                     await api("account/delete", { confirm: t });
                     await signOutFromDevice();
                   } catch (e) {
-                    Alert.alert("Error", e instanceof Error ? e.message : "Try again");
+                    showAlert("Error", e instanceof Error ? e.message : "Try again");
                   }
                 },
               )
@@ -232,7 +233,7 @@ export default function Profile() {
                   await api("account/delete", { confirm: delText });
                   await signOutFromDevice();
                 } catch (e) {
-                  Alert.alert("Error", e instanceof Error ? e.message : "Try again");
+                  showAlert("Error", e instanceof Error ? e.message : "Try again");
                 }
               }}
             />
@@ -243,7 +244,7 @@ export default function Profile() {
         kind="danger"
         title="Sign out"
         onPress={() =>
-          Alert.alert(t("Sign out?"), "", [
+          showAlert(t("Sign out?"), "", [
             { text: t("Cancel"), style: "cancel" },
             { text: t("Sign out"), style: "destructive", onPress: () => signOutFromDevice() },
           ])

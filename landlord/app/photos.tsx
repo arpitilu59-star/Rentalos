@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Alert, Image, Pressable, ScrollView, View } from "react-native";
+import { Image, Pressable, ScrollView, View } from "react-native";
+import { showAlert } from "@/lib/localized-alert";
 import { Text } from "@/components/Text";
 import * as ImagePicker from "expo-image-picker";
 import * as Location from "expo-location";
@@ -64,7 +65,7 @@ export default function Photos() {
     onSuccess: (r) => {
       done();
       if (r.verification_status === "flagged")
-        Alert.alert(
+        showAlert(
           "Photo verify nahi hui",
           "Ye photo property se 50 m se door li gayi lagti hai. Property par jaakar dobara kheenchein.",
         );

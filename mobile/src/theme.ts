@@ -1,3 +1,4 @@
+import { activeLocale } from "@/lib/current-language";
 import { createContext, useContext } from "react";
 import { useColorScheme } from "react-native";
 
@@ -54,4 +55,4 @@ export function useColors(): Colors {
 }
 export const R = { s: 10, m: 16, l: 24 };
 export const inr = (n: number | null | undefined) =>
-  "₹" + Math.round(n ?? 0).toLocaleString("en-IN");
+  "₹" + Math.round(n ?? 0).toLocaleString(activeLocale());

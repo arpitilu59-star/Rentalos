@@ -1,3 +1,4 @@
+import { nonResidential, propertyName } from "@/lib/property-types";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TermsSchema } from "@/lib/terms/schema";
@@ -76,6 +77,7 @@ type PublicRoom = {
     city: string | null;
     address: string | null;
     property_type: string | null;
+    listing_details?: unknown;
     myr_cover_photos: unknown;
     terms_summary?: unknown;
   } | null;
@@ -307,6 +309,8 @@ function BrowsePage() {
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     const id = ++reqId.current;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
     (async () => {
       setLoading(true);
       setError(null);
@@ -314,7 +318,7 @@ function BrowsePage() {
         let q = supabase
           .from("rooms")
           .select(
-            "id, room_number, rent_amount, occupant_type, room_size, myr_amenities, myr_description, myr_photos, properties!inner(id, name, myr_city, myr_address, city, address, property_type, myr_cover_photos, is_public_listing, verification_status, terms_summary)",
+            "id, room_number, rent_amount, occupant_type, room_size, myr_amenities, myr_description, myr_photos, properties!inner(id, name, myr_city, myr_address, city, address, property_type, listing_details, myr_cover_photos, is_public_listing, verification_status, terms_summary)",
             { count: "exact" },
           )
           .eq("is_public", true)
@@ -330,7 +334,7 @@ function BrowsePage() {
         else if (search.sort === "rent_desc") q = q.order("rent_amount", { ascending: false });
         else q = q.order("created_at", { ascending: false });
         q = q.order("id").limit(fetchLimit(search, termsActive > 0));
-        const { data, error: err, count } = await q;
+        const { data, error: err, count } = await q.abortSignal(controller.signal);
         if (id !== reqId.current) return; // a newer search superseded this one
         if (err) throw new Error(err.message);
         setItems((data ?? []) as unknown as PublicRoom[]);
@@ -340,9 +344,15 @@ function BrowsePage() {
         console.error("[browse] load failed:", e instanceof Error ? e.message : e);
         setError("Couldn't load rooms. Check your connection and try again.");
       } finally {
+        clearTimeout(timeout);
         if (id === reqId.current) setLoading(false);
       }
     })();
+    return () => {
+      reqId.current++;
+      clearTimeout(timeout);
+      controller.abort();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchKey captures every input
   }, [fetchKey, retry]);
 
@@ -462,16 +472,16 @@ function BrowsePage() {
               <button
                 key={t}
                 type="button"
-                onClick={() => update({ type: search.type === t ? undefined : t })}
+                onClick={() => update({ type: search.type === t ? undefined : t, ...(nonResidential(t) ? {occ:undefined,size:undefined} : {}) })}
                 aria-pressed={search.type === t}
                 className={`${chip(search.type === t)} capitalize`}
               >
-                {t}
+                {propertyName(t)}
               </button>
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          {!nonResidential(search.type) && <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs text-muted-foreground mr-1">For</span>
             {OCCUPANT_TYPES.filter((o) => o !== "anyone").map((o) => (
               <button
@@ -496,7 +506,7 @@ function BrowsePage() {
                 {ROOM_SIZE_LABEL[z]}
               </button>
             ))}
-          </div>
+          </div>}
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <TermsFilterDrawer
@@ -610,7 +620,7 @@ function BrowsePage() {
                     <div className="relative">
                       {r.properties?.property_type && (
                         <div className="absolute -top-8 left-2 inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-primary text-primary-foreground capitalize">
-                          {r.properties.property_type}
+                          {propertyName(r.properties.property_type)}
                         </div>
                       )}
                       <div className="absolute -top-8 right-2 inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-background/90 backdrop-blur">
@@ -618,7 +628,7 @@ function BrowsePage() {
                       </div>
                     </div>
                     <div className="p-3">
-                      {roomProfileLabel(r) && (
+                      {!nonResidential(r.properties?.property_type) && roomProfileLabel(r) && (
                         <div className="mb-1 text-[11px] font-medium text-primary">
                           {roomProfileLabel(r)}
                         </div>
@@ -626,7 +636,7 @@ function BrowsePage() {
                       <div className="flex flex-col items-start gap-2">
                         <div className="min-w-0">
                           <div className="font-semibold [overflow-wrap:anywhere]">
-                            {r.properties?.name ?? "Property"} · Room {r.room_number}
+                            {r.properties?.name ?? "Property"} · {nonResidential(r.properties?.property_type) ? "Unit" : "Room"} {r.room_number}
                           </div>
                           <div className="text-xs text-muted-foreground break-words">
                             <MapPin className="size-3 inline -mt-0.5" /> {location}

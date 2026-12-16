@@ -6,6 +6,7 @@ export type RoomRow = {
   room_size: string | null;
   myr_photos: unknown;
   properties: {
+    property_type?:string|null;
     name: string;
     myr_city: string | null;
     city: string | null;

@@ -1,3 +1,4 @@
+import { activeLocale } from "@/lib/current-language";
 import React from "react";
 import { FlatList, Share, View } from "react-native";
 import { Text } from "@/components/Text";
@@ -10,7 +11,7 @@ import { useColors, inr } from "@/theme";
 
 type Bill = { id: string; total_amount: number; amount_paid: number | null; status: string; due_date: string; rent_period_start: string; rent_period_end: string;
   rent_amount: number; electricity_amount: number | null; water_amount: number | null; other_charges: number; previous_dues: number; units_consumed: number | null; rooms: { room_number: string } | null };
-const d = (s: string) => new Date(s).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "2-digit" });
+const d = (s: string) => new Date(s).toLocaleDateString(activeLocale(), { day: "numeric", month: "short", year: "2-digit" });
 
 export default function Bills() {
   const c = useColors();

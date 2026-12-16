@@ -1,3 +1,4 @@
+import { appendChatEvent } from "@/lib/roommate-events";
 import { supabase } from "@/integrations/supabase/client";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -69,14 +70,22 @@ function ThreadView({ id }: { id: string }) {
   const send = useServerFn(sendRoommateMessage);
   const respond = useServerFn(respondRoommateRequest);
   const call = useServerFn(startRoommateCall);
+  type Snapshot = Awaited<ReturnType<typeof get>>;
   const [connected, setConnected] = useState(false);
   useEffect(() => {
     if (!id) return;
     let active = true;
     const refreshThread = () => { if (active) void qc.invalidateQueries({ queryKey: ["rm-thread", id] }); };
     const channel = supabase.channel("roommate-thread-" + id)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "roommate_messages", filter: "thread_id=eq." + id }, refreshThread)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "roommate_threads", filter: "id=eq." + id }, refreshThread)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "roommate_messages", filter: "thread_id=eq." + id }, ({new:row}) => {
+        if (!active) return;
+        const current = qc.getQueryData<Snapshot>(["rm-thread",id]);
+        if (current?.status !== "active") return refreshThread();
+        qc.setQueryData<Snapshot>(["rm-thread",id],old=>appendChatEvent(old,id,row));
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "roommate_threads", filter: "id=eq." + id }, ({new:row}) => {
+        if (row.status !== qc.getQueryData<Snapshot>(["rm-thread",id])?.status) refreshThread();
+      })
       .subscribe(status => {
         if (!active) return;
         setConnected(status === "SUBSCRIBED");
@@ -89,17 +98,23 @@ function ThreadView({ id }: { id: string }) {
   const [err, setErr] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
 
-  const { data, isLoading, error } = useQuery({ queryKey: ["rm-thread", id], queryFn: () => get({ data: { threadId: id } }), refetchInterval: connected ? 8000 : 4000, refetchOnReconnect: "always" });
+  const { data, isLoading, error } = useQuery({ queryKey: ["rm-thread", id], queryFn: () => get({ data: { threadId: id } }), refetchInterval: connected ? 8000 : 4000, refetchOnReconnect: "always", refetchOnWindowFocus:"always" });
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [data?.messages.at(-1)?.id]);
 
   const refresh = () => { qc.invalidateQueries({ queryKey: ["rm-thread", id] }); qc.invalidateQueries({ queryKey: ["rm-threads"] }); };
   const fail = (e: unknown) => setErr((e as Error).message || "Something went wrong");
-  const sendM = useMutation({ mutationFn: (body: string) => send({ data: { threadId: id, body } }), onSuccess: () => { setText(""); setErr(""); refresh(); }, onError: fail });
+  const sendM = useMutation({ mutationFn: (body: string) => send({ data: { threadId: id, body } }), onSuccess: (result,sent) => {
+    setText(current=>current===sent ? "" : current);
+    setErr("");
+    if (result.message) qc.setQueryData<Snapshot>(["rm-thread",id],old=>appendChatEvent(old,id,result.message));
+    else refresh();
+    void qc.invalidateQueries({queryKey:["rm-threads"]});
+  }, onError: fail });
   const respM = useMutation({ mutationFn: (decision: "accept" | "decline" | "block") => respond({ data: { threadId: id, decision } }), onSuccess: () => { setErr(""); refresh(); }, onError: fail });
   const callM = useMutation({ mutationFn: () => call({ data: { threadId: id } }), onSuccess: (r) => { setErr(""); setCallUrl(r.url); refresh(); }, onError: fail });
 
   if (isLoading) return <div className="py-16 grid place-items-center"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>;
-  if (error || !data) return <div className="mt-6 text-sm text-destructive">{(error as Error)?.message ?? "Not found"}</div>;
+  if (!data) return <div className="mt-6 text-sm text-destructive">{(error as Error)?.message ?? "Not found"}</div>;
   const active = data.status === "active";
 
   return (
@@ -146,6 +161,7 @@ function ThreadView({ id }: { id: string }) {
         <div ref={endRef} />
       </div>
 
+      {error && <p role="status" className="px-4 text-sm">Reconnecting… <button onClick={refresh} className="underline">Retry</button></p>}
       {data.incoming && (
         <div className="px-4 py-3 border-t border-border flex items-center justify-between gap-2 bg-accent/40">
           <span className="text-sm">{data.name} aapse chat karna chahte hain.</span>

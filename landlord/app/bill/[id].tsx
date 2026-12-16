@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Alert, Linking, ScrollView, View } from "react-native";
+import { Linking, ScrollView, View } from "react-native";
+import { showAlert } from "@/lib/localized-alert";
 import { useLocalSearchParams } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Text } from "@/components/Text";
@@ -61,7 +62,7 @@ export default function BillDetail() {
     try {
       await Linking.openURL(url);
     } catch {
-      Alert.alert(what, "Link khul nahi paya. Phone mein WhatsApp / browser check karein.");
+      showAlert(what, "Link khul nahi paya. Phone mein WhatsApp / browser check karein.");
     }
   };
 
@@ -78,7 +79,7 @@ export default function BillDetail() {
         kind: typeof v === "string" ? v : undefined,
       }),
     onSuccess: (r) => {
-      if (!r.whatsapp_url) return Alert.alert("WhatsApp", "Tenant ka phone number sahi nahi hai.");
+      if (!r.whatsapp_url) return showAlert("WhatsApp", "Tenant ka phone number sahi nahi hai.");
       openLink(r.whatsapp_url, "WhatsApp");
       setNote("WhatsApp khul gaya — message aap khud send karenge.");
     },
@@ -95,7 +96,7 @@ export default function BillDetail() {
         not_configured: "Email service set nahi hai. WhatsApp receipt bhej sakte hain.",
         failed: "Receipt email nahi ja saki. WhatsApp receipt bhej sakte hain.",
       };
-      if (msg[r.receipt]) Alert.alert("Payment save ho gaya", msg[r.receipt]);
+      if (msg[r.receipt]) showAlert("Payment save ho gaya", msg[r.receipt]);
       for (const k of ["bills", "home", "tenants", "bill"]) qc.invalidateQueries({ queryKey: [k] });
     },
   });
@@ -228,7 +229,7 @@ export default function BillDetail() {
             title="Ye amount record karein"
             disabled={!amt || Number(amt) <= 0 || Number(amt) > left}
             onPress={() =>
-              Alert.alert(`${inr(Number(amt))} mile?`, "Payment record ho jayegi.", [
+              showAlert(`${inr(Number(amt))} mile?`, "Payment record ho jayegi.", [
                 { text: "Nahi" },
                 {
                   text: "Cash",
@@ -260,7 +261,7 @@ export default function BillDetail() {
         <Button
           title="Poora paid mark karein"
           onPress={() =>
-            Alert.alert(`${inr(left)} mil gaye?`, "Bill 'paid' mark ho jayega.", [
+            showAlert(`${inr(left)} mil gaye?`, "Bill 'paid' mark ho jayega.", [
               { text: "Nahi" },
               { text: "Cash mila", onPress: () => paid.mutate({ method: "cash" }) },
               { text: "UPI/Bank mila", onPress: () => paid.mutate({ method: "upi" }) },
@@ -275,7 +276,7 @@ export default function BillDetail() {
           title="Bill delete karein"
           busy={del.isPending}
           onPress={() =>
-            Alert.alert("Bill delete karein?", "Ye wapas nahi aayega.", [
+            showAlert("Bill delete karein?", "Ye wapas nahi aayega.", [
               { text: "Nahi" },
               { text: "Delete", style: "destructive", onPress: () => del.mutate() },
             ])

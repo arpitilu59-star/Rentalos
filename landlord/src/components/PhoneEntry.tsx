@@ -28,7 +28,7 @@ export function PhoneEntry({ legacy }: { legacy: React.ReactNode }) {
       .finally(() => clearTimeout(timeout));
     return () => { clearTimeout(timeout); ac.abort(); };
   }, []);
-  if (fallback && !enabled) return <>{legacy}</>;
+  if (fallback) return <>{legacy}</>;
   const input = {
     borderWidth: 1,
     borderColor: c.border,
@@ -132,11 +132,9 @@ export function PhoneEntry({ legacy }: { legacy: React.ReactNode }) {
         busy={busy}
         onPress={submit}
       />
-      {enabled === false && (
+      {enabled !== true && (
         <>
-          <Text style={{ color: c.muted }}>
-            WhatsApp sign-in is coming soon. You can use email today.
-          </Text>
+          {enabled === false && <Text style={{ color: c.muted }}>WhatsApp sign-in is coming soon. You can use email today.</Text>}
           <Button kind="ghost" title="Continue with email" onPress={() => setFallback(true)} />
         </>
       )}

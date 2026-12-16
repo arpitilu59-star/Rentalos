@@ -73,3 +73,11 @@ it("preserves the player and playback position when the same recording is re-sig
   expect(player.currentTime).toBe(8);
   expect(player.getAttribute("src")).toBe("/full.mp4");
 });
+
+it("plays the signed preview from the first response without a second network call",async()=>{
+  calls.id.mockResolvedValue({id:"video-one",assets:{url:"/full.mp4",previewUrl:"/preview.mp4",posterUrl:"/poster.jpg"}});
+  await act(async()=>root.render(<LiveFeedCover target={{kind:"room",id:"one"}}/>));
+  expect(calls.id).toHaveBeenCalledWith({data:{target:{kind:"room",id:"one"},withAssets:true}});
+  expect(calls.url).not.toHaveBeenCalled();
+  expect(container.querySelector("video")?.getAttribute("src")).toBe("/preview.mp4");
+});

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Alert, Platform, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Platform, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { showAlert } from "@/lib/localized-alert";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Text } from "@/components/Text";
@@ -152,7 +153,7 @@ export default function Expenses() {
           </Text>
           <Pressable
             onPress={() =>
-              Alert.alert("Kharcha delete karein?", "", [
+              showAlert("Kharcha delete karein?", "", [
                 { text: "Nahi" },
                 { text: "Delete", style: "destructive", onPress: () => del.mutate(e.id) },
               ])

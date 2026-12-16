@@ -1,3 +1,4 @@
+import { activeLocale } from "@/lib/current-language";
 import React from "react";
 import { Image, RefreshControl, ScrollView, View } from "react-native";
 import { Text } from "@/components/Text";
@@ -109,7 +110,7 @@ export default function HomeTab() {
           {d.nextDue && due > 0 && (
             <Text style={{ color: c.heroMuted, marginTop: 2 }}>
               Due{" "}
-              {new Date(d.nextDue.due_date).toLocaleDateString("en-IN", {
+              {new Date(d.nextDue.due_date).toLocaleDateString(activeLocale(), {
                 day: "numeric",
                 month: "short",
               })}

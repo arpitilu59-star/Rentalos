@@ -1,3 +1,5 @@
+import { PropertyFields } from "@/components/PropertyFields";
+import { nonResidential, propertyName, detailsFor, propertyPayload, type ListingDetails } from "@/lib/property-types";
 import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/components/Text";
@@ -6,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "@/lib/api";
 import { Button, Card, ErrorText } from "@/components/ui";
-import { Choice, Field, Pill, useUnsavedGuard } from "@/lib/ui2";
+import { Field, Pill, useUnsavedGuard } from "@/lib/ui2";
 import { SkeletonList } from "@/components/Skeleton";
 import { useColors } from "@/theme";
 
@@ -29,15 +31,10 @@ type L = {
     deposit: number | null;
     pDescription: string;
     propertyType: string | null;
+    listingDetails?:unknown;
   };
 };
-const TYPES: Array<[string, string]> = [
-  ["pg", "PG"],
-  ["room", "Room"],
-  ["flat", "Flat"],
-  ["hostel", "Hostel"],
-  ["shared", "Shared"],
-];
+const COMMERCIAL = ["Power backup","Lift","CCTV","Parking","Water supply","Security","Washroom","Road access"];
 const AMEN = [
   "WiFi",
   "AC",
@@ -72,6 +69,8 @@ export default function Listing() {
   const d = q.data;
   const [stage, setStage] = useState(0);
   const [ptype, setPtype] = useState<string | null>(null);
+  const [details,setDetails] = useState<ListingDetails>({});
+  const commercial = nonResidential(ptype);
   const [pdesc, setPdesc] = useState("");
   const [rdesc, setRdesc] = useState("");
   const [dep, setDep] = useState("");
@@ -79,6 +78,7 @@ export default function Listing() {
   useEffect(() => {
     if (!d) return;
     setPtype(d.values.propertyType);
+    setDetails(detailsFor(d.values.propertyType,d.values.listingDetails));
     setPdesc(d.values.pDescription);
     setRdesc(d.values.description);
     setDep(d.values.deposit != null ? String(d.values.deposit) : "");
@@ -93,7 +93,7 @@ export default function Listing() {
     mutationFn: () =>
       api("l/listing/save", {
         room_id: roomId,
-        property_type: ptype ?? undefined,
+        ...propertyPayload(ptype,details),
         p_description: pdesc,
         description: rdesc,
         deposit: dep === "" ? undefined : Number(dep),
@@ -157,7 +157,7 @@ export default function Listing() {
             }}
           >
             <Text style={{ color: c.text, fontSize: 18, fontWeight: "800" }}>
-              {d.property.name} · Room {d.room.number}
+              {d.property.name} · {commercial ? "Unit" : "Room"} {d.room.number}
             </Text>
             <Pill
               text={d.room.published ? "Live" : "Draft"}
@@ -260,13 +260,10 @@ export default function Listing() {
               <Text style={{ color: c.text, fontWeight: "800", fontSize: 16 }}>
                 Listing ki details
               </Text>
-              <Choice
-                label="Property type"
-                required
-                value={ptype}
-                options={TYPES}
-                onChange={guard.wrap(setPtype)}
-              />
+              <PropertyFields type={ptype??""} details={details} shared change={(next,values)=>{
+                guard.mark();setPtype(next);setDetails(values);save.reset();
+                if (nonResidential(next)) setAmen(current=>current.filter(a=>COMMERCIAL.includes(a)));
+              }}/>
               <Field
                 label="Property ka description"
                 required
@@ -289,12 +286,12 @@ export default function Listing() {
                 <Text
                   style={{ color: c.text, fontWeight: "600", fontSize: 13 }}
                 >
-                  Amenities <Text style={{ color: c.danger }}>*</Text>
+                  Amenities {!commercial && <Text style={{ color: c.danger }}>*</Text>}
                 </Text>
                 <View
                   style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
                 >
-                  {AMEN.map((a) => (
+                  {(commercial ? COMMERCIAL : AMEN).map((a) => (
                     <Pressable
                       key={a}
                       onPress={() => toggle(a)}
@@ -321,12 +318,12 @@ export default function Listing() {
                 </View>
               </View>
               <Field
-                label="Room ka description"
+                label={commercial ? "Unit description" : "Room ka description"}
                 required
                 value={rdesc}
                 onChange={guard.wrap(setRdesc)}
                 multiline
-                placeholder="Room kaisa hai, floor, kya-kya milta hai…"
+                placeholder={commercial ? "Unit description" : "Room kaisa hai, floor, kya-kya milta hai…"}
                 hint="Kam se kam 20 akshar."
                 maxLength={1000}
               />
@@ -345,18 +342,18 @@ export default function Listing() {
                 Tenants ko aisa dikhega (preview)
               </Text>
               <Text style={{ color: c.text, fontSize: 16, fontWeight: "800" }}>
-                {d.property.name} · Room {d.room.number}
+                {d.property.name} · {commercial ? "Unit" : "Room"} {d.room.number}
               </Text>
               <Text style={{ color: c.text, fontSize: 13 }}>
                 {[
-                  TYPES.find(([k]) => k === ptype)?.[1],
+                  propertyName(ptype),
                   dep !== "" ? `Deposit ₹${dep}` : null,
                 ]
                   .filter(Boolean)
                   .join(" · ") || "Type / deposit baaki"}
               </Text>
               <Text style={{ color: c.muted, fontSize: 13 }}>
-                {amen.length ? amen.join(", ") : "Amenities baaki"}
+                {amen.length ? amen.join(", ") : commercial ? "No amenities" : "Amenities baaki"}
               </Text>
               <Text style={{ color: c.muted, fontSize: 13 }} numberOfLines={3}>
                 {rdesc.trim() || "Room description baaki"}

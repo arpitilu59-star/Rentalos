@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Alert, Linking, RefreshControl, ScrollView, View } from "react-native";
+import { Linking, RefreshControl, ScrollView, View } from "react-native";
+import { showAlert } from "@/lib/localized-alert";
 import { Text } from "@/components/Text";
 import { TenantMatchApprovals } from "@/components/TenantMatchApprovals";
 import { useRouter } from "expo-router";
@@ -59,7 +60,7 @@ function TenantList() {
       ]
         .filter(Boolean)
         .join("\n");
-      Alert.alert(`${t.name} ka move-out karein?`, `${lines}\n\nRoom mein jagah khali ho jayegi.`, [
+      showAlert(`${t.name} ka move-out karein?`, `${lines}\n\nRoom mein jagah khali ho jayegi.`, [
         { text: "Nahi" },
         {
           text: k.due > 0 ? "Baaki ke saath move-out" : "Move-out",
@@ -68,7 +69,7 @@ function TenantList() {
         },
       ]);
     } catch (e) {
-      Alert.alert("Check nahi ho paya", e instanceof Error ? e.message : "Dobara try karein.");
+      showAlert("Check nahi ho paya", e instanceof Error ? e.message : "Dobara try karein.");
     }
   };
   const needle = term.trim().toLowerCase();

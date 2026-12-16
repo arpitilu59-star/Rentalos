@@ -1,3 +1,4 @@
+import { propertyPayload, propertyIssue, nonResidential, fullHome, homeSize } from "./property-types";
 import { AdditionalCharges } from "./additional-charges";
 /* eslint-disable @typescript-eslint/no-explicit-any -- joined rows from the service client */
 /**
@@ -27,7 +28,7 @@ const iso = (v: unknown): string | null => {
   const s = str(v, 10);
   return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
 };
-const cleanDb = (m: string) => m.replace(/^.*?ERROR:\s*/, "").slice(0, 200);
+const cleanDb = (m: string) => m.includes("PROPERTY_TYPE_LIVE") ? "Unpublish all units before changing property type." : m.replace(/^.*?ERROR:\s*/, "").slice(0, 200);
 const d2 = (x: Date) =>
   `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
 
@@ -157,11 +158,11 @@ export async function landlordHome(me: string) {
 
 export async function listProperties(me: string) {
   const a = await admin();
-  const [{ data: props }, { data: rooms }, { data: tenants }] = await Promise.all([
+  const [{ data: props,error:pe }, { data: rooms,error:re }, { data: tenants,error:te }] = await Promise.all([
     a
       .from("properties")
       .select(
-        "id, name, city, address, latitude, longitude, is_public_listing, myr_city, myr_address, myr_description, property_type, current_terms_version, terms_summary, verification_status",
+        "id, name, city, address, latitude, longitude, is_public_listing, myr_city, myr_address, myr_description, property_type, listing_details, current_terms_version, terms_summary, verification_status",
       )
       .eq("owner_id", me)
       .order("created_at"),
@@ -174,6 +175,7 @@ export async function listProperties(me: string) {
       .order("room_number"),
     a.from("tenants").select("id, room_id").eq("owner_id", me).eq("active", true),
   ]);
+  if(pe || re || te) throw new Error("Unable to load properties. Please try again.");
   const occ = new Map<string, number>();
   for (const t of tenants ?? []) occ.set(t.room_id, (occ.get(t.room_id) ?? 0) + 1);
   return {
@@ -197,9 +199,10 @@ export async function saveProperty(me: string, body: Record<string, unknown>) {
   if (name.length < 2) throw new Error("Property ka naam likhein.");
   const payload: Record<string, unknown> = {
     name,
+    ...(body.property_type !== undefined ? propertyPayload(body.property_type,body.listing_details) : {}),
     city: str(body.city, 80) || null,
     address: str(body.address, 400) || null,
-    notes: str(body.notes, 300) || null,
+    ...(body.notes !== undefined ? {notes: str(body.notes,300) || null} : {}),
     latitude: num(body.latitude),
     longitude: num(body.longitude),
   };
@@ -279,11 +282,12 @@ export async function saveRoom(me: string, body: Record<string, unknown>) {
   const property_id = uuid(body.property_id);
   const { data: own } = await a
     .from("properties")
-    .select("id")
+    .select("id,property_type")
     .eq("id", property_id)
     .eq("owner_id", me)
     .maybeSingle();
   if (!own) throw new Error("Property not found.");
+  const unit = nonResidential(own.property_type);
   const room_number = str(body.room_number, 40);
   if (!room_number) throw new Error("Room number likhein.");
   const rent = num(body.rent_amount);
@@ -297,9 +301,9 @@ export async function saveRoom(me: string, body: Record<string, unknown>) {
     ...(body.water_per_person !== undefined ? { water_per_person: Math.max(0, num(body.water_per_person) ?? 0) } : {}),
     ...(body.cleaning_amount !== undefined ? { cleaning_amount: Math.max(0, num(body.cleaning_amount) ?? 0) } : {}),
     notes: str(body.notes, 300) || null,
-    capacity: Math.min(50, Math.max(1, Math.round(num(body.capacity) ?? 1))),
-    occupant_type: OCC.includes(str(body.occupant_type, 20)) ? str(body.occupant_type, 20) : null,
-    room_size: str(body.room_size, 20) || null,
+    capacity: unit ? 1 : Math.min(50, Math.max(1, Math.round(num(body.capacity) ?? 1))),
+    occupant_type: !unit && OCC.includes(str(body.occupant_type, 20)) ? str(body.occupant_type, 20) : null,
+    room_size: unit ? null : str(body.room_size, 20) || null,
     ...parkingFields(body),
   };
   if (body.id) {
@@ -588,8 +592,8 @@ export async function listingChecklist(me: string, roomId: string) {
     },
     {
       key: "p_type",
-      label: "Property type (PG / Flat / Hostel…)",
-      done: !!p.property_type,
+      label: "Property type",
+      done: !propertyIssue(p.property_type,p.listing_details),
       fix: "listing",
     },
     {
@@ -605,7 +609,7 @@ export async function listingChecklist(me: string, roomId: string) {
       done: !!r.occupant_type,
       fix: "room",
     },
-    { key: "r_size", label: "Room size (1 RK, 1 BHK…)", done: !!r.room_size, fix: "room" },
+    { key: "r_size", label: "Room size (1 RK, 1 BHK…)", done: fullHome(p.property_type) ? homeSize(r.room_size) : !!r.room_size, fix: "room" },
     {
       key: "r_dep",
       label: "Security deposit (0 bhi chalega)",
@@ -640,6 +644,12 @@ export async function listingChecklist(me: string, roomId: string) {
       fix: "profile",
     },
   ];
+  if (nonResidential(p.property_type)) {
+    for (let i=items.length-1; i>=0; i--) {
+      if (["r_occ","r_size","r_amen"].includes(items[i].key)) items.splice(i,1);
+      else if (items[i].key === "r_desc") items[i].label = "Unit description";
+    }
+  }
   if (canPhotos)
     items.push({
       key: "photos",
@@ -667,7 +677,7 @@ export async function getListing(me: string, body: Record<string, unknown>) {
   const { data: r } = await a
     .from("rooms")
     .select(
-      "myr_amenities, myr_description, myr_deposit, is_public, myr_available, properties(myr_description, property_type, myr_city, myr_address, city, address)",
+      "myr_amenities, myr_description, myr_deposit, is_public, myr_available, properties(myr_description, property_type, listing_details, myr_city, myr_address, city, address)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -679,6 +689,7 @@ export async function getListing(me: string, body: Record<string, unknown>) {
       deposit: r?.myr_deposit ?? null,
       pDescription: r?.properties?.myr_description ?? "",
       propertyType: r?.properties?.property_type ?? null,
+      listingDetails: r?.properties?.listing_details ?? {},
     },
   };
 }
@@ -689,17 +700,17 @@ export async function saveListing(me: string, body: Record<string, unknown>) {
   const roomId = uuid(body.room_id);
   const { data: r } = await a
     .from("rooms")
-    .select("id, property_id, properties(city, address, myr_city, myr_address)")
+    .select("id, property_id, properties(city, address, myr_city, myr_address,property_type,listing_details)")
     .eq("id", roomId)
     .eq("owner_id", me)
     .maybeSingle();
   if (!r) throw new Error("Room not found.");
-  const types = ["pg", "room", "flat", "hostel", "shared"];
   const pPatch: Record<string, unknown> = {};
   if (body.property_type !== undefined) {
-    const pt = str(body.property_type, 20);
-    if (!types.includes(pt)) throw new Error("Property type chunein.");
-    pPatch.property_type = pt;
+    // Older apps send only the type. Keep details if it has not changed.
+    if (body.property_type !== r.properties?.property_type || body.listing_details !== undefined) {
+      Object.assign(pPatch, propertyPayload(body.property_type,body.listing_details));
+    }
   }
   if (body.p_description !== undefined) pPatch.myr_description = str(body.p_description, 2000);
   // Public listing uses the property's own city + address.

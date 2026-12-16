@@ -1,5 +1,5 @@
 import Constants, { ExecutionEnvironment } from "expo-constants";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 import { api } from "./api";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { supabase } from "./supabase";
@@ -24,7 +24,7 @@ async function notifications() {
 
 export type PushStatus = "ready" | "denied" | "channel-off" | "unavailable" | "failed";
 
-export async function registerForPush(): Promise<PushStatus> {
+export async function registerForPush(prompt = true): Promise<PushStatus> {
   try {
     const N = await notifications();
     if (!N || Platform.OS === "web") return "unavailable";
@@ -36,7 +36,7 @@ export async function registerForPush(): Promise<PushStatus> {
       });
     }
     let permission = await N.getPermissionsAsync();
-    if (!permission.granted && permission.canAskAgain) permission = await N.requestPermissionsAsync();
+    if (prompt && !permission.granted && permission.canAskAgain) permission = await N.requestPermissionsAsync();
     if (!permission.granted) return "denied";
     if (Platform.OS === "android") {
       const channel = await N.getNotificationChannelAsync("default");
@@ -51,6 +51,43 @@ export async function registerForPush(): Promise<PushStatus> {
   } catch {
     return "failed";
   }
+}
+
+export function keepPushRegistration(userId: string) {
+  let active = true;
+  let running = false;
+  let lastSuccess = 0;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  let delay = 15000;
+  const refresh = async (prompt = false) => {
+    if (!active || running || (!prompt && Date.now() - lastSuccess < 60000)) return;
+    running = true;
+    try {
+      const { data } = await supabase.auth.getSession();
+      if (!active || data.session?.user.id !== userId) return;
+      const result = await registerForPush(prompt);
+      if (result === "ready") { lastSuccess = Date.now(); delay = 15000; }
+      else if (result === "failed" && active && AppState.currentState === "active") {
+        clearTimeout(retry);
+        retry = setTimeout(() => { if (AppState.currentState === "active") void refresh(); }, delay);
+        delay = Math.min(300000, delay * 2);
+      }
+    } catch { /* A later foreground event retries session access. */ } finally { running = false; }
+  };
+  void refresh(true);
+  const listener = AppState.addEventListener("change", state => { if (state === "active") void refresh(); });
+  return () => { active = false; clearTimeout(retry); listener.remove(); };
+}
+
+export type PhoneCheck = PushStatus | "queued" | "recent" | "muted" | "quiet" | "unregistered";
+export async function checkPhoneDelivery(): Promise<PhoneCheck> {
+  const registration = await registerForPush();
+  if (registration !== "ready") return registration;
+  try {
+    const token = await AsyncStorage.getItem(deviceTokenKey);
+    const result = await api<{ status: PhoneCheck }>("push/check", { token, appRole: "landlord" });
+    return result.status;
+  } catch { return "failed"; }
 }
 
 /** Remove the signed-in account's registration before its session is closed. */

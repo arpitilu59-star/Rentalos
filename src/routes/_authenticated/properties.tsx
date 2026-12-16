@@ -1,6 +1,9 @@
+import { PropertyFields } from "@/components/PropertyFields";
+import { detailsFor, propertyIssue, propertySummary } from "@/lib/property-types";
 import { useLandlordOwner } from "@/lib/landlord-owner";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/ui/page-header";
@@ -35,20 +38,20 @@ type PropertyWithMyr = Property & {
 function PropertiesPage() {
   const ownerId = useLandlordOwner();
   const nav = useNavigate();
-  const [items, setItems] = useState<PropertyWithMyr[]>([]);
   const [editing, setEditing] = useState<PropertyWithMyr | null>(null);
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [liveFor, setLiveFor] = useState<PropertyWithMyr | null>(null);
   const publish = useServerFn(publishProperty);
 
-  const load = async () => {
-    const { data } = await supabase.from("properties").select("*").eq("owner_id", ownerId).order("created_at");
-    setItems((data ?? []) as PropertyWithMyr[]);
-  };
-  useEffect(() => {
-    load();
-  }, []);
+  const {data:items=[],isPending,isError,refetch:load} = useQuery({
+    queryKey: ["landlord",ownerId,"property-inventory"], enabled:!!ownerId, retry:1, staleTime:0,
+    queryFn: async ({signal})=>{
+      const { data,error } = await supabase.from("properties").select("*").eq("owner_id", ownerId).order("created_at").abortSignal(signal);
+      if(error) throw new Error("Could not load properties");
+      return (data ?? []) as PropertyWithMyr[];
+    },
+  });
 
   const del = async (id: string) => {
     if (!confirm("Property delete karein? Iske saare rooms, tenants, bills bhi delete ho jayenge."))
@@ -74,7 +77,7 @@ function PropertiesPage() {
     <AppShell>
       <PageHeader
         title="Properties"
-        subtitle="Apke saare PGs / buildings ek jagah."
+        subtitle="Manage residential and commercial properties."
         action={
           <Button
             onClick={() => {
@@ -87,6 +90,8 @@ function PropertiesPage() {
         }
       />
 
+      {isPending && <p role="status">Loading your properties…</p>}
+      {isError && <p role="alert">Could not refresh your properties. <button onClick={()=>void load()} className="underline">Try again</button></p>}
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {items.map((p) => (
           <div key={p.id} className="rounded-2xl bg-card border border-border p-4 shadow-card">
@@ -96,6 +101,7 @@ function PropertiesPage() {
               </div>
               <div className="flex-1 min-w-0">
                 <div className="font-semibold truncate">{p.name}</div>
+                <div className="text-xs text-muted-foreground">{propertySummary(p.property_type,p.listing_details)}</div>
                 <div className="text-xs text-muted-foreground">{p.city || "—"}</div>
               </div>
             </div>
@@ -140,7 +146,7 @@ function PropertiesPage() {
             </div>
           </div>
         ))}
-        {items.length === 0 && (
+        {!isPending && !isError && items.length === 0 && (
           <div className="col-span-full">
             <EmptyState icon={Building2} title="No properties. Add your first one." />
           </div>
@@ -190,6 +196,8 @@ function PropertyForm({
   onSaved: () => void;
 }) {
   const ownerId = useLandlordOwner();
+  const [type,setType] = useState(initial?.property_type ?? "");
+  const [details,setDetails] = useState(()=>detailsFor(type,initial?.listing_details));
   const [name, setName] = useState(initial?.name ?? "");
   const [city, setCity] = useState(initial?.city ?? "");
   const [address, setAddress] = useState(initial?.address ?? "");
@@ -218,8 +226,12 @@ function PropertyForm({
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const issue = propertyIssue(type,details);
+    if (issue) return setFormError(issue);
     setSaving(true);
     const payload = {
+      property_type: type,
+      listing_details: detailsFor(type,details),
       name: name.trim(),
       city: city || null,
       address: address || null,
@@ -233,8 +245,10 @@ function PropertyForm({
         : await supabase.from("properties").insert({ ...payload, owner_id: ownerId });
       if (result.error) throw result.error;
       onSaved();
-    } catch {
-      setFormError("Property could not save. Your details are still here. Try again.");
+    } catch (error) {
+      setFormError(String((error as Error).message).includes("PROPERTY_TYPE_LIVE")
+        ? "Unpublish all units before changing property type."
+        : "Property could not save. Your details are still here. Try again.");
     } finally {
       setSaving(false);
     }
@@ -249,12 +263,15 @@ function PropertyForm({
             <X className="size-4" />
           </button>
         </div>
-        <form onSubmit={submit} className="p-5 space-y-3">
+        <form onSubmit={submit} className="p-5 space-y-3 max-h-[75dvh] overflow-y-auto">
           {formError && (
             <p role="alert" className="text-sm text-destructive">
               {formError}
             </p>
           )}
+          <PropertyFields type={type} details={details} shared={!!initial} change={(next,values)=>{
+            setType(next); setDetails(values); setFormError("");
+          }}/>
           <Field label="Property name *">
             <input
               required

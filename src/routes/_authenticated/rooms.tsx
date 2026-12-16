@@ -1,3 +1,4 @@
+import { fullHome, homeSize, nonResidential, propertyName, propertySummary, propertyIssue } from "@/lib/property-types";
 import { useLandlordOwner } from "@/lib/landlord-owner";
 import { AdditionalCharges } from "@/components/AdditionalCharges";
 import {
@@ -5,14 +6,15 @@ import {
   type AdditionalCharge,
 } from "@/lib/additional-charges";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { formatINR, type Property, type Room, type Tenant } from "@/lib/db";
+import { formatINR, type Property, type Room } from "@/lib/db";
 import { publishRoom } from "@/lib/bookings.functions";
 import { RoomOfferSettings } from "@/components/RoomOfferSettings";
 import { Plus, Pencil, Trash2, X, Globe2, EyeOff, Loader2, Video } from "lucide-react";
@@ -41,9 +43,6 @@ export const Route = createFileRoute("/_authenticated/rooms")({ component: Rooms
 function RoomsPage() {
   const ownerId = useLandlordOwner();
   const nav = useNavigate();
-  const [rooms, setRooms] = useState<RoomWithMyr[]>([]);
-  const [tenants, setTenants] = useState<Tenant[]>([]);
-  const [properties, setProperties] = useState<Property[]>([]);
   const [editing, setEditing] = useState<RoomWithMyr | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [filterProp, setFilterProp] = useState<string>("all");
@@ -52,27 +51,43 @@ function RoomsPage() {
   const [liveFor, setLiveFor] = useState<RoomWithMyr | null>(null);
   const doPublishRoom = useServerFn(publishRoom);
 
-  const load = async () => {
-    const [{ data: r }, { data: t }, { data: p }] = await Promise.all([
-      supabase.from("rooms").select("*").eq("owner_id", ownerId).order("room_number"),
-      supabase.from("tenants").select("*").eq("owner_id", ownerId).eq("active", true),
-      supabase.from("properties").select("*").eq("owner_id", ownerId).order("name"),
-    ]);
-    const ownedProperties = new Set((p ?? []).map(property => property.id));
-    setRooms((r ?? []).filter(room => ownedProperties.has(room.property_id)) as RoomWithMyr[]);
-    setTenants((t ?? []) as Tenant[]);
-    setProperties((p ?? []) as Property[]);
-  };
-  useEffect(() => {
-    load();
-  }, []);
+  const {data, isPending, isError, refetch:load} = useQuery({
+    queryKey: ["landlord",ownerId,"room-inventory"], enabled:!!ownerId, retry:1, staleTime:0,
+    queryFn: async ({signal})=>{
+      const [{data:r,error:roomError},{data:t,error:tenantError},{data:p,error:propertyError}] = await Promise.all([
+        supabase.from("rooms").select("*").eq("owner_id", ownerId).order("room_number").abortSignal(signal),
+        supabase.from("tenants").select("room_id,name").eq("owner_id", ownerId).eq("active", true).abortSignal(signal),
+        supabase.from("properties").select("*").eq("owner_id", ownerId).order("name").abortSignal(signal),
+      ]);
+      if(roomError || tenantError || propertyError) throw new Error("Could not load units");
+      const ownedProperties = new Set((p ?? []).map(property => property.id));
+      return {
+        rooms:(r ?? []).filter(room => ownedProperties.has(room.property_id)) as RoomWithMyr[],
+        tenants:t ?? [], properties:(p ?? []) as Property[],
+      };
+    },
+  });
+  const {rooms=[],tenants=[],properties=[]} = data ?? {};
 
   const tenantsByRoom = (id: string) => tenants.filter((t) => t.room_id === id);
   const propName = (id: string) => properties.find((p) => p.id === id)?.name ?? "—";
 
+  const propertyOf = (r: RoomWithMyr) => properties.find(p=>p.id===r.property_id);
+  const unit = (r: RoomWithMyr) => nonResidential(propertyOf(r)?.property_type);
+  const profile = (r: RoomWithMyr) => {
+    const p = propertyOf(r);
+    return unit(r) ? propertySummary(p?.property_type,p?.listing_details) : roomProfileLabel(r);
+  };
+  const missingFor = (r: RoomWithMyr) => {
+    const p = propertyOf(r);
+    if (unit(r)) return [];
+    if (fullHome(p?.property_type) && !homeSize(r.room_size) && !propertyIssue(p?.property_type,p?.listing_details))
+      return ["apartment layout (1 RK or BHK)"];
+    return roomProfileMissing(r);
+  };
   const togglePublish = async (r: RoomWithMyr) => {
     if (!r.is_public) {
-      const missing = roomProfileMissing(r);
+      const missing = missingFor(r);
       if (missing.length) {
         alert(`Before publishing, please add: ${missing.join(" and ")}.`);
         setEditing(r);
@@ -102,21 +117,23 @@ function RoomsPage() {
     <AppShell>
       <PageHeader
         title="Rooms"
-        subtitle="Add and manage rooms with their rent."
+        subtitle="Manage rooms, shops and other rental units."
         action={
           <Button
             onClick={() => {
               setEditing(null);
               setShowForm(true);
             }}
-            disabled={properties.length === 0}
+            disabled={properties.length === 0 || isError}
           >
-            <Plus className="size-4" /> Add room
+            <Plus className="size-4" /> Add room or unit
           </Button>
         }
       />
 
-      {properties.length === 0 ? (
+      {isPending ? <p role="status">Loading rooms and units…</p> : isError ? (
+        <p role="alert">Could not load your units. <button onClick={()=>void load()} className="underline">Try again</button></p>
+      ) : properties.length === 0 ? (
         <EmptyState
           title="Pehle ek property add karein."
           action={
@@ -136,7 +153,7 @@ function RoomsPage() {
               <option value="all">All properties</option>
               {properties.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name}
+                  {p.name} · {propertyName(p.property_type)}
                 </option>
               ))}
             </select>
@@ -155,7 +172,7 @@ function RoomsPage() {
                   <div className="flex items-start justify-between">
                     <div>
                       <div className="text-xs text-muted-foreground">{propName(r.property_id)}</div>
-                      <div className="text-2xl font-semibold">Room {r.room_number}</div>
+                      <div className="text-2xl font-semibold">{unit(r) ? "Unit" : "Room"} {r.room_number}</div>
                     </div>
                     <span
                       className={`text-[10px] px-2 py-0.5 rounded-full ${occ.length ? "bg-success/15 text-success" : "bg-muted text-muted-foreground"}`}
@@ -168,7 +185,7 @@ function RoomsPage() {
                     </span>
                   </div>
                   <div className="mt-1 text-[11px] font-medium">
-                    {roomProfileLabel(r) ?? (
+                    {profile(r) ?? (
                       <span className="text-amber-600">
                         Add who it's for + room size to publish
                       </span>
@@ -278,13 +295,13 @@ function RoomsPage() {
             aria-label="Review room listing"
             className="w-full max-w-md rounded-3xl bg-card p-6 shadow-elevated"
           >
-            <h2 className="text-xl font-semibold">Review room {review.room_number}</h2>
+            <h2 className="text-xl font-semibold">Review {unit(review) ? "unit" : "room"} {review.room_number}</h2>
             <p className="mt-2">
               {propName(review.property_id)} · {formatINR(Number(review.rent_amount))}/month ·{" "}
-              {review.capacity ?? 1} beds
+              {unit(review) ? "1 unit" : (review.capacity ?? 1) + " beds"}
             </p>
             <p className="mt-2 text-sm text-muted-foreground">
-              {roomProfileLabel(review) ?? "Add room size and who can rent before publishing."}
+              {profile(review) ?? "Add room size and who can rent before publishing."}
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
               <Button variant="outline" onClick={() => setReview(null)}>
@@ -305,7 +322,7 @@ function RoomsPage() {
                   void togglePublish(review);
                 }}
               >
-                {roomProfileMissing(review).length ? "Complete room details" : "Publish room"}
+                {missingFor(review).length ? "Complete room details" : "Publish room"}
               </Button>
             </div>
           </section>
@@ -359,6 +376,9 @@ function RoomForm({
 }) {
   const ownerId = useLandlordOwner();
   const [property_id, setProp] = useState(initial?.property_id ?? properties[0]?.id ?? "");
+  const property = properties.find(p=>p.id===property_id);
+  const commercial = nonResidential(property?.property_type);
+  const home = fullHome(property?.property_type) && !propertyIssue(property?.property_type,property?.listing_details);
   const [room_number, setRoomNumber] = useState(initial?.room_number ?? "");
   const [rent_amount, setRent] = useState(initial?.rent_amount?.toString() ?? "");
   const [water_per_person, setWater] = useState(initial?.water_per_person?.toString() ?? "");
@@ -396,9 +416,9 @@ function RoomForm({
       water_per_person: water_per_person === "" ? 0 : Number(water_per_person),
       cleaning_amount: cleaning_amount === "" ? 0 : Number(cleaning_amount),
       notes: notes || null,
-      capacity: Math.min(50, Math.max(1, Math.round(Number(capacity)) || 1)),
-      occupant_type: occupant || null,
-      room_size: size || null,
+      capacity: commercial ? 1 : Math.min(50, Math.max(1, Math.round(Number(capacity)) || 1)),
+      occupant_type: commercial ? null : occupant || null,
+      room_size: commercial || (home && !homeSize(size)) ? null : size || null,
     };
     try {
       const result = initial
@@ -426,7 +446,7 @@ function RoomForm({
             <X className="size-4" />
           </button>
         </div>
-        <form onSubmit={submit} className="p-5 space-y-3 max-h-[85vh] overflow-y-auto">
+        <form onSubmit={submit} className="p-5 space-y-3 max-h-[75dvh] overflow-y-auto">
           {formError && (
             <p role="alert" className="text-sm text-destructive">
               {formError}
@@ -441,12 +461,13 @@ function RoomForm({
             >
               {properties.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name}
+                  {p.name} · {propertyName(p.property_type)}
                 </option>
               ))}
             </select>
           </Field>
-          <Field label="Room number">
+          <p className="text-sm text-muted-foreground">{propertySummary(property?.property_type,property?.listing_details)}</p>
+          <Field label={commercial ? "Unit number or name" : "Room number"}>
             <input
               required
               value={room_number}
@@ -458,7 +479,7 @@ function RoomForm({
             <input
               required
               type="number"
-              min="0"
+              min="1"
               value={rent_amount}
               onChange={(e) => setRent(e.target.value)}
               className={input}
@@ -504,7 +525,7 @@ function RoomForm({
               />
             </Field>
           </details>
-          <Field label="Who will live here? (required to publish)">
+          {!commercial && <><Field label="Who will live here? (required to publish)">
             <div className="flex flex-wrap gap-2">
               {OCCUPANT_TYPES.map((o) => (
                 <button
@@ -520,7 +541,7 @@ function RoomForm({
           </Field>
           <Field label="Room size (required to publish)">
             <div className="flex flex-wrap gap-2">
-              {ROOM_SIZES.map((z) => (
+              {ROOM_SIZES.filter(z=>!home || homeSize(z)).map((z) => (
                 <button
                   type="button"
                   key={z}
@@ -546,6 +567,7 @@ function RoomForm({
               tenant, and shown again when one leaves.
             </span>
           </Field>
+          </>}
           <Field label="Notes">
             <input
               value={notes ?? ""}

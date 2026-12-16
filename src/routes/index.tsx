@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { RentalStories } from "@/components/RentalScenes";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { seo, organizationSchema, websiteSchema } from "@/lib/seo";
@@ -74,8 +75,7 @@ function MyrLanding() {
   const [city, setCity] = useState("");
   const [signedIn, setSignedIn] = useState(false);
 
-  const [rooms, setRooms] = useState<PublicRoom[]>([]);
-  const [loadingRooms, setLoadingRooms] = useState(true);
+
   const [activeCity, setActiveCity] = useState<string | null>(null);
 
   useEffect(() => {
@@ -85,21 +85,32 @@ function MyrLanding() {
     return () => subscription.unsubscribe();
   }, []);
 
-  useEffect(() => {
-    (async () => {
-      setLoadingRooms(true);
-      const { data } = await supabase
-        .from("rooms")
-        .select(
-          "id, room_number, rent_amount, myr_photos, properties!inner(name, myr_city, city, myr_cover_photos, is_public_listing, verification_status)",
-        )
-        .eq("is_public", true)
-        .eq("myr_available", true)
-        .limit(60);
-      setRooms((data ?? []) as unknown as PublicRoom[]);
-      setLoadingRooms(false);
-    })();
-  }, []);
+  const { data: rooms = [], isPending: loadingRooms, isError: roomsFailed, refetch: retryRooms } = useQuery({
+    queryKey: ["landing", "available-rooms"],
+    staleTime: 30000,
+    retry: 1,
+    queryFn: async ({ signal }) => {
+      const controller = new AbortController();
+      const cancel = () => controller.abort();
+      signal.addEventListener("abort", cancel);
+      const timer = setTimeout(cancel, 8000);
+      try {
+        const { data, error } = await supabase
+          .from("rooms")
+          .select("id, room_number, rent_amount, myr_photos, properties!inner(name, myr_city, city, myr_cover_photos, is_public_listing, verification_status)")
+          .eq("is_public", true)
+          .eq("myr_available", true)
+          .eq("properties.is_public_listing", true)
+          .limit(60)
+          .abortSignal(controller.signal);
+        if (error) throw error;
+        return (data ?? []) as unknown as PublicRoom[];
+      } finally {
+        clearTimeout(timer);
+        signal.removeEventListener("abort", cancel);
+      }
+    },
+  });
 
   const cities = useMemo(() => {
     const set = new Set<string>();
@@ -349,6 +360,13 @@ function MyrLanding() {
                   </div>
                 </div>
               ))
+            ) : roomsFailed && rooms.length === 0 ? (
+              <div role="alert" className="col-span-full p-6 text-center">
+                Couldn’t load available rooms.{" "}
+                <button type="button" className="font-semibold text-primary underline" onClick={() => void retryRooms()}>
+                  Try again
+                </button>
+              </div>
             ) : visibleRooms.length === 0 ? (
               <div className="col-span-full rounded-2xl border border-dashed border-border p-10 text-center text-muted-foreground">
                 No rooms in this city yet.{" "}

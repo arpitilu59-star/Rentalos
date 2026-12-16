@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Alert, Image, RefreshControl, ScrollView, View } from "react-native";
+import { Image, RefreshControl, ScrollView, View } from "react-native";
+import { showAlert } from "@/lib/localized-alert";
 import { Text } from "@/components/Text";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -71,7 +72,7 @@ function Bills() {
     },
   });
   const ask = (b: Bill) =>
-    Alert.alert(
+    showAlert(
       `${inr(Number(b.total_amount) - Number(b.amount_paid))} mil gaye?`,
       "Bill 'paid' mark ho jayega.",
       [
@@ -533,7 +534,7 @@ function Deposits() {
                     title="Settle karein"
                     busy={settle.isPending}
                     onPress={() =>
-                      Alert.alert(
+                      showAlert(
                         "Deposit settle karein?",
                         `${inr(left)} wapas hoga. Ye wapas nahi badla ja sakta.`,
                         [{ text: "Nahi" }, { text: "Settle", onPress: () => settle.mutate(d.id) }],

@@ -1,3 +1,4 @@
+import { activeLocale } from "@/lib/current-language";
 import React, { useState } from "react";
 import { Image, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/Text";
@@ -44,7 +45,7 @@ export default function Meter() {
       {room && (
         <Card style={{ gap: 10 }}>
           <Text style={{ color: c.text, fontWeight: "800", fontSize: 16 }}>{room.property} · Room {room.room}</Text>
-          <Text style={{ color: c.muted }}>Pichhli reading: {room.last ? `${room.last.reading} (${new Date(room.last.date).toLocaleDateString("en-IN")})` : "abhi koi nahi"}</Text>
+          <Text style={{ color: c.muted }}>Pichhli reading: {room.last ? `${room.last.reading} (${new Date(room.last.date).toLocaleDateString(activeLocale())})` : "abhi koi nahi"}</Text>
           {waiting ? (
             <Text style={{ color: c.warn, fontWeight: "700" }}>Aapki reading owner ke approval ka wait kar rahi hai. Approve hone par hi bill me judegi.</Text>
           ) : (<>
@@ -65,7 +66,7 @@ export default function Meter() {
             <Text style={{ color: c.text, fontWeight: "700" }}>{s.reading}{s.status === "approved" && s.approved_reading != null && s.approved_reading !== s.reading ? `  →  ${s.approved_reading} (owner ne sahi kiya)` : ""}</Text>
             <Text style={{ color: col(s.status), fontWeight: "800", textTransform: "capitalize" }}>{s.status === "pending" ? "Waiting" : s.status}</Text>
           </View>
-          <Text style={{ color: c.muted, fontSize: 12 }}>{new Date(s.created_at).toLocaleString("en-IN")}</Text>
+          <Text style={{ color: c.muted, fontSize: 12 }}>{new Date(s.created_at).toLocaleString(activeLocale())}</Text>
           {s.landlord_note ? <Text style={{ color: c.muted }}>Owner: {s.landlord_note}</Text> : null}
         </Card>
       ))}

@@ -23,6 +23,8 @@ export type Profile = {
 };
 
 export type Property = {
+  property_type?: string | null;
+  listing_details?: unknown;
   id: string;
   owner_id: string;
   name: string;

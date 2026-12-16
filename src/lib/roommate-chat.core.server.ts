@@ -123,12 +123,19 @@ export async function sendMessage(me: string, threadId: string, body: string) {
   const chk = canSend(t.status);
   if (!chk.ok) throw new Error(chk.message);
   const text = cleanMessage(body);
-  const { error } = await admin.from("roommate_messages").insert({ thread_id: t.id, sender_id: me, body: text });
-  if (error) throw new Error("Couldn't send. Please try again.");
-  await admin.from("roommate_threads").update({ last_message: text.slice(0, 200), last_message_at: new Date().toISOString() }).eq("id", t.id);
+  const [{data:message,error},sender] = await Promise.all([
+    admin.from("roommate_messages").insert({thread_id:t.id,sender_id:me,body:text})
+      .select("id,thread_id,sender_id,kind,body,created_at").single(),
+    nameOf(admin,me),
+  ]);
+  if (error || !message) throw new Error("Couldn't send. Please try again.");
   const other = t.requester_id === me ? t.recipient_id : t.requester_id;
-  await notify(admin, t.id, other, "New roommate message", `${await nameOf(admin, me)}: ${text.slice(0, 80)}`);
-  return { ok: true };
+  await Promise.all([
+    admin.from("roommate_threads").update({ last_message:text.slice(0,200),last_message_at:message.created_at })
+      .eq("id",t.id).lte("last_message_at",message.created_at),
+    notify(admin,t.id,other,"New roommate message",sender + ": " + text.slice(0,80)),
+  ]);
+  return { ok:true, message };
 }
 
 export async function respond(me: string, threadId: string, decision: "accept" | "decline" | "block") {

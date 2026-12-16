@@ -1,3 +1,4 @@
+import { PROPERTY_TYPES, propertyName } from "@/lib/property-types";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Search, MapPin, ShieldCheck, Sparkles, Building2, Home, Users, LayoutDashboard, UserCircle, ArrowRight } from "lucide-react";
@@ -49,11 +50,7 @@ function MyrHome() {
             </div>
             <select value={type} onChange={(e) => setType(e.target.value)} className="px-3 py-2.5 rounded-xl bg-background border border-input text-sm outline-none focus:ring-2 ring-ring/40">
               <option value="">All types</option>
-              <option value="pg">PG</option>
-              <option value="room">Room</option>
-              <option value="flat">Flat</option>
-              <option value="hostel">Hostel</option>
-              <option value="shared">Shared</option>
+              {PROPERTY_TYPES.map(key=><option value={key} key={key}>{propertyName(key)}</option>)}
             </select>
             <button className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:opacity-90">
               <Search className="size-4" /> Search
@@ -106,10 +103,10 @@ function MyrHome() {
       <section className="max-w-6xl mx-auto px-4 pb-10">
         <h2 className="text-lg font-semibold mb-3">Browse by type</h2>
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-          {(["pg", "room", "flat", "hostel", "shared"] as const).map((t) => (
+          {PROPERTY_TYPES.map((t) => (
             <Link key={t} to="/myr/browse" search={{ type: t } as never} className="rounded-2xl bg-card border border-border p-5 text-center hover:border-primary hover:shadow-card transition">
               <div className="mx-auto size-10 rounded-xl bg-accent text-accent-foreground grid place-items-center mb-2"><Building2 className="size-5" /></div>
-              <div className="text-sm font-medium capitalize">{t}</div>
+              <div className="text-sm font-medium ">{propertyName(t)}</div>
             </Link>
           ))}
         </div>

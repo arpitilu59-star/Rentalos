@@ -1,4 +1,5 @@
-import { Alert, View } from "react-native";
+import { View } from "react-native";
+import { showAlert } from "@/lib/localized-alert";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button, Card, ErrorText } from "@/components/ui";
 import { Text } from "@/components/Text";
@@ -22,7 +23,7 @@ export function TenantMatchApprovals() {
     onSuccess: async (approved) => {
       await matches.refetch();
       await cache.invalidateQueries({ queryKey: ["tenants"] });
-      Alert.alert(approved ? "Room linked to tenant account" : "Request declined");
+      showAlert(approved ? "Room linked to tenant account" : "Request declined");
     },
   });
   if (!matches.error && !matches.data?.length) return null;

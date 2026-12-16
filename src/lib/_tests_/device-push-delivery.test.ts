@@ -25,6 +25,17 @@ it("leases only matching devices, preserves receipts on retry, and drops reassig
     const retry = await claim();
     expect(retry.rows).toHaveLength(3);
     expect(retry.rows.every((r) => r.ticket_id === "pending-receipt" && r.token !== "t")).toBe(true);
+    await db.exec("create schema rentalos_private");
+    await db.exec(readFileSync("supabase/migrations/20261213000002_phone_notification_check.sql", "utf8"));
+    const check = async (uid: string, token: string, role: string) => {
+      const result = await db.query<{ status: string }>("select queue_phone_notification_check($1,$2,$3) as status", [uid, token, role]);
+      return result.rows[0].status;
+    };
+    expect(await check(other, "l", "landlord")).toBe("unregistered");
+    expect(await check(owner, "l", "tenant")).toBe("unregistered");
+    expect(await check(owner, "l", "landlord")).toBe("queued");
+    expect(await check(owner, "l", "landlord")).toBe("recent");
+    expect((await claim()).rows.map(row => row.token)).toEqual(["l"]);
     const {rows:[access]} = await db.query<{allowed:boolean}>("select has_function_privilege('authenticated','claim_device_push(integer,uuid)','execute') as allowed");
     expect(access.allowed).toBe(false);
   } finally { await db.close(); }

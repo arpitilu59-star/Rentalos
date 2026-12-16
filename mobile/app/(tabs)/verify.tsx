@@ -1,3 +1,4 @@
+import { activeLocale } from "@/lib/current-language";
 import {router} from "expo-router";
 import React, { useState } from "react";
 import { Image, ScrollView, View } from "react-native";
@@ -72,7 +73,7 @@ export default function Verify() {
             <Text style={{ color: c.text, fontWeight: "700" }}>{label(x.doc_type)}</Text>
             <Text style={{ color: col(x.status), fontWeight: "800", textTransform: "capitalize" }}>{x.status === "pending" ? "Review me" : x.status}</Text>
           </View>
-          <Text style={{ color: c.muted, fontSize: 12 }}>{new Date(x.created_at).toLocaleDateString("en-IN")}</Text>
+          <Text style={{ color: c.muted, fontSize: 12 }}>{new Date(x.created_at).toLocaleDateString(activeLocale())}</Text>
           {x.status === "rejected" && x.admin_note ? <Text style={{ color: c.danger }}>Reason: {x.admin_note}. Dobara upload karein.</Text> : null}
         </Card>
       ))}

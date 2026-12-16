@@ -55,7 +55,7 @@ export function PhoneEntry({
       live = false;
     };
   }, []); // Initial session also handles a returning verification or OAuth link.
-  if (useLegacy && !enabled) return <>{legacy}</>;
+  if (useLegacy) return <>{legacy}</>;
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy || !enabled) return;
@@ -155,9 +155,9 @@ export function PhoneEntry({
               {busy ? "Please wait…" : sentTo ? "Verify and continue" : "Send WhatsApp code"}
             </button>
           </form>
-          {enabled === false && (
+          {enabled !== true && (
             <div className="mt-4 text-sm">
-              <p>WhatsApp sign-in is coming soon. Email sign-in and signup are available today.</p>
+              {enabled === false && <p>WhatsApp sign-in is coming soon. Email sign-in and signup are available today.</p>}
               <button
                 className="mt-2 py-2 font-semibold text-primary"
                 onClick={() => setLegacy(true)}

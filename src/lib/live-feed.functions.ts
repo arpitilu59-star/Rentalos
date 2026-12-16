@@ -222,7 +222,7 @@ export const getVerifiedVideoUrl = createServerFn({ method: "GET" })
   });
 
 export const getCoverVideoId = createServerFn({ method: "GET" })
-  .inputValidator((d: { target: LiveFeedTarget }) => d)
+  .inputValidator((d: { target: LiveFeedTarget; withAssets?: boolean }) => d)
   .handler(async ({ data }) => {
     const supabasePublic = createClient<Database>(
       process.env.SUPABASE_URL!,
@@ -238,7 +238,7 @@ export const getCoverVideoId = createServerFn({ method: "GET" })
     const nowIso = new Date().toISOString();
     const { data: row, error } = await supabasePublic
       .from("live_feed_videos")
-      .select("id, reviewed_at, created_at")
+      .select("id, reviewed_at, created_at, playback_path, preview_path, poster_path, processing_status")
       .eq(col, data.target.id)
       .eq("verification_status", "verified")
       .eq("processing_status", "ready")
@@ -247,7 +247,16 @@ export const getCoverVideoId = createServerFn({ method: "GET" })
       .limit(1)
       .maybeSingle();
     if (error) throw new Error("Could not load the room video. Please try again.");
+    // Use the already-authorized, verified and unexpired result. Never return storage paths.
+    let assets = null;
+    if (row && data.withAssets) {
+      const [{ supabaseAdmin },{ signVideoAssets }] = await Promise.all([
+        import("@/integrations/supabase/client.server"), import("./video-processing.server"),
+      ]);
+      assets = await signVideoAssets(supabaseAdmin,row);
+    }
     return {
+      assets,
       id: (row?.id as string | undefined) ?? null,
       verifiedAt:
         (row?.reviewed_at as string | undefined) ?? (row?.created_at as string | undefined) ?? null,

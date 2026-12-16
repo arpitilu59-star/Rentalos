@@ -56,7 +56,7 @@ export default function Inquiry() {
               padding: 10,
             }}
           >
-            <Text style={{ color: m.mine ? c.onPrimary : c.text }}>{m.body}</Text>
+            <Text verbatim style={{ color: m.mine ? c.onPrimary : c.text }}>{m.body}</Text>
           </View>
         ))}
         {q.data && !q.data.messages.length ? (

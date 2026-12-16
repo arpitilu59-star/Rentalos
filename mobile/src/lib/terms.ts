@@ -1,3 +1,4 @@
+import { activeLocale } from "@/lib/current-language";
 const L: Record<string, string> = {
   yes: "Yes", no: "No", not_specified: "", allowed: "Allowed", limited: "Limited", not_allowed: "Not allowed",
   male: "Boys only", female: "Girls only", any: "Anyone", included: "Included in rent", metered: "Metered (per unit)",
@@ -10,8 +11,8 @@ const v = (x: unknown) => (typeof x === "string" ? L[x] ?? x : "");
 export function termsRows(t: any, rent: number, deposit: number | null): Array<[string, string]> {
   if (!t) return [];
   const rows: Array<[string, string | null | undefined]> = [
-    ["Monthly rent", "₹" + Math.round(rent).toLocaleString("en-IN")],
-    ["Security deposit", deposit != null ? "₹" + Math.round(deposit).toLocaleString("en-IN") : null],
+    ["Monthly rent", "₹" + Math.round(rent).toLocaleString(activeLocale())],
+    ["Security deposit", deposit != null ? "₹" + Math.round(deposit).toLocaleString(activeLocale()) : null],
     ["Deposit refund", t.deposit_refund_days != null ? `within ${t.deposit_refund_days} days of move-out` : null],
     ["Notice period", t.notice_period_days != null ? `${t.notice_period_days} days` : null],
     ["Lock-in", t.lock_in_months != null ? `${t.lock_in_months} months` : null],

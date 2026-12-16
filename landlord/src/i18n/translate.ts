@@ -1,3 +1,4 @@
+import { getOfflinePack } from "./language-packs";
 import { STRINGS } from "./strings";
 import { CORE } from "./core";
 export type { Lang } from "./catalog";
@@ -20,7 +21,9 @@ export function translate(
         : (CORE[lang]?.[src] ??
           CORE[lang]?.[en] ??
           (lang === "hi" ? (original?.[1] ?? hindiByEnglish.get(en)) : undefined) ??
+          getOfflinePack(lang)?.[en] ??
           en);
+  if (typeof out !== "string") out = en;
   if (vars)
     out = out.replace(/\{(\w+)\}/g, (_, key) => (key in vars ? String(vars[key]) : `{${key}}`));
   return out;

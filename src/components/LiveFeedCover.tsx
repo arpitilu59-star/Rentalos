@@ -119,10 +119,10 @@ export function LiveFeedCover({
     const load = async () => {
       const serial = ++request;
       try {
-        const { id } = await api.current.getId({
-          data: { target: { kind: target.kind, id: target.id } },
+        const { id, assets: signed } = await api.current.getId({
+          data: { target: { kind: target.kind, id: target.id }, withAssets:true },
         });
-        const assets = id ? await api.current.getUrl({ data: { id } }) : { ...EMPTY_VIDEO_ASSETS };
+        const assets = id ? signed ?? await api.current.getUrl({ data: { id } }) : { ...EMPTY_VIDEO_ASSETS };
         if (!cancelled && serial === request)
           setState((old) => ({
             key,

@@ -1816,6 +1816,7 @@ export type Database = {
           status: Database["public"]["Enums"]["myr_listing_status"]
           title: string
           type: Database["public"]["Enums"]["myr_listing_type"]
+          listing_details: Json
           updated_at: string
           view_count: number
         }
@@ -1842,6 +1843,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["myr_listing_status"]
           title: string
           type: Database["public"]["Enums"]["myr_listing_type"]
+          listing_details?: Json
           updated_at?: string
           view_count?: number
         }
@@ -1868,6 +1870,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["myr_listing_status"]
           title?: string
           type?: Database["public"]["Enums"]["myr_listing_type"]
+          listing_details?: Json
           updated_at?: string
           view_count?: number
         }
@@ -2484,6 +2487,7 @@ export type Database = {
           owner_id: string
           partner_org_id: string | null
           property_type: string | null
+          listing_details: Json
           source: string
           terms_summary: Json | null
           updated_at: string
@@ -2514,6 +2518,7 @@ export type Database = {
           owner_id: string
           partner_org_id?: string | null
           property_type?: string | null
+          listing_details?: Json
           source?: string
           terms_summary?: Json | null
           updated_at?: string
@@ -2544,6 +2549,7 @@ export type Database = {
           owner_id?: string
           partner_org_id?: string | null
           property_type?: string | null
+          listing_details?: Json
           source?: string
           terms_summary?: Json | null
           updated_at?: string
@@ -4074,7 +4080,7 @@ export type Database = {
         | "rejected"
         | "paused"
         | "archived"
-      myr_listing_type: "pg" | "room" | "flat" | "hostel" | "shared"
+      myr_listing_type: "pg" | "room" | "flat" | "hostel" | "shared" | "house" | "shop" | "office" | "showroom" | "godown" | "plot"
       myr_payment_status: "pending" | "paid" | "failed" | "refunded"
       myr_plan: "free" | "basic" | "premium" | "business"
       myr_role: "tenant" | "landlord" | "super_admin"
@@ -4261,7 +4267,7 @@ export const Constants = {
         "paused",
         "archived",
       ],
-      myr_listing_type: ["pg", "room", "flat", "hostel", "shared"],
+      myr_listing_type: ["pg", "room", "flat", "hostel", "shared", "house", "shop", "office", "showroom", "godown", "plot"],
       myr_payment_status: ["pending", "paid", "failed", "refunded"],
       myr_plan: ["free", "basic", "premium", "business"],
       myr_role: ["tenant", "landlord", "super_admin"],

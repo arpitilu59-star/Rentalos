@@ -1,5 +1,7 @@
+import { nonResidential, propertyName } from "@/lib/property-types";
 import React, { useState } from "react";
-import { Alert, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { showAlert } from "@/lib/localized-alert";
 import { Text } from "@/components/Text";
 import { useRouter } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -20,6 +22,7 @@ type Room = {
   room_size: string | null;
 };
 type Prop = {
+  property_type?:string|null;
   id: string;
   name: string;
   city: string | null;
@@ -67,7 +70,7 @@ export default function RoomsTab() {
         (f === "all" && !needle),
     );
   const confirmDel = (what: string, path: string, id: string) =>
-    Alert.alert(`${what} delete karein?`, "Ye wapas nahi aayega.", [
+    showAlert(`${what} delete karein?`, "Ye wapas nahi aayega.", [
       { text: "Nahi" },
       { text: "Delete", style: "destructive", onPress: () => del.mutate({ path, id }) },
     ]);
@@ -105,7 +108,8 @@ export default function RoomsTab() {
             }}
           >
             <View style={{ flex: 1 }}>
-              <Text style={{ color: c.text, fontSize: 17, fontWeight: "800" }}>{p.name}</Text>
+              <Text verbatim style={{ color: c.text, fontSize: 17, fontWeight: "800" }}>{p.name}</Text>
+              {!!p.property_type && <Text style={{color:c.muted}}>{propertyName(p.property_type)}</Text>}
               <Text style={{ color: c.muted, fontSize: 12 }}>{p.city ?? "City nahi bhari"}</Text>
             </View>
             <Pill
@@ -148,7 +152,7 @@ export default function RoomsTab() {
               >
                 <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                   <Text style={{ color: c.text, fontWeight: "700" }}>
-                    Room {r.room_number} · {inr(r.rent_amount)}
+                    {nonResidential(p.property_type) ? "Unit" : "Room"} {r.room_number} · {inr(r.rent_amount)}
                   </Text>
                   <Pill
                     text={r.occupied >= r.capacity ? "Full" : r.is_public ? "Live" : "Draft"}

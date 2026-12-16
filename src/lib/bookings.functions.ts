@@ -1,3 +1,4 @@
+import { PROPERTY_TYPES } from "./property-types";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -14,7 +15,7 @@ const PublishPropertySchema = z.object({
   city: z.string().optional(),
   address: z.string().optional(),
   description: z.string().max(2000).optional(),
-  property_type: z.enum(["pg", "room", "flat", "hostel", "shared"]).optional(),
+  property_type: z.enum(PROPERTY_TYPES).optional(),
 });
 
 export const publishProperty = createServerFn({ method: "POST" })

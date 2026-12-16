@@ -39,7 +39,7 @@ export default function Roommates() {
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
             <View style={{ flex: 1 }}>
               <Text style={{ color: c.text, fontWeight: "700", fontSize: 17 }}>{m.display_name ?? "Roommate"}{m.age ? `, ${m.age}` : ""}</Text>
-              <Text style={{ color: c.muted }}>{m.occupation ?? m.city ?? ""}</Text>
+              <Text verbatim style={{ color: c.muted }}>{m.occupation ?? m.city ?? ""}</Text>
             </View>
             <View style={{ alignItems: "flex-end" }}>
               <Text style={{ color: c.primary, fontSize: 22, fontWeight: "800" }}>{m.score}%</Text>

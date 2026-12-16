@@ -1,3 +1,4 @@
+import { nonResidential, propertySummary } from "@/lib/property-types";
 import React, { useCallback, useState } from "react";
 import {
   AppState,
@@ -38,7 +39,7 @@ export default function RoomScreen() {
       const { data, error } = await supabase
         .from("rooms")
         .select(
-          "id, room_number, rent_amount, additional_charges, myr_deposit, occupant_type, room_size, myr_amenities, myr_description, myr_photos, properties(name, myr_city, city, myr_address, address, myr_cover_photos, terms_summary, myr_lat, myr_lng, latitude, longitude)",
+          "id, room_number, rent_amount, additional_charges, myr_deposit, occupant_type, room_size, myr_amenities, myr_description, myr_photos, properties(name, property_type, listing_details, myr_city, city, myr_address, address, myr_cover_photos, terms_summary, myr_lat, myr_lng, latitude, longitude)",
         )
         .eq("id", id)
         .maybeSingle();
@@ -128,13 +129,14 @@ export default function RoomScreen() {
       )}
       <View style={{ padding: 16, gap: 12 }}>
         <Text style={{ color: c.text, fontSize: 22, fontWeight: "800" }}>
-          {r.properties?.name} · Room {r.room_number}
+          {r.properties?.name} · {t(nonResidential(r.properties?.property_type) ? "Unit" : "Room")} {r.room_number}
         </Text>
         <Text style={{ color: c.muted }}>
           {r.properties?.myr_address || r.properties?.address},{" "}
           {r.properties?.myr_city || r.properties?.city}
         </Text>
         <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+          {!!r.properties?.property_type && <Pill t={propertySummary(r.properties.property_type,r.properties.listing_details,t)} />}
           {occ && <Pill t={`${t("For")} ${t(occ)}`} />}
           {size && <Pill t={t(size)} />}
         </View>

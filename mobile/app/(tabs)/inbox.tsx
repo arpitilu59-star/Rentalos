@@ -1,3 +1,4 @@
+import { activeLocale } from "@/lib/current-language";
 import React from "react";
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useT } from "@/lib/i18n";
@@ -40,7 +41,7 @@ export default function Inbox() {
         <Pressable key={t.id} onPress={() => router.push({ pathname: "/chat/[id]", params: { id: t.id } })}>
           <Card>
             <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-              <Text style={{ color: c.text, fontWeight: "700", fontSize: 16 }}>{t.name}</Text>
+              <Text verbatim style={{ color: c.text, fontWeight: "700", fontSize: 16 }}>{t.name}</Text>
               {t.incoming && <Text style={{ color: c.onPrimary, backgroundColor: c.primary, paddingHorizontal: 8, borderRadius: 99, fontSize: 11, overflow: "hidden", paddingVertical: 2 }}>New request</Text>}
               {t.outgoing && <Text style={{ color: c.muted, fontSize: 12 }}>Waiting</Text>}
             </View>
@@ -59,7 +60,7 @@ export default function Inbox() {
           <Card style={{ opacity: n.read_at ? 0.6 : 1, borderColor: n.read_at ? c.border : c.primary }}>
             <Text style={{ color: c.text, fontWeight: n.read_at ? "600" : "800" }}>{n.title}</Text>
             {n.body ? <Text style={{ color: c.muted, marginTop: 2 }}>{n.body}</Text> : null}
-            <Text style={{ color: c.muted, fontSize: 11, marginTop: 4 }}>{new Date(n.created_at).toLocaleString("en-IN")}</Text>
+            <Text style={{ color: c.muted, fontSize: 11, marginTop: 4 }}>{new Date(n.created_at).toLocaleString(activeLocale())}</Text>
           </Card>
         </Pressable>
       ))}

@@ -1,3 +1,5 @@
+import { PropertyFields } from "@/components/PropertyFields";
+import { propertyIssue, type ListingDetails } from "@/lib/property-types";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,6 +23,8 @@ function Onboarding() {
   const [upi_id, setUpi] = useState("");
 
   // Property fields
+  const [type,setType] = useState("");
+  const [details,setDetails] = useState<ListingDetails>({});
   const [p_name, setPName] = useState("");
   const [p_city, setPCity] = useState("");
   const [p_address, setPAddress] = useState("");
@@ -56,9 +60,11 @@ function Onboarding() {
 
   const saveProperty = async (e: React.FormEvent) => {
     e.preventDefault();
+    const issue=propertyIssue(type,details);
+    if(issue) return setError(issue);
     setLoading(true); setError(null);
     const owner_id = await getOwnerId();
-    const { error } = await supabase.from("properties").insert({ owner_id, name: p_name, city: p_city, address: p_address });
+    const { error } = await supabase.from("properties").insert({ owner_id, property_type:type, listing_details:details, name: p_name, city: p_city, address: p_address });
     setLoading(false);
     if (error) setError(error.message);
     else nav({ to: "/" });
@@ -101,6 +107,7 @@ function Onboarding() {
             <form onSubmit={saveProperty} className="space-y-3">
               <h2 className="text-lg font-semibold">Apki first property</h2>
               <p className="text-xs text-muted-foreground">Aap baad me aur properties add kar sakte hain.</p>
+              <PropertyFields type={type} details={details} change={(next,values)=>{setType(next);setDetails(values);setError(null)}}/>
               <Field label="Property name *"><input required value={p_name} onChange={(e) => setPName(e.target.value)} placeholder="e.g. Sai PG / Building A" className={input} /></Field>
               <Field label="City"><input value={p_city} onChange={(e) => setPCity(e.target.value)} className={input} /></Field>
               <Field label="Address"><textarea value={p_address} onChange={(e) => setPAddress(e.target.value)} rows={2} className={input} /></Field>

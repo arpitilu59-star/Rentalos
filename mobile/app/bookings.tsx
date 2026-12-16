@@ -1,5 +1,7 @@
+import { activeLocale } from "@/lib/current-language";
 import React, { useState } from "react";
-import { Alert, FlatList, Pressable, View, TextInput, Switch } from "react-native";
+import { FlatList, Pressable, View, TextInput, Switch } from "react-native";
+import { showAlert } from "@/lib/localized-alert";
 import { Ionicons } from "@expo/vector-icons";
 import { termsRows } from "@/lib/terms";
 import { useT } from "@/lib/i18n";
@@ -138,7 +140,7 @@ function OfferBox({ b }: { b: B }) {
         <View style={{ gap: 12 }}>
           <Text style={{ color: c.muted, fontSize: 12 }}>
             Confirm before{" "}
-            {o.expires_at ? new Date(o.expires_at).toLocaleString("en-IN") : "the deadline"}. Agreed
+            {o.expires_at ? new Date(o.expires_at).toLocaleString(activeLocale()) : "the deadline"}. Agreed
             rent hi tenancy aur bills mein use hoga.
           </Text>
           <Text style={{ color: c.text }}>Move-in date (YYYY-MM-DD)</Text>
@@ -180,7 +182,7 @@ function OfferBox({ b }: { b: B }) {
         <>
           {o.expires_at ? (
             <Text style={{ color: c.muted, fontSize: 12 }}>
-              24 ghante mein jawab dein (till {new Date(o.expires_at).toLocaleString("en-IN")}).
+              24 ghante mein jawab dein (till {new Date(o.expires_at).toLocaleString(activeLocale())}).
             </Text>
           ) : null}
           <ErrorText error={respond.error} />
@@ -245,7 +247,7 @@ export default function Bookings() {
           <Text style={{ color: c.muted, marginTop: 2 }}>
             {inr(b.offer?.agreed_rent ?? b.rooms?.rent_amount)}/mo ·{" "}
             {b.rooms?.properties?.myr_city || b.rooms?.properties?.city} ·{" "}
-            {new Date(b.created_at).toLocaleDateString("en-IN")}
+            {new Date(b.created_at).toLocaleDateString(activeLocale())}
           </Text>
           <View
             style={{
@@ -263,7 +265,7 @@ export default function Bookings() {
                 kind="ghost"
                 title="Cancel"
                 onPress={() =>
-                  Alert.alert(t("Request cancel karein?"), "", [
+                  showAlert(t("Request cancel karein?"), "", [
                     { text: t("Nahi"), style: "cancel" },
                     {
                       text: t("Haan, cancel"),

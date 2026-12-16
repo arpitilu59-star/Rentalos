@@ -8,7 +8,7 @@ export type PropertyPublishInput = {
   city?: string;
   address?: string;
   description?: string;
-  property_type?: "pg" | "room" | "flat" | "hostel" | "shared";
+  property_type?: import("./property-types").PropertyType;
 };
 
 export function buildPropertyPublishPatch(d: PropertyPublishInput) {

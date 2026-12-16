@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
-import { Alert, Image, Platform, Pressable, ScrollView, View } from "react-native";
+import { Image, Platform, Pressable, ScrollView, View } from "react-native";
+import { showAlert } from "@/lib/localized-alert";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import * as Location from "expo-location";
 import * as ImagePicker from "expo-image-picker";
@@ -88,7 +89,7 @@ function Pick({ onPick }: { onPick: (id: string) => void }) {
               borderWidth: sel?.id === p.id ? 2 : 1,
             }}
           >
-            <Text style={{ color: c.text, fontWeight: "800" }}>{p.name}</Text>
+            <Text verbatim style={{ color: c.text, fontWeight: "800" }}>{p.name}</Text>
             <Text style={{ color: c.muted, fontSize: 12 }}>
               {p.city ?? ""} · {p.rooms.length} rooms
             </Text>
@@ -168,7 +169,7 @@ function Entry({ roomId, onChangeRoom }: { roomId: string; onChangeRoom: () => v
 
   const snap = async () => {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (perm.status !== "granted") return Alert.alert("Camera permission chahiye");
+    if (perm.status !== "granted") return showAlert("Camera permission chahiye");
     const r = await ImagePicker.launchCameraAsync({
       quality: 0.5,
       base64: true,

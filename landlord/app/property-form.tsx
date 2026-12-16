@@ -1,3 +1,5 @@
+import { PropertyFields } from "@/components/PropertyFields";
+import { detailsFor, propertyPayload, type ListingDetails } from "@/lib/property-types";
 import React, { useEffect, useState } from "react";
 import { ScrollView } from "react-native";
 import * as Location from "expo-location";
@@ -10,6 +12,8 @@ import { Text } from "@/components/Text";
 import { useColors } from "@/theme";
 
 type P = {
+  property_type: string|null;
+  listing_details?: unknown;
   id: string;
   name: string;
   city: string | null;
@@ -29,6 +33,8 @@ export default function PropertyForm() {
     queryFn: () => api<{ properties: P[] }>("l/properties"),
   });
   const initial = props.data?.properties.find((p) => p.id === id);
+  const [type,setType] = useState("");
+  const [details,setDetails] = useState<ListingDetails>({});
   const [name, setName] = useState("");
   const [city, setCity] = useState("");
   const [address, setAddress] = useState("");
@@ -37,6 +43,8 @@ export default function PropertyForm() {
   const [locating, setLocating] = useState(false);
   useEffect(() => {
     if (initial) {
+      setType(initial.property_type??"");
+      setDetails(detailsFor(initial.property_type,initial.listing_details));
       setName(initial.name);
       setCity(initial.city ?? "");
       setAddress(initial.address ?? "");
@@ -78,6 +86,7 @@ export default function PropertyForm() {
       api<{ id: string }>("l/property/save", {
         id,
         name,
+        ...propertyPayload(type,details),
         city,
         address,
         latitude: geo?.lat ?? null,
@@ -86,6 +95,7 @@ export default function PropertyForm() {
     onSuccess: (result) => {
       qc.invalidateQueries({ queryKey: ["props"] });
       qc.invalidateQueries({ queryKey: ["home"] });
+      qc.invalidateQueries({ queryKey: ["listing"] });
       guard.clear();
       if (id) router.back();
       else router.replace({ pathname: "/room-form", params: { property_id: result.id } } as never);
@@ -103,6 +113,9 @@ export default function PropertyForm() {
         Step 1 of 3 · Iske baad room, rent aur photos add karenge. Details save hone par draft ban
         jayega.
       </Text>
+      <PropertyFields type={type} details={details} shared={!!id} change={(next,values)=>{
+        guard.mark();setType(next);setDetails(values);save.reset();
+      }}/>
       <Field
         label="Property ka naam"
         value={name}

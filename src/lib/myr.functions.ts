@@ -1,3 +1,4 @@
+import { PROPERTY_TYPES, propertyPayload } from "./property-types";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -71,7 +72,7 @@ export const cancelMyrBooking = createServerFn({ method: "POST" })
 
 const PublishSchema = z.object({
   property_id: z.string().uuid(),
-  type: z.enum(["pg", "room", "flat", "hostel", "shared"]).default("pg"),
+  type: z.enum(PROPERTY_TYPES).optional(),
   description: z.string().max(2000).optional(),
 });
 
@@ -84,7 +85,7 @@ export const publishPropertyToMyr = createServerFn({ method: "POST" })
     // 1. Verify ownership of RentDesk property
     const { data: prop, error: pErr } = await supabase
       .from("properties")
-      .select("id,name,city,address,latitude,longitude,notes,owner_id")
+      .select("id,name,city,address,latitude,longitude,notes,owner_id,property_type,listing_details")
       .eq("id", data.property_id)
       .maybeSingle();
     if (pErr) throw new Error(pErr.message);
@@ -108,12 +109,14 @@ export const publishPropertyToMyr = createServerFn({ method: "POST" })
     const desc = (data.description ?? prop.notes ?? "") + `\n\n${marker}`;
 
     if (!listingId) {
+      const type = data.type ?? prop.property_type ?? "pg";
+      const listing = {type: propertyPayload(type, prop.listing_details).property_type, listing_details: prop.listing_details};
       const { data: ins, error: lErr } = await supabase
         .from("myr_listings")
         .insert({
           landlord_id: userId,
           title: prop.name,
-          type: data.type,
+          ...listing,
           city: prop.city,
           address_line: prop.address,
           latitude: prop.latitude,

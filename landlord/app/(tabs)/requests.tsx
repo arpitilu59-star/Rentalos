@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
-import { Alert, Image, Linking, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Image, Linking, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { showAlert } from "@/lib/localized-alert";
 import { Text } from "@/components/Text";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -97,7 +98,7 @@ function Bookings() {
     },
   });
   const askOffer = (r: Req, action: "approve" | "deny") =>
-    Alert.alert(
+    showAlert(
       action === "approve" ? `${inr(r.offered_rent)} par approve karein?` : "Offer deny karein?",
       action === "approve"
         ? `Tenant ${r.tenant_name} ko 24 ghante milenge booking confirm karne ke liye. Confirmation par rent ${inr(r.offered_rent)}/month hoga.`
@@ -112,7 +113,7 @@ function Bookings() {
       ],
     );
   const ask = (r: Req, decision: "accept" | "reject") =>
-    Alert.alert(
+    showAlert(
       decision === "accept" ? `${r.tenant_name} ko accept karein?` : "Request reject karein?",
       decision === "accept"
         ? "Tenant ban jayega aur room ka slot bhar jayega."
