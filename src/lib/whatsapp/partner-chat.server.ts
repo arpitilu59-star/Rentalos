@@ -1,3 +1,4 @@
+import {meterIntent,matchReading} from "./meter-intent";
 import { createHash } from "node:crypto";
 import { actionConfirmation, expenseAmount, normalize, partnerIntent } from "./partner-intents";
 import { getAdmin } from "./db";
@@ -18,9 +19,11 @@ const help =
   "Kya karna hai? Aise likhein:\n• Khali rooms dikhao\n• Room 204 ka rent 7500 karo\n• Room 204 mein “WiFi” charge 300 add karo\n• Room 204 ki meter reading 1945 record karo\n• Ravi ka bill banao\n• Repair ka 500 kharcha add karo\n• Booking requests dikhao\n• Complaints dikhao\n• Monthly report dikhao";
 type Command =
   | PartnerChange
+  | {kind:"meter_photo";id:string;reading:number;room_id:string;tenant_id:string}
+  | {kind:"payment_decision";id:string;amount:number;decision:"verify"|"reject";bill_id:string}
   | { kind: "expense"; amount: number; category: string; note: string; spent_on: string }
   | { kind: "bill"; tenant_id: string; quote: string };
-type Reply = { text: string; actionId?: string };
+type Reply = { text: string; actionId?: string;image?:string };
 type Draft = Awaited<ReturnType<typeof landlord.billDraft>>;
 function billDetails(d: Draft) {
   const total =
@@ -30,7 +33,7 @@ function billDetails(d: Draft) {
     d.cleaning_amount +
     d.previous_dues +
     chargesTotal(d.additional_charges);
-  return `${d.tenant.name} · Room ${d.room}\n${d.rent_period_start} — ${d.rent_period_end}\nRent ${money(d.rent_amount)} · Draft total ${money(total)} · Due ${d.due_date}`;
+  return `${d.tenant.name} · Room ${d.room}\n${d.rent_period_start} — ${d.rent_period_end}\nMeter ${d.prev_reading} → ${d.curr_reading} kWh · Electricity ${money((d.curr_reading-d.prev_reading)*d.electricity_per_unit)}\nRent ${money(d.rent_amount)} · Draft total ${money(total)} · Due ${d.due_date}`;
 }
 const fingerprint = (draft: Draft) =>
   createHash("sha256").update(JSON.stringify(draft)).digest("hex");
@@ -44,7 +47,8 @@ export async function partnerChat(
 ): Promise<Reply> {
   const db = await getAdmin();
   const t = body.slice(0, 600).trim(),
-    answer = actionConfirmation(t);
+    intentFromPhoto = meterIntent(t),
+    answer = actionConfirmation(t) ?? (intentFromPhoto==="review"?{accept:true,reference:undefined}:null);
   async function propose(command: Command, summary: string) {
     const { data, error } = await db
       .from("partner_chat_actions")
@@ -60,8 +64,16 @@ export async function partnerChat(
         String(data.id).slice(0, 8),
     };
   }
+  if(intentFromPhoto==="photo"){
+    const {submissions}=await landlord.listMeters(uid);
+    const m=matchReading(submissions,t);
+    if(!m||!m.photo)return {text:submissions.length?"Ek pending photo identify nahi hui. Room number likhein. Agar do properties mein same number hai toh Partner app mein photo chunein.":"Koi pending meter photo nahi mili."};
+    const prompt=await propose({kind:"meter_photo",id:m.id,tenant_id:m.tenant_id,room_id:m.room_id,reading:m.reading},
+      "Room "+m.room+" · "+m.tenant+" · "+m.reading+" kWh. Reading sahi ho toh is photo par reply karein ‘ye sahi hai, bill banao’. Bill pehle review ke liye aayega.");
+    return {...prompt,image:m.photo};
+  }
   if (answer) {
-    if (!contextId && !answer.reference)
+    if (!contextId && !answer.reference && intentFromPhoto!=="review" && !/^done[.!]?$/i.test(t))
       return {
         text: "Jis kaam ko confirm karna hai, uske preview par WhatsApp Reply se haan ya cancel likhein.",
       };
@@ -81,6 +93,8 @@ export async function partnerChat(
     if (matches.length !== 1)
       return { text: "Yeh confirmation ab available nahi hai. Kaam dobara likhein." };
     const selected = matches[0];
+    if(intentFromPhoto==="review" && selected.command.kind!=="meter_photo")return {text:"Meter ki photo par reply karein."};
+    if(!contextId && !answer.reference && /^done/i.test(t) && selected.command.kind!=="bill")return {text:"Sahi preview par reply karein."};
     const { data: claimed, error: claimError } = await db
       .from("partner_chat_actions")
       .update({ consumed_at: new Date().toISOString() })
@@ -94,6 +108,22 @@ export async function partnerChat(
     if (claimError || !claimed) return { text: "Yeh request expire ya process ho chuki hai." };
     if (!answer.accept) return { text: "Cancel ho gaya." };
     const cmd = selected.command as Command;
+    if(cmd.kind==="meter_photo"){
+      const {submissions}=await landlord.listMeters(uid);
+      const m=submissions.find(s=>s.id===cmd.id&&s.room_id===cmd.room_id&&s.tenant_id===cmd.tenant_id&&s.reading===cmd.reading);
+      if(!m||!m.photo)return {text:"Reading badal gayi hai ya pehle verify ho chuki hai. Photo dobara maangein."};
+      await landlord.decideMeter(uid,{id:m.id,reading:m.reading,approve:true});
+      const draft=await landlord.billDraft(uid,{tenant_id:m.tenant_id});
+      if(draft.curr_reading!==m.reading)return {text:"Reading approved. Nayi reading alag hai, isliye bill nahi bana. Partner app mein check karein."};
+      return propose({kind:"bill",tenant_id:m.tenant_id,quote:fingerprint(draft)},"Reading approved. Bill abhi draft hai. Check karke done ya cancel likhein.\n"+billDetails(draft));
+    }
+    if(cmd.kind==="payment_decision"){
+      const {payments}=await landlord.listPendingPayments(uid);
+      const p=payments.find(p=>p.id===cmd.id&&p.bill_id===cmd.bill_id&&Number(p.amount)===cmd.amount);
+      if(!p)return {text:"Yeh payment badal gayi hai ya pehle check ho chuki hai."};
+      await landlord.decidePayment(uid,{payment_id:cmd.id,decision:cmd.decision});
+      return {text:cmd.decision==="verify"?"Payment verify ho gayi.":"Payment proof reject ho gaya."};
+    }
     if (cmd.kind === "expense") {
       await landlord.addExpense(uid, { ...cmd });
       return { text: money(cmd.amount) + " ka kharcha record ho gaya." };
@@ -105,7 +135,7 @@ export async function partnerChat(
           { kind: "bill", tenant_id: cmd.tenant_id, quote: fingerprint(draft) },
           "Details badal gayi hain. Naya draft:\n" + billDetails(draft),
         );
-      const saved = await landlord.createBill(uid, { ...draft, tenant_id: cmd.tenant_id });
+      const saved = await landlord.createBill(uid, { ...draft, tenant_id: cmd.tenant_id,other_charges:chargesTotal(draft.additional_charges),other_charges_note:draft.additional_charges.map((c:{label:string})=>c.label).join(", ") });
       return {
         text: `${draft.tenant.name} ka bill ban gaya. Total ${money(saved.total)}. Due ${draft.due_date}.`,
       };
@@ -310,7 +340,15 @@ export async function partnerChat(
   }
   if (intent === "payments") {
     const pending = await landlord.listPendingPayments(uid);
-    return { text: "Review ke liye payment proofs: " + pending.payments.length };
+    const ref=t.match(/(?:ref|#)\s*([a-f0-9]{8})\b/i)?.[1]?.toLowerCase();
+    const hits=ref?pending.payments.filter(p=>p.id.startsWith(ref)):[];
+    const yes=/\b(?:verify|approve)\b|स्वीकार/i.test(t),no=/\breject\b|अस्वीकार/i.test(t);
+    if(yes!==no && hits.length===1 && hits[0].bill_id){
+      const p=hits[0],decision=yes?"verify":"reject";
+      return propose({kind:"payment_decision",id:p.id,amount:Number(p.amount),bill_id:p.bill_id,decision},
+        "Payment "+decision+"? "+money(p.amount)+" · "+(p.bill?.tenants?.name??"")+" · "+(p.upi_ref||"No reference")+" · Bank mein check karne ke baad hi confirm karein.");
+    }
+    return { text: pending.payments.length?"Pending payments. Bank statement check karke ‘payment ref XXXXXXXX approve’ ya ‘payment ref XXXXXXXX reject’ likhein.\n"+pending.payments.slice(0,12).map(p=>p.id.slice(0,8)+" · "+money(p.amount)+" · "+(p.bill?.tenants?.name||"")+" · "+String(p.note||p.upi_ref||"").slice(0,90)).join("\n"):"Koi pending payment nahi hai." };
   }
   return { text: help };
 }

@@ -1143,6 +1143,7 @@ export async function billDraft(me: string, body: Record<string, unknown>) {
       .select("reading, reading_date")
       .eq("room_id", t.room_id)
       .order("reading_date", { ascending: false })
+      .order("created_at",{ascending:false})
       .limit(2),
     a.from("bills").select("total_amount, amount_paid").eq("tenant_id", tid).neq("status", "paid"),
     a.from("tenants").select("persons").eq("room_id", t.room_id).eq("active", true),

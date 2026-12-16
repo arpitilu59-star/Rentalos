@@ -9,7 +9,7 @@
  *  - Inbound messages are idempotent on provider message id (Meta retries).
  */
 import { detectIntent, type Intent } from "./intents";
-import { sendTextMessage } from "./meta-client";
+import { sendTextMessage,sendMeterPhoto } from "./meta-client";
 import { verifyMetaSignature } from "./signature";
 import { getAdmin } from "./db";
 
@@ -170,6 +170,7 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
   if (!link.opted_in) return;
 
   let reply: string;
+  let image: string | undefined;
   let actionId: string | undefined;
   if (msg.type !== "text") {
     reply = "I can only read text messages for now. Send “help” to see what you can ask.";
@@ -183,6 +184,7 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
         const result = await partnerChat(link.user_id, phone, msg.id, body, msg.context?.id);
         reply = result.text;
         actionId = result.actionId;
+        image = result.image;
       } else reply = await resolveIntent(intent, link.user_id);
     } catch (e) {
       console.error("[whatsapp] intent resolution failed:", e instanceof Error ? e.message : e);
@@ -190,7 +192,7 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
         "Sorry, I couldn't fetch that right now. Please try again or open your Rentalos dashboard.";
     }
   }
-  const sent = await sendTextMessage(phone, reply);
+  const sent = image ? await sendMeterPhoto(phone,image,reply) : await sendTextMessage(phone, reply);
   if (actionId && sent.ok && !sent.mocked) {
     const { error } = await supabaseAdmin
       .from("partner_chat_actions")

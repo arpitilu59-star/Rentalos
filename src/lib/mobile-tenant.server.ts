@@ -594,7 +594,7 @@ export async function meterSubmit(me: string, body: Record<string, unknown>) {
   const a = await admin();
   const t = await assertTenant(a, me, uuid(body.tenant_id));
   const reading = Number(body.reading);
-  if (!Number.isFinite(reading) || reading < 0 || reading > 99_999_999)
+  if (body.reading==null || !/^\d+(?:\.\d{1,2})?$/.test(String(body.reading)) || !Number.isFinite(reading) || reading < 0 || reading > 9_999_999.99)
     throw new Error("Enter the meter reading as a number.");
   const { data: last } = await a
     .from("meter_readings")
@@ -617,7 +617,16 @@ export async function meterSubmit(me: string, body: Record<string, unknown>) {
   let photo_path: string | null = null;
   const b64 = typeof body.photo_base64 === "string" ? body.photo_base64 : "";
   if (b64) {
-    if (b64.length > 8_000_000) throw new Error("Photo is too large.");
+    if (b64.length > 4_600_000) throw new Error("Photo is too large. Crop closely around the digits.");
+    const bytes=Buffer.from(b64,"base64");
+    let clear=false;
+    try{
+      const {checkMeterPhoto}=await import("./tenant-meter-ocr.server");
+      clear=await checkMeterPhoto(bytes,reading);
+    }catch{
+      throw new Error("Photo verification is temporarily unavailable. Please retry.");
+    }
+    if(!clear)throw new Error("Take a clear close-up of just the meter digits. Check the number and decimal point and try again.");
     const path = `${t.owner_id}/${t.room_id}/tenant-${Date.now()}.jpg`;
     const { error } = await a.storage
       .from("meter-photos")

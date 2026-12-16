@@ -1,10 +1,20 @@
 {
-  "regions": ["icn1"],
+  "regions": [
+    "icn1"
+  ],
   "buildCommand": "vite build --config vite.config.vercel.ts",
   "framework": null,
   "redirects": [
-    { "source": "/downloads/tenant.apk", "destination": "https://github.com/arpitilu59-star/Rentalos/releases/download/android-1.4.1/RentalOS-1.4.1.apk", "permanent": false },
-    { "source": "/downloads/landlord.apk", "destination": "https://github.com/arpitilu59-star/Rentalos/releases/download/android-1.4.1/RentalOS-Partner-1.4.1.apk", "permanent": false }
+    {
+      "source": "/downloads/tenant.apk",
+      "destination": "https://github.com/arpitilu59-star/Rentalos/releases/download/android-1.5.0/RentalOS-1.5.0.apk",
+      "permanent": false
+    },
+    {
+      "source": "/downloads/landlord.apk",
+      "destination": "https://github.com/arpitilu59-star/Rentalos/releases/download/android-1.5.0/RentalOS-Partner-1.5.0.apk",
+      "permanent": false
+    }
   ],
   "outputDirectory": null,
   "installCommand": "npm install"

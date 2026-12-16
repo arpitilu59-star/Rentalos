@@ -176,3 +176,11 @@ export async function sendTextMessage(toE164: string, body: string): Promise<Sen
     "text",
   );
 }
+
+export async function sendMeterPhoto(phone:string,link:string,caption:string):Promise<SendResult>{
+ const to=toMetaPhone(phone);
+ const url=new URL(link);
+ if(!to||url.protocol!=="https:"||url.origin!==new URL(process.env.SUPABASE_URL!).origin||!url.pathname.startsWith("/storage/v1/object/sign/meter-photos/"))
+   return {ok:false,error:"Invalid photo reference",retryable:false};
+ return post({to,type:"image",image:{link,caption:caption.slice(0,1000)}},"meter photo");
+}

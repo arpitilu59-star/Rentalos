@@ -22,7 +22,7 @@ const cache=new Map<string,{until:number;value:Promise<Place[]>}>();
 async function find(lat:number,lon:number){
  const point=lat.toFixed(4)+","+lon.toFixed(4);
  const query='[out:json][timeout:8];(nwr(around:5000,'+point+')["amenity"~"^(bank|atm|clinic|hospital|pharmacy|school|bus_station)$"];node(around:5000,'+point+')["highway"="bus_stop"];);out center;';
- const res=await fetch("https://overpass-api.de/api/interpreter?data="+encodeURIComponent(query),{signal:AbortSignal.timeout(11000),headers:{"User-Agent":"RentalOS/1.0 (+https://www.rentalos.in/contact)","Accept":"application/json"}});
+ const res=await fetch("https://overpass.openstreetmap.fr/api/interpreter?data="+encodeURIComponent(query),{signal:AbortSignal.timeout(11000),headers:{"User-Agent":"RentalOS/1.0 (+https://www.rentalos.in/contact)","Accept":"application/json"}});
  if(!res.ok)throw new Error("Map data unavailable");
  const data=await res.json();
  if(!Array.isArray(data.elements)||data.remark)throw new Error("Incomplete map data");

@@ -65,7 +65,7 @@ export function containsName(sentence: string, name: string) {
   return !!clean && (" " + normalize(sentence) + " ").includes(" " + clean + " ");
 }
 export function actionConfirmation(s: string) {
-  const match = /^(haan|ha|yes|confirm|हाँ|हां|cancel|nahi|नहीं)(?:\s+([0-9a-f]{8}))?[.!]?$/iu.exec(
+  const match = /^(haan|ha|yes|done|confirm|हाँ|हां|cancel|nahi|नहीं)(?:\s+([0-9a-f]{8}))?[.!]?$/iu.exec(
     s.trim(),
   );
   return match

@@ -1,3 +1,4 @@
+import {TenantMeterPhoto} from "@/components/TenantMeterPhoto";
 import { createFileRoute, useParams } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -15,6 +16,7 @@ function Page() {
   return (
     <TenantShell>
       <div className="flex items-center gap-2 mb-4"><Gauge className="size-5" /><h1 className="text-2xl font-semibold tracking-tight">Meter Readings</h1></div>
+      {data?.tenant?.active && <TenantMeterPhoto id={tenantId}/>}
       {isLoading ? <div className="py-20 grid place-items-center"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
       : !data?.meters?.length ? <div className="py-20 text-center text-sm text-muted-foreground">No readings yet.</div>
       : (
