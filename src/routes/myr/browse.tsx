@@ -244,6 +244,8 @@ function BrowsePage() {
   const nav = Route.useNavigate();
   const [items, setItems] = useState<PublicRoom[]>([]);
   const [total, setTotal] = useState<number | null>(null);
+  const [interactive,setInteractive] = useState(false);
+  useEffect(()=>setInteractive(true),[]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [allCities, setAllCities] = useState<string[]>([]);
@@ -423,8 +425,9 @@ function BrowsePage() {
 
         <form
           onSubmit={apply}
-          className="bg-card border border-border p-3 rounded-2xl shadow-card mb-3 space-y-3"
+          className="bg-card border border-border p-3 rounded-2xl shadow-card mb-3"
         >
+          <fieldset disabled={!interactive} aria-busy={!interactive} className="min-w-0 space-y-3 disabled:opacity-60">
           <div className="grid grid-cols-2 md:grid-cols-[1fr_1fr_1fr_auto] gap-2 items-start">
             <CityPicker value={city} cities={allCities} onSelect={(c) => setCity(c)} />
 
@@ -528,6 +531,7 @@ function BrowsePage() {
               </select>
             </label>
           </div>
+          </fieldset>
         </form>
 
         <div

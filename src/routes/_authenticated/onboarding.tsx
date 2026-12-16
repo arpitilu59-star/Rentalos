@@ -3,7 +3,7 @@ import { propertyIssue, type ListingDetails } from "@/lib/property-types";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { getOwnerId } from "@/lib/db";
+import { useLandlordOwner } from "@/lib/landlord-owner";
 import { Loader2, Check } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({ component: Onboarding });
@@ -29,27 +29,43 @@ function Onboarding() {
   const [p_city, setPCity] = useState("");
   const [p_address, setPAddress] = useState("");
 
+  const owner_id = useLandlordOwner();
+  const [loadAttempt,setLoadAttempt] = useState(0);
+  const [ready,setReady] = useState(false);
   useEffect(() => {
-    (async () => {
-      const { data } = await supabase.auth.getUser();
-      setName(data.user?.user_metadata?.full_name ?? "");
-      const { data: prof } = await supabase.from("profiles").select("*").maybeSingle();
-      if (prof?.full_name && prof?.phone) setStep(2);
-      if (prof) {
-        setName(prof.full_name ?? "");
-        setPhone(prof.phone ?? "");
-        setCity(prof.city ?? "");
-        setAddress(prof.address ?? "");
-        setBiz(prof.business_name ?? "");
-        setUpi(prof.upi_id ?? "");
+    const controller = new AbortController();
+    let live = true;
+    setReady(false);
+    setError(null);
+    const timeout = setTimeout(()=>controller.abort(),10000);
+    async function loadProfile() {
+      try {
+        const {data:prof,error} = await supabase.from("profiles")
+          .select("full_name,phone,city,address,business_name,upi_id")
+          .eq("id",owner_id).abortSignal(controller.signal).maybeSingle();
+        if (!live) return;
+        if (error) throw error;
+        setName(prof?.full_name ?? "");
+        setPhone(prof?.phone ?? "");
+        setCity(prof?.city ?? "");
+        setAddress(prof?.address ?? "");
+        setBiz(prof?.business_name ?? "");
+        setUpi(prof?.upi_id ?? "");
+        if (prof?.full_name && prof.phone) setStep(2);
+        setReady(true);
+      } catch {
+        if(live) setError("Could not load your profile.");
+      } finally {
+        clearTimeout(timeout);
       }
-    })();
-  }, []);
+    }
+    void loadProfile();
+    return ()=>{live=false; clearTimeout(timeout);controller.abort()};
+  },[owner_id,loadAttempt]);
 
   const saveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true); setError(null);
-    const owner_id = await getOwnerId();
     const { error } = await supabase.from("profiles").upsert({
       id: owner_id, full_name, phone, city, address, business_name, upi_id,
     });
@@ -63,7 +79,6 @@ function Onboarding() {
     const issue=propertyIssue(type,details);
     if(issue) return setError(issue);
     setLoading(true); setError(null);
-    const owner_id = await getOwnerId();
     const { error } = await supabase.from("properties").insert({ owner_id, property_type:type, listing_details:details, name: p_name, city: p_city, address: p_address });
     setLoading(false);
     if (error) setError(error.message);
@@ -86,7 +101,10 @@ function Onboarding() {
         </div>
 
         <div className="rounded-2xl bg-card border border-border p-6 shadow-card">
-          {step === 1 ? (
+          {!ready ? (
+            error ? <p role="alert">{error} <button className="underline" onClick={()=>setLoadAttempt(n=>n+1)}>Try again</button></p>
+              : <p role="status" className="inline-flex items-center gap-2"><Loader2 className="size-4 animate-spin"/> Loading your profile…</p>
+          ) : step === 1 ? (
             <form onSubmit={saveProfile} className="space-y-3">
               <h2 className="text-lg font-semibold">Apke baare me</h2>
               <p className="text-xs text-muted-foreground">Ye bill par dikhega jo tenants ko bheja jayega.</p>

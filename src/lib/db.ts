@@ -24,6 +24,7 @@ export type Profile = {
 
 export type Property = {
   property_type?: string | null;
+  is_public_listing?: boolean;
   listing_details?: unknown;
   id: string;
   owner_id: string;

@@ -199,6 +199,8 @@ function RoomsPage() {
                           ? " — shows again automatically when a tenant leaves"
                           : ""}
                       </span>
+                    ) : r.is_public && !propertyOf(r)?.is_public_listing ? (
+                      <Link to="/properties" className="text-primary underline">Hidden · publish the property first</Link>
                     ) : r.is_public ? (
                       <span className="text-success">Live on Rentalos</span>
                     ) : (
@@ -303,6 +305,11 @@ function RoomsPage() {
             <p className="mt-2 text-sm text-muted-foreground">
               {profile(review) ?? "Add room size and who can rent before publishing."}
             </p>
+            {!propertyOf(review)?.is_public_listing && (
+              <p className="mt-3 rounded-xl bg-muted p-3 text-sm">
+                This property is private. Publish {propName(review.property_id)} in Properties, then return here to publish this unit.
+              </p>
+            )}
             <div className="mt-5 flex flex-wrap gap-3">
               <Button variant="outline" onClick={() => setReview(null)}>
                 Back
@@ -316,14 +323,16 @@ function RoomsPage() {
               >
                 Photos & video
               </Button>
-              <Button
+              {!propertyOf(review)?.is_public_listing && !missingFor(review).length ? (
+                <Button onClick={()=>void nav({to:"/properties"})}>Open properties</Button>
+              ) : <Button
                 onClick={() => {
                   setReview(null);
                   void togglePublish(review);
                 }}
               >
-                {missingFor(review).length ? "Complete room details" : "Publish room"}
-              </Button>
+                {missingFor(review).length ? "Complete room details" : unit(review) ? "Publish unit" : "Publish room"}
+              </Button>}
             </div>
           </section>
         </div>

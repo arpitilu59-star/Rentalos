@@ -11,6 +11,7 @@ export function PhoneEntry({
   role: "tenant" | "landlord";
   legacy: React.ReactNode;
 }) {
+  const [interactive,setInteractive] = useState(false);
   const [useLegacy, setLegacy] = useState(false);
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [number, setNumber] = useState("");
@@ -20,6 +21,7 @@ export function PhoneEntry({
   const [error, setError] = useState("");
   const claim = useServerFn(claimRole);
   useEffect(() => {
+    setInteractive(true);
     const controller = new AbortController();
     const timeout = setTimeout(() => { controller.abort(); setEnabled(false); }, 5000);
     fetch("/api/auth/whatsapp/status", { signal: controller.signal })
@@ -159,7 +161,8 @@ export function PhoneEntry({
             <div className="mt-4 text-sm">
               {enabled === false && <p>WhatsApp sign-in is coming soon. Email sign-in and signup are available today.</p>}
               <button
-                className="mt-2 py-2 font-semibold text-primary"
+                className="mt-2 py-2 font-semibold text-primary disabled:opacity-50"
+                disabled={!interactive}
                 onClick={() => setLegacy(true)}
               >
                 Continue with email
