@@ -1,3 +1,4 @@
+import { openSurvey } from "@/lib/survey-link";
 import { ThemeProvider } from "@/components/ThemePreference";
 import React, { useEffect, useRef, useState } from "react";
 import { View, Image } from "react-native";
@@ -61,7 +62,7 @@ function Gate() {
 
   useEffect(() => {
     if (!ready || !userId) return;
-    return listenForNotificationTaps((link) => router.push(routeForLink(link) as never));
+    return listenForNotificationTaps((link) => openSurvey(link) || router.push(routeForLink(link) as never));
   }, [ready, userId, router]);
 
   const membership = useQuery({

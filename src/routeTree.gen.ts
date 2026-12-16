@@ -21,7 +21,9 @@ import { Route as MyrRouteImport } from './routes/myr'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as ReviewRouteImport } from './routes/review'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as SurveyRouteImport } from './routes/survey'
 import { Route as SystemAdminControlRouteImport } from './routes/system-admin-control'
 import { Route as TenantRouteImport } from './routes/tenant'
 import { Route as AuthenticatedBillsRouteImport } from './routes/_authenticated/bills'
@@ -158,9 +160,19 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReviewRoute = ReviewRouteImport.update({
+  id: '/review',
+  path: '/review',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SurveyRoute = SurveyRouteImport.update({
+  id: '/survey',
+  path: '/survey',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SystemAdminControlRoute = SystemAdminControlRouteImport.update({
@@ -567,7 +579,9 @@ export interface FileRoutesByFullPath {
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/review': typeof ReviewRoute
   '/signup': typeof SignupRoute
+  '/survey': typeof SurveyRoute
   '/system-admin-control': typeof SystemAdminControlRoute
   '/tenant': typeof TenantRouteWithChildren
   '/bills': typeof AuthenticatedBillsRoute
@@ -655,7 +669,9 @@ export interface FileRoutesByTo {
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/review': typeof ReviewRoute
   '/signup': typeof SignupRoute
+  '/survey': typeof SurveyRoute
   '/system-admin-control': typeof SystemAdminControlRoute
   '/bills': typeof AuthenticatedBillsRoute
   '/bookings': typeof AuthenticatedBookingsRoute
@@ -744,7 +760,9 @@ export interface FileRoutesById {
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/review': typeof ReviewRoute
   '/signup': typeof SignupRoute
+  '/survey': typeof SurveyRoute
   '/system-admin-control': typeof SystemAdminControlRoute
   '/tenant': typeof TenantRouteWithChildren
   '/_authenticated/bills': typeof AuthenticatedBillsRoute
@@ -836,7 +854,9 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/privacy'
     | '/reset-password'
+    | '/review'
     | '/signup'
+    | '/survey'
     | '/system-admin-control'
     | '/tenant'
     | '/bills'
@@ -924,7 +944,9 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/privacy'
     | '/reset-password'
+    | '/review'
     | '/signup'
+    | '/survey'
     | '/system-admin-control'
     | '/bills'
     | '/bookings'
@@ -1012,7 +1034,9 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/privacy'
     | '/reset-password'
+    | '/review'
     | '/signup'
+    | '/survey'
     | '/system-admin-control'
     | '/tenant'
     | '/_authenticated/bills'
@@ -1104,7 +1128,9 @@ export interface RootRouteChildren {
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ReviewRoute: typeof ReviewRoute
   SignupRoute: typeof SignupRoute
+  SurveyRoute: typeof SurveyRoute
   SystemAdminControlRoute: typeof SystemAdminControlRoute
   TenantRoute: typeof TenantRouteWithChildren
   LandlordLoginRoute: typeof LandlordLoginRoute
@@ -1197,11 +1223,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/review': {
+      id: '/review'
+      path: '/review'
+      fullPath: '/review'
+      preLoaderRoute: typeof ReviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/signup': {
       id: '/signup'
       path: '/signup'
       fullPath: '/signup'
       preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/survey': {
+      id: '/survey'
+      path: '/survey'
+      fullPath: '/survey'
+      preLoaderRoute: typeof SurveyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/system-admin-control': {
@@ -1951,7 +1991,9 @@ const rootRouteChildren: RootRouteChildren = {
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ReviewRoute: ReviewRoute,
   SignupRoute: SignupRoute,
+  SurveyRoute: SurveyRoute,
   SystemAdminControlRoute: SystemAdminControlRoute,
   TenantRoute: TenantRouteWithChildren,
   LandlordLoginRoute: LandlordLoginRoute,

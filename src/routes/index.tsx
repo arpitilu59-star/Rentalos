@@ -1,3 +1,4 @@
+import {Community,SurveyInvitation} from "@/components/Community";
 import { useQuery } from "@tanstack/react-query";
 import { RentalStories } from "@/components/RentalScenes";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -153,6 +154,7 @@ function MyrLanding() {
         Skip to content
       </a>
       <SiteNavbar />
+      <SurveyInvitation/>
         {signedIn && (
           <div
             className="bg-accent/60 border-b border-border overflow-hidden"
@@ -171,14 +173,12 @@ function MyrLanding() {
             <h1
               className="text-4xl md:text-5xl font-semibold tracking-tight leading-[1.1]"
             >
-              The smarter way to <span className="text-primary">rent, manage and live.</span>
+              See the space. <span className="text-primary">Know the cost.</span>
             </h1>
             <p
               className="mt-4 text-base text-muted-foreground max-w-lg"
             >
-              Find your next place. Manage your rental. Stay connected. RentalOS joins rental
-              discovery with rent, bills, meter readings and maintenance — so renting stays simple
-              for tenants and landlords.
+              Check rent, deposit and extra charges before a visit. Share the breakdown with family. After move-in, track bills and payments together.
             </p>
 
             <form
@@ -319,7 +319,7 @@ function MyrLanding() {
                 Find a place that fits your life.
               </h2>
               <p className="mt-2 text-sm text-muted-foreground">
-                See the room before you visit it — every card plays a short live preview.
+                Watch available room tours and share the rent, deposit and extra charges with someone you trust.
               </p>
             </div>
             <Link to="/myr/browse" className="text-sm font-medium text-primary hover:underline">
@@ -489,6 +489,7 @@ function MyrLanding() {
           </div>
         </section>
 
+        <Community/>
         {/* PRICING */}
         <section className="max-w-6xl mx-auto px-4 py-12">
           <h2 className="text-2xl md:text-3xl font-semibold tracking-tight">
@@ -657,7 +658,7 @@ function RoomCard({ r, compact = false }: { r: PublicRoom; compact?: boolean }) 
         </div>
         {!compact && (
           <div className="mt-2 text-xs font-medium text-primary group-hover:underline">
-            View Room →
+            View space & costs →
           </div>
         )}
       </div>

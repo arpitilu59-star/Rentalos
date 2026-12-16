@@ -1,3 +1,4 @@
+import { openSurvey } from "@/lib/survey-link";
 import { activeLocale } from "@/lib/current-language";
 import React from "react";
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
@@ -56,7 +57,7 @@ export default function Inbox() {
       <ErrorText error={notifs.error} />
       {notifs.data?.length === 0 && <Empty text="Koi notification nahi." />}
       {notifs.data?.map((n) => (
-        <Pressable key={n.id} onPress={() => { if (!n.read_at) read.mutate(n.id); router.push(routeForLink(n.link) as never); }}>
+        <Pressable key={n.id} onPress={() => { if (!n.read_at) read.mutate(n.id); if (openSurvey(n.link)) return; router.push(routeForLink(n.link) as never); }}>
           <Card style={{ opacity: n.read_at ? 0.6 : 1, borderColor: n.read_at ? c.border : c.primary }}>
             <Text style={{ color: c.text, fontWeight: n.read_at ? "600" : "800" }}>{n.title}</Text>
             {n.body ? <Text style={{ color: c.muted, marginTop: 2 }}>{n.body}</Text> : null}

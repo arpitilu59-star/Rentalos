@@ -1,3 +1,4 @@
+import { openSurvey } from "@/lib/survey-link";
 import { useAuth } from "@/lib/auth";
 import { notificationTarget } from "@/lib/notification-link";
 import React, { useEffect } from "react";
@@ -34,7 +35,7 @@ export default function TabsLayout() {
   }, [me.data?.landlord, userId]);
   useEffect(() => {
     if (!me.data?.landlord) return;
-    return listenForNotificationTaps((link) => router.push(notificationTarget({ link }) as never));
+    return listenForNotificationTaps((link) => openSurvey(link) || router.push(notificationTarget({ link }) as never));
   }, [me.data?.landlord, router]);
   const unread = useQuery({
     queryKey: ["unread-count"],

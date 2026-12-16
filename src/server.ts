@@ -171,6 +171,14 @@ export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       const path = new URL(request.url).pathname;
+      if (path === "/api/review") {
+        const {reviewPost}=await import("./lib/community.server");
+        return reviewPost(request);
+      }
+      if (path === "/api/survey") {
+        const {surveyPost}=await import("./lib/community.server");
+        return surveyPost(request);
+      }
       if (path === "/api/auth/password") {
         const { handlePasswordSignin } = await import("./lib/password-signin.server");
         return handlePasswordSignin(request);

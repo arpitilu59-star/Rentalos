@@ -1,3 +1,4 @@
+import { openSurvey } from "@/lib/survey-link";
 import { notificationTarget } from "@/lib/notification-link";
 import { DevicePushSettings } from "@/components/DevicePushSettings";
 import React from "react";
@@ -64,7 +65,7 @@ export default function Notifications() {
         <Pressable
           key={n.id}
           onPress={() => {
-            if (!n.read_at) read.mutate(n.id);
+            if (!n.read_at) read.mutate(n.id); if (openSurvey(n.link)) return;
             router.push(notificationTarget(n) as never);
           }}
         >

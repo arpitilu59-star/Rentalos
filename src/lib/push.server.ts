@@ -9,6 +9,7 @@ type Delivery = Omit<PushNotif, "id"> & {
   token: string;
   ticket_id: string | null;
   attempts: number;
+  prefs?: Prefs | null;
 };
 type ProviderResult = { status: "ok" | "error"; id?: string; details?: { error?: string } };
 
@@ -25,20 +26,19 @@ async function expoRequest<T>(path: string, body: unknown): Promise<T> {
   return result.data;
 }
 
-export async function dispatchPendingPush(limit = 100) {
+export async function dispatchPendingPush(limit = 100, nonce: string|null = null) {
   const admin = await getAdmin();
   const lease = randomUUID();
-  const claim = await admin.rpc("claim_device_push", { _limit: limit, _lease: lease }).throwOnError();
+  const claim = await admin.rpc("take_device_push", { _nonce: nonce, _limit: limit, _lease: lease }).throwOnError();
+  if (claim.data === null) return null;
   const rows = (claim.data ?? []) as Delivery[];
   const counts = { scanned: rows.length, sent: 0, received: 0, removed: 0, deferred: 0, failed: 0 };
   if (!rows.length) return counts;
-  const users = [...new Set(rows.map((row) => row.user_id))];
-  const prefRows = await admin.from("notification_prefs").select("*").in("user_id", users).throwOnError();
-  const prefs = new Map<string, Prefs>(((prefRows.data ?? []) as (Prefs & { user_id: string })[]).map((p) => [p.user_id, p]));
+  // Receipt lookups for previous deliveries must not delay new notifications.
   const tickets = rows.flatMap((row) => row.ticket_id ? [row.ticket_id] : []);
-  const receipts = tickets.length
-    ? await expoRequest<Record<string, ProviderResult>>("getReceipts", { ids: tickets })
-    : {};
+  const receipts: Promise<Record<string,ProviderResult>> = tickets.length
+    ? expoRequest<Record<string,ProviderResult>>("getReceipts", {ids:tickets}).catch(()=>({}))
+    : Promise.resolve({});
   const now = new Date();
 
   async function finish(row: Delivery) {
@@ -51,7 +51,7 @@ export async function dispatchPendingPush(limit = 100) {
     }).eq("id", row.delivery_id).eq("lease", lease).throwOnError();
   }
   async function handle(row: Delivery) {
-    const choice = pushDecision(prefs.get(row.user_id) ?? DEFAULT_PREFS, row.kind, now);
+    const choice = pushDecision(row.prefs ?? DEFAULT_PREFS, row.kind, now);
     if (!isExpoToken(row.token) || choice === "skip") return finish(row);
     if (!row.ticket_id && choice === "defer") {
       counts.deferred++;
@@ -59,7 +59,7 @@ export async function dispatchPendingPush(limit = 100) {
     }
     let result: ProviderResult | undefined;
     if (row.ticket_id) {
-      result = receipts[row.ticket_id];
+      result = (await receipts)[row.ticket_id];
       if (!result) return schedule(row, 15, row.ticket_id);
       if (result.status === "ok") {
         counts.received++;

@@ -1,0 +1,225 @@
+import { useState, useEffect, useRef, lazy, Suspense } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowUpRight, Star, X } from "lucide-react";
+import { publicReviews } from "@/lib/community.functions";
+import { surveyKey, type SurveyForm } from "@/lib/community";
+import { useSurvey } from "./useSurvey";
+const Form = lazy(() => import("./ResponseForm").then((m) => ({ default: m.ResponseForm })));
+
+export function SurveyInvitation() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (location.hash) return;
+    const timer = setTimeout(() => setReady(true), 5500);
+    return () => clearTimeout(timer);
+  }, []);
+  const survey = useSurvey(undefined, ready);
+  const form = survey.data?.form;
+  if (!ready || !form?.popup) return null;
+  return <Invitation key={form.id} form={form} />;
+}
+function Invitation({ form }: { form: SurveyForm }) {
+  const [show, setShow] = useState(false);
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    try {
+      const v = localStorage.getItem(surveyKey(form.id));
+      if (v === "complete" || Number(v) > Date.now()) return;
+    } catch {}
+    if (
+      location.hash ||
+      document.hidden ||
+      document.querySelector('[role="dialog"],dialog[open],video:fullscreen') ||
+      document.activeElement?.matches("input,textarea,select,[contenteditable=true]")
+    )
+      return;
+    setShow(true);
+  }, [form.id]);
+  useEffect(() => {
+    const d = ref.current;
+    if (!show || !d) return;
+    d.showModal();
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = before;
+      d.close();
+    };
+  }, [show]);
+  function dismiss() {
+    setShow(false);
+    try {
+      const k = surveyKey(form.id);
+      if (localStorage.getItem(k) !== "complete")
+        localStorage.setItem(k, String(Date.now() + 7 * 86400000));
+    } catch {}
+  }
+  if (!show) return null;
+  return (
+    <dialog
+      className="m-auto w-[min(94vw,620px)] max-h-[90dvh] overscroll-contain rounded-3xl bg-background text-foreground shadow-2xl backdrop:bg-black/50"
+      ref={ref}
+      aria-label="RentalOS survey"
+      onCancel={(e) => {
+        e.preventDefault();
+        dismiss();
+      }}
+    >
+      <Suspense
+        fallback={
+          <button className="flex gap-2 items-center p-6" onClick={dismiss}>
+            <X />
+            Close
+          </button>
+        }
+      >
+        <Form initial={form} embedded dismiss={dismiss} />
+      </Suspense>
+    </dialog>
+  );
+}
+
+export function Community() {
+  const anchor = useRef<HTMLElement>(null);
+  const [near, setNear] = useState(false);
+  const read = useServerFn(publicReviews);
+  useEffect(() => {
+    if (!anchor.current || !window.IntersectionObserver) {
+      setNear(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setNear(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "480px" },
+    );
+    io.observe(anchor.current);
+    return () => io.disconnect();
+  }, []);
+  const q = useQuery({
+    queryKey: ["public-reviews"],
+    queryFn: () => read(),
+    enabled: near,
+    retry: 1,
+    staleTime: 30000,
+  });
+  const rows = q.data?.rows ?? [];
+  const survey = useSurvey(undefined, near);
+  const count = survey.data?.count;
+  const form = survey.data?.form;
+  return (
+    <section
+      ref={anchor}
+      id="reviews"
+      className="max-w-6xl mx-auto px-4 py-12 scroll-mt-20"
+      aria-labelledby="reviews-title"
+    >
+      <div className="flex flex-wrap justify-between items-end gap-5">
+        <div>
+          <h2 id="reviews-title" className="text-2xl md:text-3xl font-semibold tracking-tight">
+            RentalOS reviews
+          </h2>
+          <p className="text-sm mt-2 max-w-xl text-muted-foreground">
+            {q.data?.reviewCount
+              ? q.data.reviewCount + " " + (q.data.reviewCount === 1 ? "review" : "reviews") + " · "
+              : ""}
+            People share their own experiences. Tell us what worked and what could be better.
+          </p>
+        </div>
+        <a
+          className="inline-flex gap-2 items-center rounded-full py-3 px-5 font-semibold text-primary-foreground bg-primary"
+          href="/review"
+        >
+          Write a review <ArrowUpRight className="size-4" />
+        </a>
+      </div>
+      <div className="mt-5 grid md:grid-cols-3 gap-4">
+        {!near || q.isPending ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            Loading reviews…
+          </p>
+        ) : q.isError ? (
+          <button className="text-primary underline" onClick={() => void q.refetch()}>
+            Retry reviews
+          </button>
+        ) : rows.length ? (
+          rows.map((row, i) => (
+            <figure
+              key={i}
+              className="flex flex-col rounded-3xl border border-border bg-card p-5 gap-4 min-w-0"
+            >
+              <div className="flex gap-1 items-center" aria-label={row.stars + " out of 5 stars"}>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <Star
+                    className={
+                      "size-4 " +
+                      (row.stars >= n ? "text-amber-700 fill-amber-400" : "text-muted-foreground")
+                    }
+                    key={n}
+                  />
+                ))}
+                <span className="ml-1 text-xs">{row.stars}/5</span>
+              </div>
+              <blockquote className="text-base leading-7 [overflow-wrap:anywhere] whitespace-pre-wrap">
+                {row.body}
+              </blockquote>
+              <figcaption className="text-sm mt-auto text-primary font-semibold [overflow-wrap:anywhere]">
+                {row.display_name}
+              </figcaption>
+            </figure>
+          ))
+        ) : (
+          <div className="md:col-span-3 rounded-3xl bg-card border border-border p-5 text-sm">
+            No published reviews here yet. If you’ve tried RentalOS, tell others what worked and
+            what didn’t.
+          </div>
+        )}
+      </div>
+      {survey.isError ? (
+        <button className="underline mt-4" onClick={() => void survey.refetch()}>
+          Retry survey
+        </button>
+      ) : (
+        count != null && (
+          <div className="mt-5 bg-[#103c30] text-[#fff8e8] rounded-[26px] flex gap-5 flex-wrap items-center justify-between p-6 md:p-8">
+            <div className="max-w-lg [overflow-wrap:anywhere]">
+              <p
+                className="text-[#d9edb3] font-semibold flex items-baseline gap-2"
+                aria-live="polite"
+              >
+                <span className="text-3xl tabular-nums">{count.toLocaleString("en-IN")}</span>
+                {count === 1 ? "survey response" : "survey responses"}
+              </p>
+              {form && (
+                <>
+                  <h3 className="text-xl mt-2 font-semibold">{form.title}</h3>
+                  <p className="mt-1 text-sm text-[#dce7d7]">
+                    Your answers stay private. No account needed.
+                  </p>
+                </>
+              )}
+            </div>
+            {form && (
+              <div className="flex gap-3 items-center flex-wrap">
+                <a
+                  href="/survey?source=landing"
+                  className="bg-[#d9edb3] text-[#113f31] rounded-full px-5 py-3 font-semibold text-sm"
+                >
+                  Take the survey
+                </a>
+                <a href="/survey?lang=hi&source=landing" className="underline">
+                  हिन्दी
+                </a>
+              </div>
+            )}
+          </div>
+        )
+      )}
+    </section>
+  );
+}

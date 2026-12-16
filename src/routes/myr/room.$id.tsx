@@ -1,3 +1,4 @@
+import {RentalCost} from "@/components/RentalCost";
 import { nonResidential, propertySummary } from "@/lib/property-types";
 import { recordRoomEvent } from "@/lib/room-engagement";
 import { RoomSaveButton } from "@/components/RoomSaveButton";
@@ -124,6 +125,8 @@ type RoomDetailData = {
   rent_amount: number;
   additional_charges?: { label: string; amount: number }[];
   electricity_per_unit?: number;
+  water_per_person?: number;
+  cleaning_amount?: number;
   myr_amenities: string[] | null;
   occupant_type?: string | null;
   room_size?: string | null;
@@ -171,7 +174,7 @@ function RoomDetail() {
       const { data } = await supabase
         .from("rooms")
         .select(
-          "id, room_number, rent_amount, additional_charges, electricity_per_unit, occupant_type, room_size, myr_amenities, myr_description, myr_deposit, myr_photos, properties!inner(id, name, myr_city, myr_address, city, address, myr_description, property_type, listing_details)",
+          "id, room_number, rent_amount, additional_charges, electricity_per_unit, water_per_person, cleaning_amount, occupant_type, room_size, myr_amenities, myr_description, myr_deposit, myr_photos, properties!inner(id, name, myr_city, myr_address, city, address, myr_description, property_type, listing_details)",
         )
         .eq("id", id)
         .eq("is_public", true)
@@ -317,6 +320,7 @@ function RoomDetail() {
           </div>
         </div>
 
+        <RentalCost room={r}/>
         {/* #9 — money-back guarantee, policy text only */}
         <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 flex items-start gap-2.5 text-xs">
           <Wallet className="size-4 text-primary shrink-0 mt-0.5" />

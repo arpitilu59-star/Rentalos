@@ -1,3 +1,4 @@
+import {CommunityInbox} from "@/components/CommunityInbox";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -24,10 +25,11 @@ function AdminFeedback() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold">Feedback & product analytics</h1>
-        <p className="text-sm text-muted-foreground">User-submitted bugs/ideas and an activation funnel (last 30 days, first-party events only).</p>
+        <h1 className="text-xl font-semibold">Surveys, reviews & feedback</h1>
+        <p className="text-sm text-muted-foreground">Manage your forms, app invitations and public reviews. Support tickets and analytics are below.</p>
       </div>
 
+      <CommunityInbox/>
       <section className="rounded-2xl border border-border bg-card p-4 space-y-2">
         <h2 className="text-sm font-semibold">Activation funnel (distinct users)</h2>
         {f.isLoading ? (
