@@ -173,12 +173,14 @@ function MyrLanding() {
             <h1
               className="text-4xl md:text-5xl font-semibold tracking-tight leading-[1.1]"
             >
-              See the space. <span className="text-primary">Know the cost.</span>
+              The smarter way to <span className="text-primary">rent, manage and live.</span>
             </h1>
             <p
               className="mt-4 text-base text-muted-foreground max-w-lg"
             >
-              Check rent, deposit and extra charges before a visit. Share the breakdown with family. After move-in, track bills and payments together.
+              Find your next place. Manage your rental. Stay connected. RentalOS joins rental
+              discovery with rent, bills, meter readings and maintenance — so renting stays simple
+              for tenants and landlords.
             </p>
 
             <form
