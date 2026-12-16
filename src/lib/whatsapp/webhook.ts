@@ -1,3 +1,5 @@
+import {paymentReport} from "./tenant-payment";
+import {actionConfirmation} from "./partner-intents";
 /**
  * Meta WhatsApp webhook handlers (GET verify + POST events).
  * Design rules:
@@ -179,9 +181,9 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
       const owner =
         trusted &&
         (await (await import("../mobile-landlord.server")).isLandlord(supabaseAdmin, link.user_id));
-      if (owner) {
+      if (owner || (trusted && (paymentReport(body) || actionConfirmation(body)))) {
         const { partnerChat } = await import("./partner-chat.server");
-        const result = await partnerChat(link.user_id, phone, msg.id, body, msg.context?.id);
+        const result = await partnerChat(link.user_id, phone, msg.id, body, msg.context?.id, !owner);
         reply = result.text;
         actionId = result.actionId;
         image = result.image;

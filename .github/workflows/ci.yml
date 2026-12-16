@@ -21,6 +21,15 @@ jobs:
       - run: npm install --no-audit --no-fund
       # webm-fix.test.ts shells out to ffmpeg (with libvpx) to build a sample video.
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      # mobile-i18n imports files from mobile/, whose tsconfig needs the Expo packages (not installed here).
-      - run: npx vitest run --testTimeout=30000 --exclude src/lib/_tests_/mobile-i18n.test.ts
+      # Vitest imports the actual app code. Both app tsconfigs extend expo/tsconfig.base.
+      - name: Install tenant and partner dependencies
+        run: |
+          npm ci --prefix mobile --ignore-scripts --no-audit --no-fund
+          npm ci --prefix landlord --ignore-scripts --no-audit --no-fund
+      - name: Type-check both apps
+        run: |
+          mobile/node_modules/.bin/tsc --noEmit -p mobile
+          landlord/node_modules/.bin/tsc --noEmit -p landlord
+      - name: Test web and app contracts
+        run: npm test
       - run: npm run build

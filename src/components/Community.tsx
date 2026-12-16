@@ -90,6 +90,12 @@ export function Community() {
   const reveal = useRef(false);
   const read = useServerFn(publicReviews);
   useEffect(() => {
+    if(location.hash==="#reviews"){
+      setNear(true);
+      const el=anchor.current;
+      const frame=requestAnimationFrame(()=>el?.scrollIntoView({block:"start"}));
+      return ()=>cancelAnimationFrame(frame);
+    }
     if (!anchor.current || !window.IntersectionObserver) {
       setNear(true);
       return;
@@ -104,7 +110,8 @@ export function Community() {
       { rootMargin: "480px" },
     );
     io.observe(anchor.current);
-    return () => io.disconnect();
+    const fallback=window.setTimeout(()=>{setNear(true);io.disconnect()},2200);
+    return () => {window.clearTimeout(fallback);io.disconnect()};
   }, []);
   const q = useQuery({
     queryKey: ["public-reviews", all],

@@ -1,3 +1,4 @@
+import {paymentReport,paymentCandidate} from "./tenant-payment";
 import {meterIntent,matchReading} from "./meter-intent";
 import { createHash } from "node:crypto";
 import { actionConfirmation, expenseAmount, normalize, partnerIntent } from "./partner-intents";
@@ -19,6 +20,7 @@ const help =
   "Kya karna hai? Aise likhein:\n• Khali rooms dikhao\n• Room 204 ka rent 7500 karo\n• Room 204 mein “WiFi” charge 300 add karo\n• Room 204 ki meter reading 1945 record karo\n• Ravi ka bill banao\n• Repair ka 500 kharcha add karo\n• Booking requests dikhao\n• Complaints dikhao\n• Monthly report dikhao";
 type Command =
   | PartnerChange
+  | {kind:"tenant_proof";bill_id:string;amount:number;ref:string;description:string}
   | {kind:"meter_photo";id:string;reading:number;room_id:string;tenant_id:string}
   | {kind:"payment_decision";id:string;amount:number;decision:"verify"|"reject";bill_id:string}
   | { kind: "expense"; amount: number; category: string; note: string; spent_on: string }
@@ -44,6 +46,7 @@ export async function partnerChat(
   messageId: string,
   body: string,
   contextId?: string,
+  tenantOnly=false,
 ): Promise<Reply> {
   const db = await getAdmin();
   const t = body.slice(0, 600).trim(),
@@ -64,7 +67,17 @@ export async function partnerChat(
         String(data.id).slice(0, 8),
     };
   }
-  if(intentFromPhoto==="photo"){
+  const report=paymentReport(t);
+  if(report){
+    const tenant=await import("../mobile-tenant.server");
+    const {bills}=await tenant.myBills(uid);
+    const bill=paymentCandidate(bills as Array<{id:string;rooms:{room_number:string};status:string;total_amount:number;amount_paid:number|null;due_date:string}>,report);
+    if(!bill)return {text:"Ek hi baaki bill identify nahi hua. Tenant app mein bill chunein aur payment ka proof bhejein."};
+    return propose({kind:"tenant_proof",bill_id:bill.id,amount:report.amount,ref:report.ref,description:t.slice(0,300)},
+     "Room "+bill.rooms.room_number+" · Due "+bill.due_date+" · "+money(report.amount)+" · UPI ref "+report.ref+". Landlord ko verification ke liye bhejein? Bank se paisa transfer nahi hoga.");
+  }
+  if(tenantOnly&&!answer)return {text:"Payment ka amount aur UTR likhein. Example: Room 204 paid Rs 6000 UTR 123456789012"};
+  if(intentFromPhoto==="photo"&&!tenantOnly){
     const {submissions}=await landlord.listMeters(uid);
     const m=matchReading(submissions,t);
     if(!m||!m.photo)return {text:submissions.length?"Ek pending photo identify nahi hui. Room number likhein. Agar do properties mein same number hai toh Partner app mein photo chunein.":"Koi pending meter photo nahi mili."};
@@ -93,6 +106,7 @@ export async function partnerChat(
     if (matches.length !== 1)
       return { text: "Yeh confirmation ab available nahi hai. Kaam dobara likhein." };
     const selected = matches[0];
+    if(tenantOnly && selected.command.kind!=="tenant_proof")return {text:"Tenant payment preview par reply karein."};
     if(intentFromPhoto==="review" && selected.command.kind!=="meter_photo")return {text:"Meter ki photo par reply karein."};
     if(!contextId && !answer.reference && /^done/i.test(t) && selected.command.kind!=="bill")return {text:"Sahi preview par reply karein."};
     const { data: claimed, error: claimError } = await db
@@ -108,6 +122,14 @@ export async function partnerChat(
     if (claimError || !claimed) return { text: "Yeh request expire ya process ho chuki hai." };
     if (!answer.accept) return { text: "Cancel ho gaya." };
     const cmd = selected.command as Command;
+    if(cmd.kind==="tenant_proof"){
+      const tenant=await import("../mobile-tenant.server");
+      const current=await tenant.payInfo(uid,cmd.bill_id);
+      if(current.bill.due<cmd.amount || current.payments.some((p:{upi_ref?:string;verification_status:string})=>p.upi_ref===cmd.ref && p.verification_status!=="rejected"))
+        return {text:"Pehle se submitted payment ya bill amount badal gaya. Tenant app mein check karein."};
+      await tenant.submitProof(uid,{bill_id:cmd.bill_id,amount:cmd.amount,upi_ref:cmd.ref,note:cmd.description});
+      return {text:"Payment details landlord ko verification ke liye bhej di hain. Approval pending hai."};
+    }
     if(cmd.kind==="meter_photo"){
       const {submissions}=await landlord.listMeters(uid);
       const m=submissions.find(s=>s.id===cmd.id&&s.room_id===cmd.room_id&&s.tenant_id===cmd.tenant_id&&s.reading===cmd.reading);
