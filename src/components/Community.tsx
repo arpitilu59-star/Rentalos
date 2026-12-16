@@ -1,17 +1,16 @@
-import { useState, useEffect, useRef, lazy, Suspense } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, Star, X } from "lucide-react";
+import { ArrowUpRight, Star } from "lucide-react";
 import { publicReviews } from "@/lib/community.functions";
 import { surveyKey, type SurveyForm } from "@/lib/community";
 import { useSurvey } from "./useSurvey";
-const Form = lazy(() => import("./ResponseForm").then((m) => ({ default: m.ResponseForm })));
+import {ResponseForm as Form} from "./ResponseForm";
 
 export function SurveyInvitation() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     if (location.hash) return;
-    void import("./ResponseForm");
     const timer = setTimeout(() => setReady(true), 900);
     return () => clearTimeout(timer);
   }, []);
@@ -68,16 +67,8 @@ function Invitation({ form }: { form: SurveyForm }) {
         dismiss();
       }}
     >
-      <Suspense
-        fallback={
-          <button className="flex gap-2 items-center p-6" onClick={dismiss}>
-            <X />
-            Close
-          </button>
-        }
-      >
         <Form initial={form} embedded dismiss={dismiss} />
-      </Suspense>
+
     </dialog>
   );
 }
