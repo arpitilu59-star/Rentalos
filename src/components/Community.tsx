@@ -11,10 +11,11 @@ export function SurveyInvitation() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     if (location.hash) return;
-    const timer = setTimeout(() => setReady(true), 5500);
+    void import("./ResponseForm");
+    const timer = setTimeout(() => setReady(true), 900);
     return () => clearTimeout(timer);
   }, []);
-  const survey = useSurvey(undefined, ready);
+  const survey = useSurvey();
   const form = survey.data?.form;
   if (!ready || !form?.popup) return null;
   return <Invitation key={form.id} form={form} />;
@@ -30,6 +31,7 @@ function Invitation({ form }: { form: SurveyForm }) {
     if (
       location.hash ||
       document.hidden ||
+      document.querySelector('[aria-expanded="true"][aria-controls]') ||
       document.querySelector('[role="dialog"],dialog[open],video:fullscreen') ||
       document.activeElement?.matches("input,textarea,select,[contenteditable=true]")
     )
@@ -82,6 +84,16 @@ function Invitation({ form }: { form: SurveyForm }) {
 
 export function Community() {
   const anchor = useRef<HTMLElement>(null);
+  const rail = useRef<HTMLDivElement>(null);
+  function scroll(direction: number) {
+    const el = rail.current;
+    el?.scrollBy({
+      left: direction * ((el.firstElementChild?.clientWidth ?? 300) + 18),
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  }
   const [near, setNear] = useState(false);
   const read = useServerFn(publicReviews);
   useEffect(() => {
@@ -140,7 +152,36 @@ export function Community() {
           Write a review <ArrowUpRight className="size-4" />
         </a>
       </div>
-      <div className="mt-5 grid md:grid-cols-3 gap-4">
+      {rows.length > 1 && (
+        <div className="flex items-center gap-2 mt-4">
+          <button
+            type="button"
+            className="size-11 rounded-full border bg-card hover:bg-accent"
+            onClick={() => scroll(-1)}
+            aria-label="Previous reviews"
+          >
+            ←
+          </button>
+          <button
+            type="button"
+            className="size-11 rounded-full border bg-card hover:bg-accent"
+            onClick={() => scroll(1)}
+            aria-label="Next reviews"
+          >
+            →
+          </button>
+          <span className="text-xs text-muted-foreground">
+            Swipe or use the arrows to read all {rows.length} reviews
+          </span>
+        </div>
+      )}
+      <div
+        ref={rail}
+        tabIndex={0}
+        role="region"
+        aria-label="All RentalOS reviews"
+        className="mt-4 flex gap-4 overflow-x-auto pb-4 snap-x snap-mandatory overscroll-x-contain"
+      >
         {!near || q.isPending ? (
           <p role="status" className="text-sm text-muted-foreground">
             Loading reviews…
@@ -153,7 +194,7 @@ export function Community() {
           rows.map((row, i) => (
             <figure
               key={i}
-              className="flex flex-col rounded-3xl border border-border bg-card p-5 gap-4 min-w-0"
+              className="flex shrink-0 w-[86%] sm:w-[47%] lg:w-[32%] snap-start flex-col rounded-3xl border border-border bg-card p-5 gap-4 min-w-0"
             >
               <div className="flex gap-1 items-center" aria-label={row.stars + " out of 5 stars"}>
                 {[1, 2, 3, 4, 5].map((n) => (
@@ -172,6 +213,17 @@ export function Community() {
               </blockquote>
               <figcaption className="text-sm mt-auto text-primary font-semibold [overflow-wrap:anywhere]">
                 {row.display_name}
+                <time
+                  dateTime={row.consented_at}
+                  className="block mt-1 text-xs text-muted-foreground font-normal"
+                >
+                  {new Date(row.consented_at).toLocaleDateString("en-IN", {
+                    timeZone: "Asia/Kolkata",
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </time>
               </figcaption>
             </figure>
           ))

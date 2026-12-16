@@ -7,11 +7,11 @@ export function RentalCost({ room }: { room: CostInput & { id: string } }) {
   const { lines, total, caption } = rentalCost(room);
   const url = SITE_URL + "/myr/room/" + room.id;
   const caveat =
-    "Estimate for one full month plus listed fixed charges and deposit. Confirm charge frequency, utilities and final terms with the landlord.";
+    "The advance covers the final month. Electricity and other agreed charges are billed from the following month. The single ₹500 hold is not active yet.";
   const text = [
     "RentalOS · Before your visit",
     ...lines.map(([k, v]) => k + " · " + v),
-    total == null ? caption : "Estimated move-in cost · " + caption,
+    total == null ? caption : "Rent advance · " + caption,
     caveat,
   ].join("\n");
   async function share() {
@@ -57,11 +57,11 @@ export function RentalCost({ room }: { room: CostInput & { id: string } }) {
         ))}
       </dl>
       <div className="mt-2 rounded-xl flex flex-wrap gap-2 px-4 py-3 bg-[#103c30] text-[#fff8e8] justify-between font-semibold">
-        <span>Estimated move-in cost</span>
+        <span>Rent advance</span>
         <span className="text-[#d9edb3]">{caption}</span>
       </div>
       <p className="mt-3 text-xs leading-5 text-muted-foreground">
-        {caveat} Share this with someone you trust before you decide.
+        {caveat} <a href="/rental-policy" className="text-primary underline">Read the rental and move-out policy</a>
       </p>
       {copy === "manual" && (
         <textarea

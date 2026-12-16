@@ -41,7 +41,12 @@ export const evidence = {
 };
 export const sources = ["landing", "whatsapp", "group", "instagram", "app", "direct"] as const;
 export type ReviewRole = "tenant" | "landlord";
-export type PublicReview = { display_name: string; stars: number; body: string };
+export type PublicReview = {
+  consented_at: string;
+  display_name: string;
+  stars: number;
+  body: string;
+};
 export type ModeratedReview = PublicReview & {
   id: string;
   role: ReviewRole;
@@ -137,6 +142,34 @@ export function rentalSteps(role: string): Question[][] {
           ]
         : [q("rent", ["Monthly rent or budget (₹)", "मासिक किराया या बजट (₹)"], "number")]),
     ],
+    role === "landlord"
+      ? [
+          q("building_name", ["Building or property name", "भवन या संपत्ति का नाम"]),
+          q(
+            "building_description",
+            [
+              "Describe your building, facilities and available spaces",
+              "भवन, सुविधाओं और खाली जगह का विवरण दें",
+            ],
+            "paragraph",
+          ),
+        ]
+      : [
+          q("building_name", [
+            "Name of the building where you live",
+            "जिस भवन में आप रहते हैं उसका नाम",
+          ]),
+          q(
+            "landlord_mobile",
+            [
+              "Landlord’s mobile number, only with their permission",
+              "मकान मालिक की अनुमति हो तभी उनका मोबाइल नंबर लिखें",
+            ],
+            "phone",
+            {},
+            false,
+          ),
+        ],
     [
       q(
         "channel",

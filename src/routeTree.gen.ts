@@ -20,6 +20,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as MyrRouteImport } from './routes/myr'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as RentalPolicyRouteImport } from './routes/rental-policy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ReviewRouteImport } from './routes/review'
 import { Route as SignupRouteImport } from './routes/signup'
@@ -153,6 +154,11 @@ const PricingRoute = PricingRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RentalPolicyRoute = RentalPolicyRouteImport.update({
+  id: '/rental-policy',
+  path: '/rental-policy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -578,6 +584,7 @@ export interface FileRoutesByFullPath {
   '/myr': typeof MyrRouteWithChildren
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/rental-policy': typeof RentalPolicyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/review': typeof ReviewRoute
   '/signup': typeof SignupRoute
@@ -668,6 +675,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/rental-policy': typeof RentalPolicyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/review': typeof ReviewRoute
   '/signup': typeof SignupRoute
@@ -759,6 +767,7 @@ export interface FileRoutesById {
   '/myr': typeof MyrRouteWithChildren
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/rental-policy': typeof RentalPolicyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/review': typeof ReviewRoute
   '/signup': typeof SignupRoute
@@ -853,6 +862,7 @@ export interface FileRouteTypes {
     | '/myr'
     | '/pricing'
     | '/privacy'
+    | '/rental-policy'
     | '/reset-password'
     | '/review'
     | '/signup'
@@ -943,6 +953,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/pricing'
     | '/privacy'
+    | '/rental-policy'
     | '/reset-password'
     | '/review'
     | '/signup'
@@ -1033,6 +1044,7 @@ export interface FileRouteTypes {
     | '/myr'
     | '/pricing'
     | '/privacy'
+    | '/rental-policy'
     | '/reset-password'
     | '/review'
     | '/signup'
@@ -1127,6 +1139,7 @@ export interface RootRouteChildren {
   MyrRoute: typeof MyrRouteWithChildren
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
+  RentalPolicyRoute: typeof RentalPolicyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ReviewRoute: typeof ReviewRoute
   SignupRoute: typeof SignupRoute
@@ -1214,6 +1227,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rental-policy': {
+      id: '/rental-policy'
+      path: '/rental-policy'
+      fullPath: '/rental-policy'
+      preLoaderRoute: typeof RentalPolicyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -1990,6 +2010,7 @@ const rootRouteChildren: RootRouteChildren = {
   MyrRoute: MyrRouteWithChildren,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
+  RentalPolicyRoute: RentalPolicyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ReviewRoute: ReviewRoute,
   SignupRoute: SignupRoute,

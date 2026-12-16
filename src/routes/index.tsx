@@ -302,13 +302,13 @@ function MyrLanding() {
                 i: FileText,
               },
             ].map((f) => (
-              <div key={f.t} className="rounded-2xl border border-border bg-card p-5 shadow-card">
+              <a key={f.t} href={f.t==="Verified listings"?"/myr/browse":f.t==="Rental terms"?"/rental-policy":f.t==="Maintenance"||f.t==="Tenant communication"?"/tenant/login":"/for-landlords"} className="rounded-2xl border border-border bg-card p-5 shadow-card hover:border-primary">
                 <div className="size-9 rounded-lg bg-accent text-accent-foreground grid place-items-center">
                   <f.i className="size-4" aria-hidden />
                 </div>
                 <div className="mt-3 font-semibold">{f.t}</div>
                 <p className="text-sm text-muted-foreground mt-1">{f.d}</p>
-              </div>
+              </a>
             ))}
           </div>
         </section>
@@ -351,7 +351,7 @@ function MyrLanding() {
             </div>
           )}
 
-          <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="mt-5 flex overflow-x-auto snap-x snap-mandatory gap-4 pb-4 max-sm:[&>*]:w-[82%] max-sm:[&>*]:shrink-0 max-sm:[&>*]:snap-start sm:grid sm:grid-cols-2 md:grid-cols-4 sm:overflow-visible">
             {loadingRooms ? (
               Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="rounded-2xl border border-border overflow-hidden">
@@ -453,12 +453,8 @@ function MyrLanding() {
                   </span>
                 </div>
                 <div className="mt-3 flex gap-2 text-xs">
-                  <span className="px-3 py-1.5 rounded-lg bg-primary text-primary-foreground font-medium">
-                    Review Reading
-                  </span>
-                  <span className="px-3 py-1.5 rounded-lg border border-border">
-                    Re-upload Photo
-                  </span>
+                  <a href="/meters" className="px-3 py-1.5 rounded-lg bg-primary text-primary-foreground font-medium">Review Reading</a>
+                  <a href="/tenant/login" className="px-3 py-1.5 rounded-lg border border-border">Re-upload Photo</a>
                 </div>
               </div>
 
@@ -480,9 +476,7 @@ function MyrLanding() {
                     <span>Reminders are scheduled automatically.</span>
                   </li>
                 </ul>
-                <div className="mt-3 inline-flex px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-medium">
-                  Review &amp; Prepare Next Bill
-                </div>
+                <a href="/bills" className="mt-3 inline-flex px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-medium">Review &amp; Prepare Next Bill</a>
               </div>
             </div>
             <p className="mt-3 text-[11px] text-muted-foreground">
@@ -583,6 +577,7 @@ function MyrLanding() {
             <Link to="/myr/browse" className="hover:text-foreground">
               Find Rentals
             </Link>
+            <a href="/rental-policy" className="hover:text-foreground">Rental policy</a>
             <a href="/for-landlords" className="hover:text-foreground">
               RentalOS Partner
             </a>
@@ -630,9 +625,7 @@ function RoomCard({ r, compact = false }: { r: PublicRoom; compact?: boolean }) 
       : [];
   const location = r.properties?.myr_city || r.properties?.city || "";
   return (
-    <Link
-      to="/myr/room/$id"
-      params={{ id: r.id }}
+    <a href={"/myr/room/"+r.id}
       className="group block min-w-0 rounded-2xl overflow-hidden bg-card border border-border hover:shadow-elevated transition-shadow focus-visible:outline-none focus-visible:ring-2 ring-ring/60"
     >
       <div className="relative">
@@ -664,6 +657,6 @@ function RoomCard({ r, compact = false }: { r: PublicRoom; compact?: boolean }) 
           </div>
         )}
       </div>
-    </Link>
+    </a>
   );
 }

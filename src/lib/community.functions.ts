@@ -18,14 +18,22 @@ async function forAdmin(me: string) {
 
 export const publicReviews = createServerFn({ method: "GET" }).handler(async () => {
   const db = await (await import("./whatsapp/db")).getAdmin();
-  const reviews = await db
-    .from("rental_reviews")
-    .select("display_name,stars,body", { count: "exact" })
-    .eq("state", "published")
-    .order("consented_at", { ascending: false })
-    .limit(12);
-  if (reviews.error || reviews.count == null) throw new Error("Community data unavailable.");
-  return { rows: (reviews.data ?? []) as PublicReview[], reviewCount: reviews.count };
+  const rows: PublicReview[] = [];
+  let total = 0;
+  do {
+    const result = await db
+      .from("rental_reviews")
+      .select("display_name,stars,body,consented_at", { count: "exact" })
+      .eq("state", "published")
+      .order("consented_at", { ascending: false })
+      .order("id")
+      .range(rows.length, rows.length + 199);
+    if (result.error || result.count == null) throw new Error("Community data unavailable.");
+    total = result.count;
+    if (!result.data?.length) break;
+    rows.push(...(result.data as PublicReview[]));
+  } while (rows.length < total);
+  return { rows, reviewCount: total };
 });
 
 export const communityInbox = createServerFn({ method: "POST" })

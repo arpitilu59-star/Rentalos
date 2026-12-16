@@ -474,6 +474,9 @@ function SurveySteps({
                   delete a.units;
                   delete a.available;
                   delete a.friction;
+                  delete a.building_name;
+                  delete a.building_description;
+                  delete a.landlord_mobile;
                 }
                 return a;
               });

@@ -14,6 +14,7 @@ const base = {
     role: "tenant",
     category: "shop",
     name: "QA Test",
+    building_name: "QA building",
     mobile: "9876500000",
     rent: "1000",
     city: "Jaipur",
@@ -41,9 +42,23 @@ it("checks questions for each role, permission and valid contacts", () => {
     { evidence: "toString" },
     { category: "invalid" },
   ])
-    expect(validatedAnswers(preset, { ...base.answers, ...patch } as Record<string,string>)).toBeNull();
+    expect(
+      validatedAnswers(preset, { ...base.answers, ...patch } as Record<string, string>),
+    ).toBeNull();
+  expect(validatedAnswers(preset, { ...base.answers, landlord_mobile: "123" })).toBeNull();
+  expect(
+    validatedAnswers(preset, { ...base.answers, landlord_mobile: "+919876500001" })
+      ?.landlord_mobile,
+  ).toBe("9876500001");
   const { rent, ...other } = base.answers;
-  const owner = { ...other, role: "landlord", units: "10", available: "2", friction: "dues" };
+  const owner = {
+    ...other,
+    building_description: "Three floors",
+    role: "landlord",
+    units: "10",
+    available: "2",
+    friction: "dues",
+  };
   expect(validatedAnswers(preset, owner)).toBeTruthy();
   expect(validatedAnswers(preset, { ...owner, available: "11" })).toBeNull();
   const form = formSchema.parse({
@@ -87,7 +102,7 @@ it("checks questions for each role, permission and valid contacts", () => {
   ])
     expect(reviewSchema.safeParse({ ...review, ...patch }).success).toBe(false);
 });
-it("keeps unknown deposits distinct from zero, excluding meter and per-person fees", () => {
+it("quotes only a month of advance and never double-charges the planned hold", () => {
   const costs = {
     rent_amount: 6000,
     cleaning_amount: 250,
@@ -95,9 +110,12 @@ it("keeps unknown deposits distinct from zero, excluding meter and per-person fe
     water_per_person: 100,
     additional_charges: [{ label: "Parking", amount: 200.75 }],
   };
-  expect(rentalCost({ ...costs, myr_deposit: null }).total).toBeNull();
-  expect(rentalCost({ ...costs, myr_deposit: 0 }).total).toBe(6450.75);
-  expect(rentalCost({ ...costs, myr_deposit: 3000 }).total).toBe(9450.75);
+  expect(rentalCost({ ...costs, myr_deposit: null }).total).toBe(6000);
+  expect(rentalCost({ ...costs, myr_deposit: 0 }).total).toBe(6000);
+  expect(rentalCost({ ...costs, myr_deposit: 3000 }).total).toBe(6000);
+  expect(
+    rentalCost({ ...costs, myr_deposit: null }).lines.filter((line) => line[1] === "₹500"),
+  ).toHaveLength(1);
 });
 it("keeps survey data private, retries idempotent, reviews pending, and claims push only once with preferences", async () => {
   const db = new PGlite();

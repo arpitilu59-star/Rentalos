@@ -58,7 +58,7 @@ export const Route = createFileRoute("/myr/room/$id")({
       `${r.propertyName}, Room ${r.room_number}`,
       where ? `in ${where}` : null,
       `Rent ${rent}`,
-      r.deposit != null ? `deposit ₹${r.deposit.toLocaleString("en-IN")}` : null,
+      "no separate landlord deposit",
       r.amenities.length ? `Amenities: ${r.amenities.slice(0, 5).join(", ")}` : null,
       r.verified ? "Owner-verified listing" : null,
       "No brokerage on Rentalos.",
@@ -297,11 +297,7 @@ function RoomDetail() {
           <div className="text-right shrink-0">
             <div className="text-2xl font-semibold">{formatINR(Number(r.rent_amount))}</div>
             <div className="text-xs text-muted-foreground">per month</div>
-            {r.myr_deposit != null && (
-              <div className="text-xs text-muted-foreground mt-1">
-                Deposit {formatINR(Number(r.myr_deposit))}
-              </div>
-            )}
+            <a href="/rental-policy" className="text-xs text-primary underline">₹500 hold · planned</a>
             {verifiedAt ? (
               <>
                 <div className="mt-2 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-accent text-xs">
@@ -438,7 +434,7 @@ function RoomDetail() {
         <PublicTermsSection
           propertyId={r.properties?.id ?? null}
           rent={Number(r.rent_amount)}
-          deposit={r.myr_deposit != null ? Number(r.myr_deposit) : null}
+          deposit={0}
         />
 
         {/* #7 — reviews, including "did it match what you saw online" */}
@@ -459,7 +455,7 @@ function RoomDetail() {
           roomId={id}
           propertyId={r.properties?.id ?? null}
           rent={Number(r.rent_amount)}
-          deposit={r.myr_deposit != null ? Number(r.myr_deposit) : null}
+          deposit={0}
           roomProfile={roomProfileLabel(r)}
           onClose={() => setShowBook(false)}
           onDone={() => nav({ to: "/tenant" })}

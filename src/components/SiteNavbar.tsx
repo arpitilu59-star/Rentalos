@@ -11,6 +11,7 @@ const LINKS = [
   { label: "How It Works", to: "/how-it-works" },
   { label: "Pricing", to: "/pricing" },
   { label: "About", to: "/about" },
+  { label:"Reviews", to:"/#reviews" },
 ] as const;
 
 function NavItem({
@@ -23,14 +24,14 @@ function NavItem({
   onClick?: () => void;
 }) {
   return (
-    <Link
-      to={item.to}
+    <a
+      href={item.to}
       className={className}
       onClick={onClick}
-      activeOptions={{ exact: item.to === "/" }}
+
     >
       {item.label}
-    </Link>
+    </a>
   );
 }
 

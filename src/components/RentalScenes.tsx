@@ -62,7 +62,7 @@ export function RentalStories() {
             ],
           ] as const
         ).map(([kind, title, body, to, action]) => (
-          <article
+          <a href={to}
             key={kind}
             className="overflow-hidden rounded-3xl border border-border bg-card transition-shadow hover:shadow-lg"
           >
@@ -72,14 +72,13 @@ export function RentalStories() {
             <div className="p-6">
               <h3 className="text-xl font-semibold leading-snug">{title}</h3>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{body}</p>
-              <Link
-                to={to}
+              <span
                 className="mt-5 inline-flex min-h-11 items-center text-sm font-semibold text-primary"
               >
                 {action} →
-              </Link>
+              </span>
             </div>
-          </article>
+          </a>
         ))}
       </div>
     </section>
