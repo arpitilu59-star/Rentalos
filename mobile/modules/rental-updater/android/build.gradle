@@ -1,0 +1,17 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+group = 'in.rentalos'
+version = '1.0.0'
+android {
+  namespace "com.rentalos.updates"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+dependencies {
+  implementation 'androidx.core:core:1.17.0'
+  implementation 'androidx.profileinstaller:profileinstaller:1.4.0'
+}

@@ -1,3 +1,4 @@
+import {Places} from "@/components/Places";
 import {RentalCost} from "@/components/RentalCost";
 import { nonResidential, propertySummary } from "@/lib/property-types";
 import { recordRoomEvent } from "@/lib/room-engagement";
@@ -12,7 +13,7 @@ import { TermsGate, type GateValue } from "@/components/terms/TermsGate";
 import { PublicTermsSection } from "@/components/terms/PublicTermsSection";
 import type { Terms } from "@/lib/terms/schema";
 import { getCoverVideoId } from "@/lib/live-feed.functions";
-import { reportMismatch, submitRoomReview, listRoomReviews } from "@/lib/trust.functions";
+import { reportMismatch, listRoomReviews } from "@/lib/trust.functions";
 import {
   ArrowLeft,
   MapPin,
@@ -160,31 +161,21 @@ function RoomDetail() {
   const nav = useNavigate();
   const getVideoMeta = useServerFn(getCoverVideoId);
   const doReport = useServerFn(reportMismatch);
-  const doReview = useServerFn(submitRoomReview);
+
   const doListReviews = useServerFn(listRoomReviews);
 
-  const [r, setR] = useState<RoomDetailData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const r = Route.useLoaderData().details as unknown as RoomDetailData | undefined;
   const [showBook, setShowBook] = useState(false);
   const [verifiedAt, setVerifiedAt] = useState<string | null>(null);
   const [showReport, setShowReport] = useState(false);
 
   useEffect(() => {
-    (async () => {
-      const { data } = await supabase
-        .from("rooms")
-        .select(
-          "id, room_number, rent_amount, additional_charges, electricity_per_unit, water_per_person, cleaning_amount, occupant_type, room_size, myr_amenities, myr_description, myr_deposit, myr_photos, properties!inner(id, name, myr_city, myr_address, city, address, myr_description, property_type, listing_details)",
-        )
-        .eq("id", id)
-        .eq("is_public", true)
-        .maybeSingle();
-      setR(data as unknown as RoomDetailData);
-      setLoading(false);
-
-      const meta = await getVideoMeta({ data: { target: { kind: "room", id } } });
-      if (meta.id) setVerifiedAt(meta.verifiedAt);
-    })();
+    let active=true;
+    setVerifiedAt(null);
+    void getVideoMeta({data:{target:{kind:"room",id}}}).then(meta=>{
+      if(active && meta.id)setVerifiedAt(meta.verifiedAt);
+    }).catch(()=>{});
+    return ()=>{active=false};
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -214,12 +205,6 @@ function RoomDetail() {
     if (u.searchParams.get("book") === "1") setShowBook(true);
   }, []);
 
-  if (loading)
-    return (
-      <div className="min-h-screen grid place-items-center bg-background">
-        <Loader2 className="size-6 animate-spin text-muted-foreground" />
-      </div>
-    );
   if (!r)
     return (
       <div className="min-h-screen grid place-items-center bg-background text-sm">
@@ -335,6 +320,7 @@ function RoomDetail() {
           </p>
         )}
 
+        <Places roomId={id}/>
         {r.myr_amenities && r.myr_amenities.length > 0 && (
           <section>
             <h2 className="font-semibold mb-2">Amenities</h2>
@@ -438,7 +424,7 @@ function RoomDetail() {
         />
 
         {/* #7 — reviews, including "did it match what you saw online" */}
-        <ReviewsSection roomId={r.id} doListReviews={doListReviews} doReview={doReview} />
+        <ReviewsSection roomId={r.id} doListReviews={doListReviews} />
 
         <div className="sticky bottom-4 max-w-md mx-auto">
           <button
@@ -552,11 +538,10 @@ function ReportModal({
 function ReviewsSection({
   roomId,
   doListReviews,
-  doReview,
 }: {
   roomId: string;
   doListReviews: ReturnType<typeof useServerFn<typeof listRoomReviews>>;
-  doReview: ReturnType<typeof useServerFn<typeof submitRoomReview>>;
+
 }) {
   const [reviews, setReviews] = useState<
     {
@@ -568,13 +553,6 @@ function ReviewsSection({
     }[]
   >([]);
   const [matchedPct, setMatchedPct] = useState<number | null>(null);
-  const [showForm, setShowForm] = useState(false);
-  const [rating, setRating] = useState(5);
-  const [matched, setMatched] = useState<"yes" | "no" | "">("");
-  const [body, setBody] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-
   const load = async () => {
     const res = await doListReviews({ data: { room_id: roomId } });
     setReviews(res.reviews);
@@ -585,30 +563,6 @@ function ReviewsSection({
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roomId]);
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!matched) return;
-    setBusy(true);
-    setErr(null);
-    try {
-      await doReview({
-        data: {
-          room_id: roomId,
-          rating,
-          body: body || undefined,
-          matched_expectations: matched === "yes",
-        },
-      });
-      setShowForm(false);
-      setBody("");
-      await load();
-    } catch (e) {
-      setErr((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <section>
@@ -621,71 +575,9 @@ function ReviewsSection({
             </span>
           )}
         </h2>
-        <button
-          onClick={() => setShowForm((s) => !s)}
-          className="text-xs text-primary font-medium hover:underline"
-        >
-          Write a review
-        </button>
       </div>
-
-      {showForm && (
-        <form
-          onSubmit={submit}
-          className="rounded-xl border border-border bg-card p-4 mb-3 space-y-3"
-        >
-          <div>
-            <div className="text-xs font-medium text-muted-foreground mb-1">
-              Kya room bilkul waisa tha jaisa online dikha?
-            </div>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setMatched("yes")}
-                className={`px-3 py-1.5 rounded-lg text-xs border ${matched === "yes" ? "bg-primary text-primary-foreground border-primary" : "border-border"}`}
-              >
-                Haan, bilkul same
-              </button>
-              <button
-                type="button"
-                onClick={() => setMatched("no")}
-                className={`px-3 py-1.5 rounded-lg text-xs border ${matched === "no" ? "bg-destructive text-destructive-foreground border-destructive" : "border-border"}`}
-              >
-                Nahi, alag tha
-              </button>
-            </div>
-          </div>
-          <div>
-            <div className="text-xs font-medium text-muted-foreground mb-1">Rating</div>
-            <div className="flex gap-1">
-              {[1, 2, 3, 4, 5].map((n) => (
-                <button key={n} type="button" onClick={() => setRating(n)}>
-                  <Star
-                    className={`size-5 ${n <= rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground"}`}
-                  />
-                </button>
-              ))}
-            </div>
-          </div>
-          <textarea
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            rows={2}
-            placeholder="Kuch aur batana hai (optional)"
-            className="w-full px-3 py-2 rounded-lg bg-background border border-input text-sm"
-          />
-          {err && <div className="text-xs text-destructive">{err}</div>}
-          <button
-            disabled={busy || !matched}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-primary text-primary-foreground px-4 py-2 text-sm font-medium disabled:opacity-60"
-          >
-            {busy ? "Submitting…" : "Submit review"}
-          </button>
-        </form>
-      )}
-
       {reviews.length === 0 ? (
-        <p className="text-xs text-muted-foreground">Abhi koi review nahi hai.</p>
+        <p className="text-xs text-muted-foreground">No reviews yet. Current tenants can review this room from their tenant portal.</p>
       ) : (
         <div className="space-y-2">
           {reviews.map((rv) => (
@@ -708,6 +600,7 @@ function ReviewsSection({
                 )}
               </div>
               {rv.body && <p className="text-xs text-muted-foreground mt-1">{rv.body}</p>}
+              <time dateTime={rv.created_at} className="mt-1 block text-xs text-muted-foreground">{new Date(rv.created_at).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"short",year:"numeric"})}</time>
             </div>
           ))}
         </div>

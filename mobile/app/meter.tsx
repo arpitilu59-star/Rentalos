@@ -22,8 +22,9 @@ export default function Meter() {
   const [photo, setPhoto] = useState<{ uri: string; b64: string } | null>(null);
   const [note, setNote] = useState("");
   const [err, setErr] = useState<string | null>(null);
-  const room = q.data?.rooms[0];
-  const waiting = q.data?.submissions.some((s) => s.status === "pending");
+  const [selected, selectRoom]=useState("");
+  const room = q.data?.rooms.find(r=>r.tenant_id===selected) ?? q.data?.rooms[0];
+  const waiting = q.data?.submissions.some((s) => s.tenant_id===room?.tenant_id && s.status === "pending");
 
   const snap = async () => {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
@@ -42,6 +43,7 @@ export default function Meter() {
     <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
       <ErrorText error={q.error} />
       {q.data && !room && <Empty text="Meter reading bhejne ke liye pehle kisi room me tenant hona zaroori hai." />}
+      {(q.data?.rooms.length??0)>1 && q.data?.rooms.map(r=><Button key={r.tenant_id} kind="ghost" title={r.property+" · "+r.room} onPress={()=>{selectRoom(r.tenant_id);setReading("");setPhoto(null);setNote("");setErr(null)}}/>)}
       {room && (
         <Card style={{ gap: 10 }}>
           <Text style={{ color: c.text, fontWeight: "800", fontSize: 16 }}>{room.property} · Room {room.room}</Text>

@@ -1,3 +1,4 @@
+import {REVIEW_PREVIEW} from "./community";
 import { formSchema } from "./community-validation";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -16,7 +17,7 @@ async function forAdmin(me: string) {
   return db;
 }
 
-export const publicReviews = createServerFn({ method: "GET" }).handler(async () => {
+export const publicReviews = createServerFn({ method: "GET" }).inputValidator((raw: {all:boolean})=>z.object({all:z.boolean()}).parse(raw)).handler(async ({data}) => {
   const db = await (await import("./whatsapp/db")).getAdmin();
   const rows: PublicReview[] = [];
   let total = 0;
@@ -27,12 +28,12 @@ export const publicReviews = createServerFn({ method: "GET" }).handler(async () 
       .eq("state", "published")
       .order("consented_at", { ascending: false })
       .order("id")
-      .range(rows.length, rows.length + 199);
+      .range(rows.length, data.all ? rows.length + 199 : REVIEW_PREVIEW-1);
     if (result.error || result.count == null) throw new Error("Community data unavailable.");
     total = result.count;
     if (!result.data?.length) break;
     rows.push(...(result.data as PublicReview[]));
-  } while (rows.length < total);
+  } while (data.all && rows.length < total);
   return { rows, reviewCount: total };
 });
 

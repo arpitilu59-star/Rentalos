@@ -1,3 +1,4 @@
+import {RoomFeedback,Nearby} from "@/components/StayReviews";
 import { nonResidential, propertySummary } from "@/lib/property-types";
 import React, { useCallback, useState } from "react";
 import {
@@ -146,10 +147,12 @@ export default function RoomScreen() {
             <Text style={{ color: c.muted, fontSize: 14, fontWeight: "500" }}> / month</Text>
           </Text>
           {(r.additional_charges ?? []).map((charge: {label: string; amount: number}, i: number) => <Text key={i} style={{ color: c.text, marginTop: 6 }}>{charge.label}: {inr(charge.amount)} / month</Text>)}
-          {r.myr_deposit != null && (
-            <Text style={{ color: c.muted, marginTop: 2 }}>Deposit {inr(r.myr_deposit)}</Text>
-          )}
+          <Text style={{color:c.muted,marginTop:8}}>One month’s rent in advance, adjusted against the last month. No landlord security deposit. Electricity is billed after use.</Text>
+          <Text style={{color:c.muted,marginTop:6}}>Planned ₹500 RentalOS hold per confirmed room. Not collected yet.</Text>
+          <Button kind="ghost" title="Rental policy" onPress={()=>Linking.openURL(WEB+"/rental-policy")}/>
         </Card>
+        <Nearby room={r.id}/>
+        <RoomFeedback room={r.id}/>
         {r.myr_description ? (
           <Text style={{ color: c.text, lineHeight: 21 }}>{r.myr_description}</Text>
         ) : null}
@@ -198,7 +201,7 @@ export default function RoomScreen() {
           </View>
         )}
         <Text style={{ color: c.muted, fontSize: 12 }}>
-          Booking se pehle owner ke rental terms (rent, deposit, house rules) padhna aur accept
+          Booking se pehle owner ke rental terms (rent, house rules) padhna aur accept
           karna zaroori hai.
         </Text>
         <View style={{ flexDirection: "row", gap: 8 }}>

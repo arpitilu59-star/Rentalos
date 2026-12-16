@@ -1,3 +1,5 @@
+import {openNotice} from "@/lib/open-notice";
+import {UpdateButton} from "@/components/AppUpdate";
 import { signOutFromDevice } from "@/lib/push";
 import { WhatsAppProfile } from "@/components/WhatsAppProfile";
 import {ProfileEmail} from "@/components/ProfileEmail";
@@ -185,6 +187,9 @@ export default function Settings() {
         {tab === "Appearance" && <ThemePicker />}
         {tab === "Account" && (
           <>
+            <UpdateButton/>
+            <Button kind="ghost" title="Take the survey" onPress={()=>openNotice({link:"/survey"},"landlord",router)}/>
+            <Button kind="ghost" title="Review RentalOS" onPress={()=>openNotice({link:"/review"},"landlord",router)}/>
             {link("Plan & features", "/subscription")}
             {link("Partner CSV import", "/partner-import")}
             <Button

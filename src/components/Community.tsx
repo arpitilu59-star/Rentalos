@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Star } from "lucide-react";
 import { publicReviews } from "@/lib/community.functions";
-import { surveyKey, type SurveyForm } from "@/lib/community";
+import { REVIEW_PREVIEW, surveyKey, type SurveyForm } from "@/lib/community";
 import { useSurvey } from "./useSurvey";
 import {ResponseForm as Form} from "./ResponseForm";
 
@@ -86,6 +86,8 @@ export function Community() {
     });
   }
   const [near, setNear] = useState(false);
+  const [all,expand] = useState(false);
+  const reveal = useRef(false);
   const read = useServerFn(publicReviews);
   useEffect(() => {
     if (!anchor.current || !window.IntersectionObserver) {
@@ -105,8 +107,9 @@ export function Community() {
     return () => io.disconnect();
   }, []);
   const q = useQuery({
-    queryKey: ["public-reviews"],
-    queryFn: () => read(),
+    queryKey: ["public-reviews", all],
+    queryFn: () => read({data:{all}}),
+    placeholderData: previous=>previous,
     enabled: near,
     retry: 1,
     staleTime: 15000,
@@ -114,6 +117,13 @@ export function Community() {
     refetchInterval: 30000,
   });
   const rows = q.data?.rows ?? [];
+  useEffect(()=>{
+    if(!reveal.current || q.isPlaceholderData || rows.length<=REVIEW_PREVIEW)return;
+    reveal.current=false;
+    const first=rail.current?.children[REVIEW_PREVIEW] as HTMLElement|undefined;
+    first?.focus({preventScroll:true});
+    first?.scrollIntoView({inline:"start",block:"nearest",behavior:"instant"});
+  },[q.isPlaceholderData,rows.length]);
   const survey = useSurvey(undefined, near);
   const count = survey.data?.count;
   const form = survey.data?.form;
@@ -144,7 +154,7 @@ export function Community() {
         </a>
       </div>
       {rows.length > 1 && (
-        <div className="flex items-center gap-2 mt-4">
+        <div className="flex items-center flex-wrap gap-2 mt-4">
           <button
             type="button"
             className="size-11 rounded-full border bg-card hover:bg-accent"
@@ -162,12 +172,24 @@ export function Community() {
             →
           </button>
           <span className="text-xs text-muted-foreground">
-            Swipe or use the arrows to read all {rows.length} reviews
+            Swipe or use the arrows · {rows.length} of {q.data?.reviewCount} reviews
           </span>
+          {(q.data?.reviewCount??0)>REVIEW_PREVIEW && (
+            <button type="button" className="min-h-11 px-4 rounded-full border border-primary text-primary font-semibold text-sm hover:bg-accent sm:ml-auto"
+              aria-expanded={all} aria-controls="review-rail" disabled={q.isPlaceholderData}
+              onClick={()=>{
+                reveal.current=!all;
+                if(all)rail.current?.scrollTo({left:0});
+                expand(!all);
+              }}>
+              {all?(q.isPlaceholderData?"Loading reviews…":"Show first 15"):"See all reviews"}
+            </button>
+          )}
         </div>
       )}
       <div
         ref={rail}
+        id="review-rail"
         tabIndex={0}
         role="region"
         aria-label="All RentalOS reviews"
@@ -183,7 +205,7 @@ export function Community() {
           </button>
         ) : rows.length ? (
           rows.map((row, i) => (
-            <figure
+            <figure tabIndex={-1}
               key={i}
               className="flex shrink-0 w-[86%] sm:w-[47%] lg:w-[32%] snap-start flex-col rounded-3xl border border-border bg-card p-5 gap-4 min-w-0"
             >

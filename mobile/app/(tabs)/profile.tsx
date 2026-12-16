@@ -1,3 +1,5 @@
+import {openNotice} from "@/lib/open-notice";
+import {UpdateButton} from "@/components/AppUpdate";
 import { signOutFromDevice } from "@/lib/push";
 import { WhatsAppProfile } from "@/components/WhatsAppProfile";
 import {ProfileEmail} from "@/components/ProfileEmail";
@@ -142,6 +144,9 @@ export default function Profile() {
         <Text style={{ color: c.muted, fontSize: 12, fontWeight: "700" }}>Language</Text>
         <LangPicker />
         <ThemePicker />
+        <UpdateButton/>
+            <Button kind="ghost" title="Take the survey" onPress={()=>openNotice({link:"/survey"},"tenant",router)}/>
+            <Button kind="ghost" title="Review RentalOS" onPress={()=>openNotice({link:"/review"},"tenant",router)}/>
       </Card>
       <Button
         kind="ghost"

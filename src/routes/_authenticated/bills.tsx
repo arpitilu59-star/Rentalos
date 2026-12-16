@@ -73,6 +73,16 @@ function BillsPage() {
     status: "all",
   });
   const [showForm, setShowForm] = useState(false);
+  const [draftFor,setDraftFor]=useState("");
+  useEffect(()=>{
+    const requested=new URLSearchParams(window.location.search).get("draftFor");
+    if(!requested || !tenants.length || !rooms.length || !settings)return;
+    const current=tenants.find(t=>t.id===requested);
+    if(current && rooms.some(r=>r.id===current.room_id)){
+      setDraftFor(requested);setShowForm(true);
+      window.history.replaceState(window.history.state,"",window.location.pathname);
+    }
+  },[tenants,rooms,settings]);
   const [payFor, setPayFor] = useState<BillRow | null>(null);
 
   const load = async () => {
@@ -236,14 +246,14 @@ function BillsPage() {
       </div>
 
       {showForm && settings && (
-        <GenerateBillForm
+        <GenerateBillForm draftFor={draftFor}
           rooms={rooms}
           tenants={tenants}
           readings={readings}
           settings={settings}
-          onClose={() => setShowForm(false)}
+          onClose={() => {setShowForm(false);setDraftFor("")}}
           onSaved={() => {
-            setShowForm(false);
+            setShowForm(false);setDraftFor("");
             load();
           }}
         />
@@ -720,6 +730,7 @@ function RecordPaymentForm({
 }
 
 function GenerateBillForm({
+  draftFor,
   rooms,
   tenants,
   readings,
@@ -727,6 +738,7 @@ function GenerateBillForm({
   onClose,
   onSaved,
 }: {
+  draftFor:string;
   rooms: Room[];
   tenants: Tenant[];
   readings: MeterReading[];
@@ -734,9 +746,9 @@ function GenerateBillForm({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const [room_id, setRoom] = useState(rooms[0]?.id ?? "");
+  const [room_id, setRoom] = useState(tenants.find(t=>t.id===draftFor)?.room_id ?? rooms[0]?.id ?? "");
   const roomTenants = tenants.filter((t) => t.room_id === room_id);
-  const [tenant_id, setTenant] = useState<string>(roomTenants[0]?.id ?? "");
+  const [tenant_id, setTenant] = useState<string>(draftFor || (roomTenants[0]?.id ?? ""));
   const room = rooms.find((r) => r.id === room_id);
   const tenant = tenants.find((t) => t.id === tenant_id);
   const roomReadings = readings.filter((r) => r.room_id === room_id);

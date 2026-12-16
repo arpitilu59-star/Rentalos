@@ -106,7 +106,7 @@ export async function signOutFromDevice() {
   return supabase.auth.signOut();
 }
 
-export function listenForNotificationTaps(onLink: (link: string | undefined) => void): () => void {
+export function listenForNotificationTaps(onLink: (notice: import("./notification-destination").Notice) => void): () => void {
   let remove: (() => void) | undefined;
   let cancelled = false;
   void notifications().then((N) => {
@@ -118,8 +118,9 @@ export function listenForNotificationTaps(onLink: (link: string | undefined) => 
       if (handled === request.identifier) return;
       handled = request.identifier;
       N.clearLastNotificationResponse();
-      const link = request.content.data?.link;
-      onLink(typeof link === "string" ? link : undefined);
+      const data=request.content.data;
+      const str=(value:unknown)=>typeof value==="string"?value:undefined;
+      onLink({link:str(data?.link),kind:str(data?.kind),id:str(data?.id),title:request.content.title??undefined,body:request.content.body});
     };
     const sub = N.addNotificationResponseReceivedListener(respond);
     remove = () => sub.remove();

@@ -1,5 +1,4 @@
-import { openSurvey } from "@/lib/survey-link";
-import { notificationTarget } from "@/lib/notification-link";
+import {openNotice} from "@/lib/open-notice";
 import { DevicePushSettings } from "@/components/DevicePushSettings";
 import React from "react";
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
@@ -13,7 +12,7 @@ import { SkeletonList } from "@/components/Skeleton";
 import { useColors, dmy } from "@/theme";
 
 type N = {
-  id: string;
+  kind:string;id: string;
   title: string;
   body: string | null;
   link: string | null;
@@ -26,11 +25,11 @@ export default function Notifications() {
   const router = useRouter();
   const qc = useQueryClient();
   const q = useQuery({
-    queryKey: ["notifs"],
+    queryKey: ["notifs"],staleTime:0,refetchInterval:20000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("myr_notifications")
-        .select("id, title, body, link, created_at, read_at")
+        .select("id, kind, title, body, link, created_at, read_at").or("target_app.is.null,target_app.eq.landlord")
         .order("created_at", { ascending: false })
         .limit(60);
       if (error) throw new Error(error.message);
@@ -65,8 +64,7 @@ export default function Notifications() {
         <Pressable
           key={n.id}
           onPress={() => {
-            if (!n.read_at) read.mutate(n.id); if (openSurvey(n.link)) return;
-            router.push(notificationTarget(n) as never);
+            if (!n.read_at) read.mutate(n.id); openNotice(n,"landlord",router);
           }}
         >
           <Card style={{ gap: 3, borderColor: n.read_at ? c.border : c.primary }}>

@@ -1,3 +1,4 @@
+import {AdminBroadcast} from "@/components/AdminBroadcast";
 import {CommunityInbox} from "@/components/CommunityInbox";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -29,6 +30,7 @@ function AdminFeedback() {
         <p className="text-sm text-muted-foreground">Manage your forms, app invitations and public reviews. Support tickets and analytics are below.</p>
       </div>
 
+      <AdminBroadcast/>
       <CommunityInbox/>
       <section className="rounded-2xl border border-border bg-card p-4 space-y-2">
         <h2 className="text-sm font-semibold">Activation funnel (distinct users)</h2>

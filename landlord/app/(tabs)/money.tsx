@@ -283,6 +283,7 @@ function Verify() {
 }
 
 type M = {
+  tenant_id:string;
   id: string;
   reading: number;
   note: string | null;
@@ -414,13 +415,13 @@ function Meters() {
             <View style={{ flexDirection: "row", gap: 8 }}>
               <Button
                 kind="danger"
-                title="Reject"
+                title="Reject" disabled={decide.isPending}
                 onPress={() => decide.mutate({ id: m.id, approve: false })}
                 style={{ flex: 1, paddingVertical: 10 }}
               />
               <Button
                 title={changed ? "Badal ke approve" : "Approve ✓"}
-                disabled={lower || cmp.value == null || cmp.errors.length > 0}
+                disabled={decide.isPending || lower || cmp.value == null || cmp.errors.length > 0}
                 onPress={() =>
                   decide.mutate({
                     id: m.id,
@@ -431,6 +432,12 @@ function Meters() {
                 style={{ flex: 1, paddingVertical: 10 }}
               />
             </View>
+            {m.tenant_id && <Button title="Approve & review bill" kind="ghost"
+              disabled={decide.isPending || lower || cmp.value==null || cmp.errors.length>0}
+              onPress={()=>decide.mutate({id:m.id,approve:true,reading:Number(cmp.value)},{onSuccess:()=>{
+                qc.removeQueries({queryKey:["bill-draft",m.tenant_id]});
+                router.push({pathname:"/bill-new",params:{tenant_id:m.tenant_id}});
+              }})}/>}
           </Card>
         );
       })}

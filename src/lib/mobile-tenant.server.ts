@@ -706,6 +706,7 @@ export async function myStay(me: string) {
       .slice(1)
       .map((r, i) => ({ date: r.date, units: Math.max(0, r.reading - list[i].reading) }));
     stays.push({
+      room_id: t.room_id as string,
       tenant_id: t.id as string,
       name: t.name as string,
       move_in_date: t.move_in_date as string,

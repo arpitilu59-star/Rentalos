@@ -1,4 +1,6 @@
-import { openSurvey } from "@/lib/survey-link";
+import {AppUpdate} from "@/components/AppUpdate";
+import {openNotice} from "@/lib/open-notice";
+import {api as noticeApi} from "@/lib/api";
 import { ThemeProvider } from "@/components/ThemePreference";
 import React, { useEffect, useRef, useState } from "react";
 import { View, Image } from "react-native";
@@ -14,7 +16,6 @@ import { biometricAvailable, getBiometricOn, unlock } from "@/lib/security";
 import { Button } from "@/components/ui";
 import { configured, supabase } from "@/lib/supabase";
 import { LangProvider, useT } from "@/lib/i18n";
-import { routeForLink } from "@/lib/links";
 import { OnboardingProvider, useOnboarding } from "@/lib/onboarding";
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 20_000 } } });
@@ -60,11 +61,6 @@ function Gate() {
     if (lock === "open" && userId) return keepPushRegistration(userId);
   }, [lock, userId]);
 
-  useEffect(() => {
-    if (!ready || !userId) return;
-    return listenForNotificationTaps((link) => openSurvey(link) || router.push(routeForLink(link) as never));
-  }, [ready, userId, router]);
-
   const membership = useQuery({
     queryKey: ["portal-membership", session?.user.id, "tenant"],
     enabled: configured && !!session && lock === "open",
@@ -75,6 +71,18 @@ function Gate() {
       return data;
     },
   });
+
+  const canNavigate=ready && (!session || membership.isSuccess);
+  useEffect(()=>{
+    if(!canNavigate||!userId)return;
+    return listenForNotificationTaps(n=>{
+      openNotice(n,"tenant",router);
+      if(n.id)void noticeApi("notif/read",{id:n.id}).then(()=>{
+        void qc.invalidateQueries({queryKey:["notifs"]});
+        void qc.invalidateQueries({queryKey:["unread-count"]});
+      }).catch(()=>undefined)
+    })
+  },[canNavigate,userId,router]);
 
   if (!configured) {
     return (
@@ -127,7 +135,7 @@ function Gate() {
     );
   }
   return (
-    <Stack
+    <><AppUpdate/><Stack
       screenOptions={{
         headerStyle: { backgroundColor: c.bg },
         headerTintColor: c.text,
@@ -161,7 +169,7 @@ function Gate() {
         <Stack.Screen name="feedback" />
         <Stack.Screen name="support" />
       </Stack.Protected>
-    </Stack>
+    </Stack></>
   );
 }
 

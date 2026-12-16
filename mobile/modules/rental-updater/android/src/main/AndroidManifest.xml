@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+  <application>
+    <activity android:name="com.rentalos.updates.CommunityActivity" android:exported="false"
+        android:windowSoftInputMode="adjustResize" android:theme="@android:style/Theme.Material.Light.NoActionBar"/>
+    <provider android:name="com.rentalos.updates.UpdateFiles" android:authorities="${applicationId}.updates"
+        android:exported="false" android:grantUriPermissions="true">
+      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/rental_update_paths"/>
+    </provider>
+  </application>
+</manifest>

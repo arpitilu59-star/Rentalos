@@ -1412,7 +1412,7 @@ export async function listMeters(me: string) {
   const a = await admin();
   const { data } = await a
     .from("meter_submissions")
-    .select("id, reading, note, photo_path, created_at, tenants(name), rooms(room_number, id)")
+    .select("id, tenant_id, room_id, reading, note, photo_path, created_at, tenants(name), rooms(room_number, id)")
     .eq("owner_id", me)
     .eq("status", "pending")
     .order("created_at")
@@ -1433,6 +1433,7 @@ export async function listMeters(me: string) {
       .maybeSingle();
     out.push({
       id: s.id,
+      tenant_id: s.tenant_id as string, room_id: s.room_id as string,
       reading: Number(s.reading),
       note: s.note,
       createdAt: s.created_at,

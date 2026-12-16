@@ -218,6 +218,7 @@ export function stepsFor(form: Pick<SurveyForm, "preset" | "questions">, role: s
     form.questions.slice(i * 5, i * 5 + 5),
   );
 }
+export const REVIEW_PREVIEW = 15;
 export const surveyKey = (id: string) => "rentalos-survey-v2-" + id;
 export function formUrl(id: string) {
   return SURVEY_URL + "?form=" + id;

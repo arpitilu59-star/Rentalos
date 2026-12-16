@@ -1,6 +1,4 @@
-import { openSurvey } from "@/lib/survey-link";
 import { useAuth } from "@/lib/auth";
-import { notificationTarget } from "@/lib/notification-link";
 import React, { useEffect } from "react";
 import { Pressable, View } from "react-native";
 import { Tabs, useRouter } from "expo-router";
@@ -9,7 +7,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
-import { listenForNotificationTaps, keepPushRegistration } from "@/lib/push";
+import { keepPushRegistration } from "@/lib/push";
 import { track } from "@/lib/track";
 import { useColors } from "@/theme";
 import { useT } from "@/lib/i18n";
@@ -33,10 +31,6 @@ export default function TabsLayout() {
     track("app_open");
     return keepPushRegistration(userId);
   }, [me.data?.landlord, userId]);
-  useEffect(() => {
-    if (!me.data?.landlord) return;
-    return listenForNotificationTaps((link) => openSurvey(link) || router.push(notificationTarget({ link }) as never));
-  }, [me.data?.landlord, router]);
   const unread = useQuery({
     queryKey: ["unread-count"],
     refetchInterval: 60_000,

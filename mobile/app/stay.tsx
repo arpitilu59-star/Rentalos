@@ -1,3 +1,4 @@
+import {StayReview} from "@/components/StayReviews";
 import { activeLocale } from "@/lib/current-language";
 import React, { useState } from "react";
 import { Linking, Platform, Pressable, ScrollView, View } from "react-native";
@@ -9,7 +10,7 @@ import { Button, Card, Empty, ErrorText } from "@/components/ui";
 import { useColors, inr, R } from "@/theme";
 
 type Stay = {
-  tenant_id: string; name: string; move_in_date: string; rent_share: number | null; persons: number; room: string; rent: number; property: string; address: string; city: string;
+  room_id: string; tenant_id: string; name: string; move_in_date: string; rent_share: number | null; persons: number; room: string; rent: number; property: string; address: string; city: string;
   landlord: { name: string; mobile: string | null };
   deposit: { held: number; deducted: number; refunded: number; status: string; reason: string | null } | null;
   usage: Array<{ date: string; units: number }>;
@@ -50,6 +51,7 @@ export default function StayScreen() {
               {row("Move-in", d(s.move_in_date))}
               {row("Log", String(s.persons))}
             </Card>
+            {s.room_id && s.move_in_date <= new Date(Date.now()+19800000).toISOString().slice(0,10) && <StayReview room={s.room_id}/>}
             <Card style={{ gap: 8 }}>
               <Text style={{ color: c.muted, fontWeight: "700", fontSize: 12 }}>OWNER</Text>
               <Text verbatim style={{ color: c.text, fontWeight: "700", fontSize: 16 }}>{s.landlord.name}</Text>
@@ -70,7 +72,7 @@ export default function StayScreen() {
               </Card>
             )}
             {s.usage.length > 0 && (
-              <Card style={{ gap: 8 }}>
+            <Card style={{ gap: 8 }}>
                 <Text style={{ color: c.muted, fontWeight: "700", fontSize: 12 }}>BIJLI USAGE (units)</Text>
                 <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, height: 110 }}>
                   {s.usage.map((u) => (

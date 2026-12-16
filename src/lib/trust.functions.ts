@@ -33,13 +33,11 @@ export const reportMismatch = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-// #7 — post-visit review, gated to tenants with an accepted booking for
-// that specific room (enforced again here, in addition to the RLS policy,
-// so the error message is clear rather than a raw RLS denial).
+// The database checks the signed-in tenant, room and move-in date atomically.
 const SubmitReviewSchema = z.object({
   room_id: z.string().uuid(),
   rating: z.number().int().min(1).max(5),
-  body: z.string().max(1000).optional(),
+  body: z.string().trim().min(1).max(1000),
   matched_expectations: z.boolean(),
 });
 
@@ -47,29 +45,7 @@ export const submitRoomReview = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => SubmitReviewSchema.parse(input))
   .handler(async ({ data, context }) => {
-    const { supabase, userId } = context;
-    const { data: booking } = await supabase
-      .from("bookings")
-      .select("id")
-      .eq("room_id", data.room_id)
-      .eq("tenant_user_id", userId)
-      .eq("status", "accepted")
-      .maybeSingle();
-    if (!booking)
-      throw new Error(
-        "Sirf un rooms ke liye review de sakte hain jinki booking accept ho chuki hai.",
-      );
-
-    const { error } = await supabase.from("room_reviews").upsert(
-      {
-        room_id: data.room_id,
-        tenant_user_id: userId,
-        rating: data.rating,
-        body: data.body ?? null,
-        matched_expectations: data.matched_expectations,
-      },
-      { onConflict: "room_id,tenant_user_id" },
-    );
+    const {error}=await context.supabase.rpc("save_stay_review",{_room:data.room_id,_stars:data.rating,_body:data.body,_matched:data.matched_expectations});
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -89,8 +65,7 @@ export const listRoomReviews = createServerFn({ method: "GET" })
       .from("room_reviews")
       .select("id, rating, body, matched_expectations, created_at")
       .eq("room_id", data.room_id)
-      .order("created_at", { ascending: false })
-      .limit(50);
+      .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
     const matchedCount = (rows ?? []).filter((r) => r.matched_expectations === true).length;
     const withAnswer = (rows ?? []).filter((r) => r.matched_expectations !== null).length;

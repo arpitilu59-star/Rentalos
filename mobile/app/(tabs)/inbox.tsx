@@ -1,11 +1,10 @@
-import { openSurvey } from "@/lib/survey-link";
+import {openNotice} from "@/lib/open-notice";
 import { activeLocale } from "@/lib/current-language";
 import React from "react";
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useT } from "@/lib/i18n";
 import { Text } from "@/components/Text";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { routeForLink } from "@/lib/links";
 import { Button } from "@/components/ui";
 import { useRouter } from "expo-router";
 import { api } from "@/lib/api";
@@ -14,7 +13,7 @@ import { Card, Empty, ErrorText, screen } from "@/components/ui";
 import { useColors } from "@/theme";
 
 type Thread = { id: string; status: string; incoming: boolean; outgoing: boolean; name: string; last_message: string | null; last_message_at: string };
-type Notif = { id: string; title: string; body: string | null; link: string | null; created_at: string; read_at: string | null };
+type Notif = { kind:string;id: string; title: string; body: string | null; link: string | null; created_at: string; read_at: string | null };
 
 export default function Inbox() {
   const c = useColors();
@@ -22,9 +21,9 @@ export default function Inbox() {
   const router = useRouter();
   const threads = useQuery({ queryKey: ["threads"], queryFn: () => api<Thread[]>("roommate/threads"), refetchInterval: 15000 });
   const notifs = useQuery({
-    queryKey: ["notifs"],
+    queryKey: ["notifs"],staleTime:0,refetchInterval:20000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("myr_notifications").select("id, title, body, link, created_at, read_at").order("created_at", { ascending: false }).limit(30);
+      const { data, error } = await supabase.from("myr_notifications").select("id, kind, title, body, link, created_at, read_at").or("target_app.is.null,target_app.eq.tenant").order("created_at", { ascending: false }).limit(30);
       if (error) throw new Error(error.message);
       return (data ?? []) as Notif[];
     },
@@ -57,7 +56,7 @@ export default function Inbox() {
       <ErrorText error={notifs.error} />
       {notifs.data?.length === 0 && <Empty text="Koi notification nahi." />}
       {notifs.data?.map((n) => (
-        <Pressable key={n.id} onPress={() => { if (!n.read_at) read.mutate(n.id); if (openSurvey(n.link)) return; router.push(routeForLink(n.link) as never); }}>
+        <Pressable key={n.id} onPress={() => { if (!n.read_at) read.mutate(n.id); openNotice(n,"tenant",router); }}>
           <Card style={{ opacity: n.read_at ? 0.6 : 1, borderColor: n.read_at ? c.border : c.primary }}>
             <Text style={{ color: c.text, fontWeight: n.read_at ? "600" : "800" }}>{n.title}</Text>
             {n.body ? <Text style={{ color: c.muted, marginTop: 2 }}>{n.body}</Text> : null}

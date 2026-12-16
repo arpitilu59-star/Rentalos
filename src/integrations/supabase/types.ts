@@ -20,6 +20,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      save_stay_review: { Args: { _room: string; _stars: number; _body: string; _matched: boolean }; Returns: undefined }
+      can_review_stay: { Args: {_room:string}; Returns:boolean }
       graphql: {
         Args: {
           extensions?: Json
@@ -3745,6 +3747,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      save_stay_review: { Args: { _room: string; _stars: number; _body: string; _matched: boolean }; Returns: undefined }
+      can_review_stay: { Args: {_room:string}; Returns:boolean }
       list_tenant_account_matches: {
         Args: Record<string, never>
         Returns: { id: string; tenant_name: string; room_number: string; tenant_email: string; tenant_phone: string }[]

@@ -11,7 +11,7 @@ export const listPendingMeterSubmissions = createServerFn({ method: "GET" })
     const admin = (await getAdmin()) as any;
     const { data, error } = await admin
       .from("meter_submissions")
-      .select("id, reading, note, photo_path, created_at, tenants(name), rooms(room_number)")
+      .select("id, tenant_id, room_id, reading, note, photo_path, created_at, tenants(name), rooms(room_number)")
       .eq("owner_id", context.userId)
       .eq("status", "pending")
       .order("created_at", { ascending: true })
@@ -26,8 +26,9 @@ export const listPendingMeterSubmissions = createServerFn({ method: "GET" })
       }
       out.push({
         id: s.id as string,
-        reading: Number(s.reading),
-        note: (s.note as string | null) ?? null,
+        tenant_id: s.tenant_id as string, room_id: s.room_id as string,
+      reading: Number(s.reading),
+      note: (s.note as string | null) ?? null,
         createdAt: s.created_at as string,
         tenant: (s.tenants?.name as string | undefined) ?? "Tenant",
         room: (s.rooms?.room_number as string | undefined) ?? "",

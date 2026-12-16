@@ -21,11 +21,12 @@ function TenantReadingApprovals({ onChanged }: { onChanged: () => void }) {
   const load = () => list().then(setRows).catch(() => undefined);
   useEffect(() => { void load(); }, []);
   if (rows.length === 0) return null;
-  const act = async (id: string, approve: boolean) => {
+  const act = async (id: string, approve: boolean, draft?:string) => {
     setBusy(id); setErr(null);
     try {
       const v = edit[id];
       await decide({ data: { id, approve, reading: approve && v !== undefined && v !== "" ? Number(v) : undefined } });
+      if(draft){window.location.assign("/bills?draftFor="+encodeURIComponent(draft));return}
       await load(); onChanged();
     } catch (e) { setErr(e instanceof Error ? e.message : "Couldn't save. Please try again."); }
     setBusy(null);
@@ -49,6 +50,7 @@ function TenantReadingApprovals({ onChanged }: { onChanged: () => void }) {
             <div className="flex gap-2 ml-auto">
               <button disabled={busy === r.id} onClick={() => act(r.id, false)} className="px-3 py-1.5 rounded-md border border-border text-xs disabled:opacity-50">Reject</button>
               <button disabled={busy === r.id} onClick={() => act(r.id, true)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-xs disabled:opacity-50"><Check className="size-3" /> Approve</button>
+              <button disabled={!!busy} onClick={()=>act(r.id,true,r.tenant_id)} className="rounded-lg border px-3 py-1.5 text-xs font-semibold">Approve &amp; review bill</button>
             </div>
           </div>
         ))}

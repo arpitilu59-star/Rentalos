@@ -1,11 +1,15 @@
+import {AppUpdate} from "@/components/AppUpdate";
+import {openNotice} from "@/lib/open-notice";
+import {api as noticeApi} from "@/lib/api";
 import { signOutFromDevice } from "@/lib/push";
 import { Button } from "@/components/ui";
 import { ThemeProvider } from "@/components/ThemePreference";
 import { LangProvider, useT } from "@/lib/i18n";
-import React from "react";
+import React,{useEffect} from "react";
 import { Image, View } from "react-native";
 import { Text } from "@/components/Text";
-import { Stack } from "expo-router";
+import {Stack,useRouter} from "expo-router";
+import { listenForNotificationTaps } from "@/lib/push";
 import { StatusBar } from "expo-status-bar";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "@/lib/auth";
@@ -16,6 +20,8 @@ const qc = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 1
 
 function Gate() {
   const { session, loading } = useAuth();
+  const router=useRouter();
+  const userId=session?.user.id;
   const c = useColors();
   const t = useT();
 
@@ -29,6 +35,18 @@ function Gate() {
       return data;
     },
   });
+
+  const canNavigate=configured&&!loading&&(!session||membership.isSuccess);
+  useEffect(()=>{
+    if(!canNavigate||!userId)return;
+    return listenForNotificationTaps(n=>{
+      openNotice(n,"landlord",router);
+      if(n.id)void noticeApi("notif/read",{id:n.id}).then(()=>{
+        void qc.invalidateQueries({queryKey:["notifs"]});
+        void qc.invalidateQueries({queryKey:["unread-count"]});
+      }).catch(()=>undefined)
+    })
+  },[canNavigate,userId,router]);
 
   if (!configured) {
     return (
@@ -61,7 +79,7 @@ function Gate() {
     contentStyle: { backgroundColor: c.bg },
   };
   return (
-    <Stack screenOptions={head}>
+    <><AppUpdate/><Stack screenOptions={head}>
       <Stack.Protected guard={!session}>
         <Stack.Screen name="login" options={{ headerShown: false }} />
       </Stack.Protected>
@@ -95,7 +113,7 @@ function Gate() {
         <Stack.Screen name="feedback" />
         <Stack.Screen name="support" />
       </Stack.Protected>
-    </Stack>
+    </Stack></>
   );
 }
 

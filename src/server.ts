@@ -171,6 +171,11 @@ export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       const path = new URL(request.url).pathname;
+      const near=path.match(/^\/api\/rooms\/([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})\/nearby$/i);
+      if(near && request.method==="GET"){
+        const {nearby}=await import("./lib/nearby.server");
+        return nearby(near[1]);
+      }
       if (path === "/api/review") {
         const {reviewPost}=await import("./lib/community.server");
         return reviewPost(request);

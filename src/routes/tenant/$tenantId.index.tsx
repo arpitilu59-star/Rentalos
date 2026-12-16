@@ -1,3 +1,4 @@
+import {StayForm} from "@/components/StayForm";
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -20,6 +21,7 @@ function Page() {
       : error ? <div className="text-sm text-destructive">{(error as Error).message}</div>
       : data && (
         <div className="space-y-6">
+          {data.tenant.active && data.tenant.move_in_date<=new Date(Date.now()+19800000).toISOString().slice(0,10) && <StayForm roomId={data.tenant.room_id} room={data.room?.room_number??""}/>}
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Hi, {data.tenant.name}</h1>
             <p className="text-sm text-muted-foreground">{data.room?.properties?.name} · Room {data.room?.room_number}</p>
