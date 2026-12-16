@@ -172,6 +172,7 @@ export function ResponseForm({
             {["English", "हिन्दी"].map((name, n) => (
               <button
                 key={name}
+                disabled={!ready}
                 lang={n ? "hi" : "en"}
                 aria-pressed={hi === Boolean(n)}
                 onClick={() => setHi(!!n)}
@@ -204,7 +205,7 @@ export function ResponseForm({
           </div>
         </div>
         <div className="mt-4 p-4 sm:p-6 rounded-3xl border border-border bg-card shadow-sm">
-          {review ? (
+          {review && ready ? (
             <ProductReviewForm hi={hi} />
           ) : form ? (
             <SurveySteps key={form.id} form={form} hi={hi} source={source} dismiss={dismiss} />
@@ -224,7 +225,7 @@ export function ResponseForm({
           )}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 mt-4 text-sm font-semibold text-primary">
-          {(review || form) && (
+          {ready && (review || form) && (
             <>
               <button
                 type="button"

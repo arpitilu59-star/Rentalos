@@ -19,6 +19,7 @@ export function ProductReviewForm({ hi }: { hi: boolean }) {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [issue, setIssue] = useState("");
+  useEffect(() => setIssue(""), [hi]);
   const [saved, setSaved] = useState<ReviewRole[]>([]);
   useEffect(() => {
     try {
@@ -37,17 +38,24 @@ export function ProductReviewForm({ hi }: { hi: boolean }) {
     if (!remove && !review.success) {
       const problem = review.error.issues[0]?.path[0];
       setIssue(
-        problem === "display_name"
-          ? t(
-              "Enter your own name using letters. No links or anonymous names.",
-              "अपना नाम अक्षरों में लिखें। लिंक या गुमनाम नाम न दें।",
-            )
-          : problem === "stars"
-            ? t("Choose a star rating.", "स्टार रेटिंग चुनें।")
-            : t(
-                "Write 15–400 characters without phone numbers, emails or links.",
-                "15–400 अक्षर लिखें। फ़ोन, ईमेल या लिंक न दें।",
-              ),
+        problem === "role"
+          ? t("Select tenant or landlord.", "किरायेदार या मकान मालिक चुनें।")
+          : problem === "consent"
+            ? t(
+                "Agree to publish your review before sending.",
+                "भेजने से पहले राय प्रकाशित करने की सहमति दें।",
+              )
+            : problem === "display_name"
+              ? t(
+                  "Enter your own name using letters. No links or anonymous names.",
+                  "अपना नाम अक्षरों में लिखें। लिंक या गुमनाम नाम न दें।",
+                )
+              : problem === "stars"
+                ? t("Choose a star rating.", "स्टार रेटिंग चुनें।")
+                : t(
+                    "Write 15–400 characters without phone numbers, emails or links.",
+                    "15–400 अक्षर लिखें। फ़ोन, ईमेल या लिंक न दें।",
+                  ),
       );
       return;
     }
@@ -133,6 +141,7 @@ export function ProductReviewForm({ hi }: { hi: boolean }) {
         </div>
       ) : (
         <form
+          noValidate
           className="space-y-5"
           onSubmit={(e) => {
             e.preventDefault();

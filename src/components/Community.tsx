@@ -106,7 +106,9 @@ export function Community() {
     queryFn: () => read(),
     enabled: near,
     retry: 1,
-    staleTime: 30000,
+    staleTime: 15000,
+    refetchOnWindowFocus: "always",
+    refetchInterval: 30000,
   });
   const rows = q.data?.rows ?? [];
   const survey = useSurvey(undefined, near);
