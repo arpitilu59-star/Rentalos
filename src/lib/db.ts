@@ -80,6 +80,9 @@ export type MeterReading = {
 };
 
 export type Bill = {
+  bill_kind?: string;
+  advance_bill_id?: string | null;
+  advance_credit?: number;
   additional_charges?: import("./additional-charges").AdditionalCharge[];
   id: string;
   owner_id: string;
@@ -170,19 +173,23 @@ export const toISODate = (d: Date) => {
  *
  * Example: move-in 10 May, today 10 June -> rent 10 Jun..10 Jul, elec 10 May..10 Jun.
  */
-export function anniversaryRange(moveInISO: string, asOf: Date = new Date()) {
-  const move = new Date(moveInISO);
-  const day = move.getDate();
-  const today = new Date(asOf.getFullYear(), asOf.getMonth(), asOf.getDate());
-  let candidate = new Date(today.getFullYear(), today.getMonth(), day);
-  if (candidate.getTime() < today.getTime()) {
-    candidate = new Date(today.getFullYear(), today.getMonth() + 1, day);
+export function anniversaryRange(moveInISO: string, asOf?: Date) {
+  // Treat the lease as a calendar date. The server may run in UTC.
+  const [year, month, day] = moveInISO.slice(0,10).split("-").map(Number);
+  const india = new Date(Date.now() + 330 * 60_000);
+  const today = asOf
+    ? new Date(asOf.getFullYear(),asOf.getMonth(),asOf.getDate())
+    : new Date(india.getUTCFullYear(),india.getUTCMonth(),india.getUTCDate());
+  const start = new Date(year,month - 1,day);
+  const anchor = today < start ? start : today;
+  function anniversary(offset: number) {
+    const y=anchor.getFullYear(), m=anchor.getMonth()+offset;
+    const lastDay=new Date(y,m+1,0).getDate();
+    return new Date(y,m,Math.min(day,lastDay));
   }
-  const rentStart = candidate;
-  const rentEnd = new Date(rentStart.getFullYear(), rentStart.getMonth() + 1, rentStart.getDate());
-  const elecEnd = rentStart;
-  const elecStart = new Date(rentStart.getFullYear(), rentStart.getMonth() - 1, rentStart.getDate());
-  return { rentStart, rentEnd, elecStart, elecEnd };
+  const index = anniversary(0) < anchor ? 1 : 0;
+  const rentStart = anniversary(index);
+  return {rentStart, rentEnd: anniversary(index+1), elecStart: anniversary(index-1), elecEnd:rentStart};
 }
 
 // Kept for backward compat (used as fallback if no move-in date)

@@ -1,6 +1,7 @@
 import {paymentReport,paymentCandidate} from "./tenant-payment";
 import {meterIntent,matchReading} from "./meter-intent";
 import { createHash } from "node:crypto";
+import {billMode,type BillMode} from "./partner-intents";
 import { actionConfirmation, expenseAmount, normalize, partnerIntent } from "./partner-intents";
 import { getAdmin } from "./db";
 import * as landlord from "../mobile-landlord.server";
@@ -24,18 +25,27 @@ type Command =
   | {kind:"meter_photo";id:string;reading:number;room_id:string;tenant_id:string}
   | {kind:"payment_decision";id:string;amount:number;decision:"verify"|"reject";bill_id:string}
   | { kind: "expense"; amount: number; category: string; note: string; spent_on: string }
-  | { kind: "bill"; tenant_id: string; quote: string };
+  | { kind: "bill"; tenant_id: string; quote: string; mode?:BillMode };
 type Reply = { text: string; actionId?: string;image?:string };
 type Draft = Awaited<ReturnType<typeof landlord.billDraft>>;
-function billDetails(d: Draft) {
+function billingIssue(d:Draft,mode:BillMode) {
+  if(mode==="rent_advance" && d.has_advance) return "Is tenant ka advance bill pehle se hai.";
+  if(mode==="final" && d.paid_advance?.amount!==d.rent_amount)
+    return "Pura paid advance match nahi hua. Partner app mein payment aur rent check karein.";
+  return null;
+}
+function billDetails(d: Draft,mode:BillMode="monthly") {
+  if (mode==="rent_advance") return d.tenant.name+" · Room "+d.room+" · Rent advance "+
+    money(d.rent_amount)+" · Due "+d.due_date+". Sirf rent ka bill banega. Payment receive hone par alag se verify karein.";
+  const credit = mode==="final" ? d.rent_amount : 0;
   const total =
     d.rent_amount +
     (d.curr_reading - d.prev_reading) * d.electricity_per_unit +
     d.persons * d.water_per_person +
     d.cleaning_amount +
     d.previous_dues +
-    chargesTotal(d.additional_charges);
-  return `${d.tenant.name} · Room ${d.room}\n${d.rent_period_start} — ${d.rent_period_end}\nMeter ${d.prev_reading} → ${d.curr_reading} kWh · Electricity ${money((d.curr_reading-d.prev_reading)*d.electricity_per_unit)}\nRent ${money(d.rent_amount)} · Draft total ${money(total)} · Due ${d.due_date}`;
+    chargesTotal(d.additional_charges) - credit;
+  return (mode==="final" ? "Final month · Paid advance −"+money(credit)+"\n" : "")+`${d.tenant.name} · Room ${d.room}\n${d.rent_period_start} — ${d.rent_period_end}\nMeter ${d.prev_reading} → ${d.curr_reading} kWh · Electricity ${money((d.curr_reading-d.prev_reading)*d.electricity_per_unit)}\nRent ${money(d.rent_amount)} · Draft total ${money(total)} · Due ${d.due_date}`;
 }
 const fingerprint = (draft: Draft) =>
   createHash("sha256").update(JSON.stringify(draft)).digest("hex");
@@ -143,7 +153,7 @@ export async function partnerChat(
       const {payments}=await landlord.listPendingPayments(uid);
       const p=payments.find(p=>p.id===cmd.id&&p.bill_id===cmd.bill_id&&Number(p.amount)===cmd.amount);
       if(!p)return {text:"Yeh payment badal gayi hai ya pehle check ho chuki hai."};
-      await landlord.decidePayment(uid,{payment_id:cmd.id,decision:cmd.decision});
+      await landlord.decidePayment(uid,{payment_id:cmd.id,decision:cmd.decision,bill_id:cmd.bill_id,amount:cmd.amount});
       return {text:cmd.decision==="verify"?"Payment verify ho gayi.":"Payment proof reject ho gaya."};
     }
     if (cmd.kind === "expense") {
@@ -152,12 +162,19 @@ export async function partnerChat(
     }
     if (cmd.kind === "bill") {
       const draft = await landlord.billDraft(uid, { tenant_id: cmd.tenant_id });
+      const mode = cmd.mode ?? "monthly";
+      const issue = billingIssue(draft,mode);
+      if (issue) return {text:issue};
       if (fingerprint(draft) !== cmd.quote)
         return propose(
-          { kind: "bill", tenant_id: cmd.tenant_id, quote: fingerprint(draft) },
-          "Details badal gayi hain. Naya draft:\n" + billDetails(draft),
+          { kind: "bill", mode, tenant_id: cmd.tenant_id, quote: fingerprint(draft) },
+          "Details badal gayi hain. Naya draft:\n" + billDetails(draft,mode),
         );
-      const saved = await landlord.createBill(uid, { ...draft, tenant_id: cmd.tenant_id,other_charges:chargesTotal(draft.additional_charges),other_charges_note:draft.additional_charges.map((c:{label:string})=>c.label).join(", ") });
+      // The database adds the room's recurring charges once when saving a monthly bill.
+      const saved = await landlord.createBill(uid, { ...draft, tenant_id: cmd.tenant_id,
+        bill_kind:mode==="rent_advance" ? mode : "monthly",
+        advance_bill_id:mode==="final" ? draft.paid_advance?.id : null,
+      });
       return {
         text: `${draft.tenant.name} ka bill ban gaya. Total ${money(saved.total)}. Due ${draft.due_date}.`,
       };
@@ -235,10 +252,14 @@ export async function partnerChat(
         " · Baaki " + money(Math.max(0, Number(b.total_amount) - Number(b.amount_paid ?? 0))) + " · Due " + b.due_date
       ).join("\n") };
     }
+    const mode = billMode(t);
+    if(!mode)return {text:"Rent advance, monthly bill ya final bill mein se ek chunein. Koi payment nahi li gayi."};
     const draft = await landlord.billDraft(uid, { tenant_id: tenant.id });
+    const issue = billingIssue(draft,mode);
+    if(issue)return {text:issue};
     return propose(
-      { kind: "bill", tenant_id: tenant.id, quote: fingerprint(draft) },
-      "App ke current billing period ka draft:\n" + billDetails(draft),
+      { kind: "bill", mode, tenant_id: tenant.id, quote: fingerprint(draft) },
+      "App ke current billing period ka draft:\n" + billDetails(draft,mode),
     );
   }
   if (intent === "rooms" || intent === "properties") {

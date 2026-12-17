@@ -1,3 +1,4 @@
+import { withAccountDeadline } from "@/lib/account-deadline";
 import {AppUpdate} from "@/components/AppUpdate";
 import {openNotice} from "@/lib/open-notice";
 import {api as noticeApi} from "@/lib/api";
@@ -21,7 +22,7 @@ import { OnboardingProvider, useOnboarding } from "@/lib/onboarding";
 const qc = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 20_000 } } });
 
 function Gate() {
-  const { session, loading } = useAuth();
+  const { session, loading, delayed, retry } = useAuth();
   const router = useRouter();
   const c = useColors();
   const t = useT();
@@ -65,11 +66,13 @@ function Gate() {
     queryKey: ["portal-membership", session?.user.id, "tenant"],
     enabled: configured && !!session && lock === "open",
     staleTime: Infinity,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("claim_primary_role", { _role: "tenant" });
-      if (error) throw error;
+    retry: false,
+    networkMode: "always",
+    queryFn: ({ signal }) => withAccountDeadline(signal, async (requestSignal) => {
+      const { data, error } = await supabase.rpc("claim_primary_role", { _role: "tenant" }).abortSignal(requestSignal);
+      if (error || data !== "tenant") throw error ?? new Error("Account check failed");
       return data;
-    },
+    }),
   });
 
   const canNavigate=ready && (!session || membership.isSuccess);
@@ -88,12 +91,17 @@ function Gate() {
     return (
       <View style={{ flex: 1, justifyContent: "center", padding: 24, backgroundColor: c.bg }}>
         <Text style={{ color: c.text, fontSize: 16 }}>
-          App not configured. Copy .env.example to .env and fill EXPO_PUBLIC_SUPABASE_URL and
-          EXPO_PUBLIC_SUPABASE_ANON_KEY, then restart.
+          The app could not start. Contact support.
         </Text>
       </View>
     );
   }
+  if (loading && delayed) return (
+    <View style={{ flex: 1, justifyContent: "center", padding: 24, gap: 12, backgroundColor: c.bg }}>
+      <Text style={{ color: c.text }}>Check your internet connection and try again.</Text>
+      <Button title={t("Try again")} onPress={retry} />
+    </View>
+  );
   if (session && lock === "open" && membership.isError) return (
     <View style={{ flex: 1, justifyContent: "center", padding: 24, gap: 12, backgroundColor: c.bg }}>
       <Text style={{ color: c.text }}>Could not open your account. Check your connection.</Text>

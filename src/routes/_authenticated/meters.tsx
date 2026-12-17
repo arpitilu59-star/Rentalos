@@ -68,7 +68,7 @@ function MetersPage() {
   const load = async () => {
     const [{ data: r }, { data: m }] = await Promise.all([
       supabase.from("rooms").select("*").eq("owner_id", ownerId).order("room_number"),
-      supabase.from("meter_readings").select("*").eq("owner_id", ownerId).order("reading_date", { ascending: false }),
+      supabase.from("meter_readings").select("*").eq("owner_id", ownerId).order("reading_date", { ascending: false }).order("created_at",{ascending:false}),
     ]);
     setRooms((r ?? []) as Room[]);
     setReadings((m ?? []) as MeterReading[]);

@@ -1,3 +1,4 @@
+import { GoogleReviewSettings } from "./GoogleReviewSettings";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -44,6 +45,7 @@ export function CommunityInbox() {
         <p>Loading…</p>
       ) : (
         <>
+          <GoogleReviewSettings />
           <SurveyManager
             key={[data.selected.id, data.selected.starts_at, data.selected.ends_at].join("-")}
             current={data.selected}

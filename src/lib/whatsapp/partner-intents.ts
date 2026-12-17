@@ -25,7 +25,7 @@ export function partnerIntent(raw: string): PartnerIntent {
   if (/\b(?:not|never|nahi|nahin|mat|dont|don t|agar|unless|if)\b|नहीं|मत\s|अगर/iu.test(s))
     return "unknown";
   const bill = /\b(?:bills?|invoices?)\b|बिल/.test(s);
-  const readBill = /\b(?:dikha\w*|dekhn\w*|bata\w*|show|view|latest|last|kitna|kitne|status|check|kitneka|kitnekaa)\b|दिखा|देख|कितना|बताओ|स्थिति/.test(s);
+  const readBill = /\b(?:dikha\w*|dekhn\w*|bata\w*|show|view|latest|last(?! month\b)|kitna|kitne|status|check|kitneka|kitnekaa)\b|दिखा|देख|कितना|बताओ|स्थिति/.test(s);
   const createBill = /\b(?:bana\w*|bna\w*|generate|create|prepare|make)\b|बना/.test(s);
   if (bill && createBill && (readBill || /\b(?:how|kaise|already|already made|tha|gaya)\b|कैसे|गया/.test(s))) return "unknown";
   if (bill && readBill) return "view_bill";
@@ -74,4 +74,14 @@ export function actionConfirmation(s: string) {
         reference: match[2]?.toLowerCase(),
       }
     : null;
+}
+
+export type BillMode = "monthly" | "rent_advance" | "final";
+export function billMode(raw:string):BillMode|null {
+  const text = normalize(raw);
+  const final = /\b(?:final|last month|aakh[i]?ri|akhri|move out|moveout)\b|अंतिम|आखिरी|आख़िरी/u.test(text);
+  const advance = /\b(?:advance|advans|agri[mn]|upfront)\b|अग्रिम|एडवांस/u.test(text);
+  if (/\b(?:hold|deposit|token|refund|security)\b|जमानत|जमा राशि/u.test(text)) return null;
+  if (final && advance && !/\b(?:adjust|apply|minus|deduct)\b|समायोजित|घटा/u.test(text)) return null;
+  return final ? "final" : advance ? "rent_advance" : "monthly";
 }

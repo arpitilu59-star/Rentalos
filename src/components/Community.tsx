@@ -153,6 +153,10 @@ export function Community() {
             People share their own experiences. Tell us what worked and what could be better.
           </p>
         </div>
+        {q.data?.googleUrl && <a href={q.data.googleUrl} target="_blank" rel="noreferrer"
+          className="inline-flex items-center gap-2 rounded-full border px-5 py-3 font-semibold text-primary">
+          Review on Google <ArrowUpRight className="size-4" />
+        </a>}
         <a
           className="inline-flex gap-2 items-center rounded-full py-3 px-5 font-semibold text-primary-foreground bg-primary"
           href="/review"

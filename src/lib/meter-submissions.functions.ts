@@ -17,13 +17,13 @@ export const listPendingMeterSubmissions = createServerFn({ method: "GET" })
       .order("created_at", { ascending: true })
       .limit(50);
     if (error) throw new Error("Couldn't load tenant readings.");
+    const {proofPhotos}=await import("./proof-photos.server");
+    const links=await proofPhotos(admin,"meter-photos",(data ?? []).map((s:any)=>({
+      path:s.photo_path,folder:context.userId+"/"+s.room_id,
+    })));
     const out = [];
     for (const s of (data ?? []) as any[]) {
-      let photo: string | null = null;
-      if (s.photo_path) {
-        const { data: sig } = await admin.storage.from("meter-photos").createSignedUrl(s.photo_path, 600);
-        photo = sig?.signedUrl ?? null;
-      }
+      const photo=links.get(s.photo_path) ?? null;
       out.push({
         id: s.id as string,
         tenant_id: s.tenant_id as string, room_id: s.room_id as string,

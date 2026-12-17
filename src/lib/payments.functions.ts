@@ -159,10 +159,10 @@ export const listPendingPayments = createServerFn({ method: "GET" })
 
     const [{ data: bills }, { data: tenantsByUser }] = await Promise.all([
       billIds.length
-        ? supabaseAdmin.from("bills").select("id, total_amount, amount_paid, rent_period_start, room_id, tenant_id").in("id", billIds)
+        ? supabaseAdmin.from("bills").select("id, total_amount, amount_paid, rent_period_start, room_id, tenant_id").eq("owner_id",userId).in("id", billIds)
         : Promise.resolve({ data: [] as any[] }),
       tenantUserIds.length
-        ? supabaseAdmin.from("tenants").select("id, name, phone, tenant_code, tenant_user_id, room_id").in("tenant_user_id", tenantUserIds)
+        ? supabaseAdmin.from("tenants").select("id, name, phone, tenant_code, tenant_user_id, room_id").eq("owner_id",userId).in("tenant_user_id", tenantUserIds)
         : Promise.resolve({ data: [] as any[] }),
     ]);
 
@@ -183,10 +183,10 @@ export const listPendingPayments = createServerFn({ method: "GET" })
 
     const [{ data: tenants }, { data: rooms }] = await Promise.all([
       tenantIds.size
-        ? supabaseAdmin.from("tenants").select("id, name, phone, tenant_code").in("id", Array.from(tenantIds))
+        ? supabaseAdmin.from("tenants").select("id, name, phone, tenant_code").eq("owner_id",userId).in("id", Array.from(tenantIds))
         : Promise.resolve({ data: [] as any[] }),
       roomIds.size
-        ? supabaseAdmin.from("rooms").select("id, room_number, property_id").in("id", Array.from(roomIds))
+        ? supabaseAdmin.from("rooms").select("id, room_number, property_id").eq("owner_id",userId).in("id", Array.from(roomIds))
         : Promise.resolve({ data: [] as any[] }),
     ]);
     const tenantMap = new Map((tenants ?? []).map((t: any) => [t.id, t]));
@@ -194,7 +194,7 @@ export const listPendingPayments = createServerFn({ method: "GET" })
 
     const propIds = Array.from(new Set((rooms ?? []).map((r: any) => r.property_id).filter(Boolean)));
     const { data: props } = propIds.length
-      ? await supabaseAdmin.from("properties").select("id, name").in("id", propIds)
+      ? await supabaseAdmin.from("properties").select("id, name").eq("owner_id",userId).in("id", propIds)
       : { data: [] as any[] };
     const propMap = new Map((props ?? []).map((pr: any) => [pr.id, pr]));
 
@@ -249,42 +249,27 @@ export const verifyPayment = createServerFn({ method: "POST" })
     await requireEntitlement(userId, "payment_verification");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    const { data: p } = await supabaseAdmin
-      .from("payments")
-      .select("id, owner_id, bill_id, amount, verification_status")
-      .eq("id", data.payment_id)
-      .maybeSingle();
-    if (!p || p.owner_id !== userId) throw new Error("Forbidden");
-    if (p.verification_status === "verified") throw new Error("Already verified");
-
-    if (data.decision === "reject") {
-      await supabaseAdmin
-        .from("payments")
-        .update({ verification_status: "rejected", verified_at: new Date().toISOString(), verified_by: userId })
-        .eq("id", p.id);
-      return { ok: true };
-    }
-
-    // Verify: apply amount to bill
-    const { data: bill } = await supabaseAdmin
-      .from("bills")
-      .select("id, total_amount, amount_paid")
-      .eq("id", p.bill_id)
-      .single();
-    if (!bill) throw new Error("Bill missing");
-    const newPaid = Number(bill.amount_paid ?? 0) + Number(p.amount);
-    const status = newPaid >= Number(bill.total_amount) ? "paid" : "partial";
-    await supabaseAdmin.from("bills").update({
-      amount_paid: newPaid,
-      status,
-      paid_at: status === "paid" ? new Date().toISOString() : null,
-    }).eq("id", bill.id);
-
-    await supabaseAdmin.from("payments").update({
-      verification_status: "verified",
-      verified_at: new Date().toISOString(),
-      verified_by: userId,
-    }).eq("id", p.id);
-
+    const {data: status, error} = await supabaseAdmin.rpc("post_bill_payment", {
+      _owner: userId, _decision: data.decision, _proof: data.payment_id,
+    });
+    if (error) throw new Error(error.message);
     return { ok: true, new_status: status };
+  });
+
+const ManualPayment = z.object({
+  bill: z.string().uuid(), amount: z.number().positive(), expectedPaid: z.number().nonnegative(),
+  method: z.string().trim().min(1).max(30), note: z.string().max(200),
+});
+export const recordBillPayment = createServerFn({method:"POST"})
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => ManualPayment.parse(input))
+  .handler(async ({context:{userId},data}) => {
+    await requireEntitlement(userId, "rentdesk_core");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const {data:status,error} = await supabaseAdmin.rpc("post_bill_payment", {
+      _owner:userId, _decision:"manual", _bill:data.bill, _amount:data.amount,
+      _expected_paid:data.expectedPaid, _method:data.method, _note:data.note,
+    });
+    if(error) throw new Error(error.message);
+    return {status};
   });

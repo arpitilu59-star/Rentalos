@@ -4,7 +4,7 @@ import {requireOptionalNativeModule} from "expo";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {Button} from "@/components/ui";
 import {useColors} from "@/theme";
-import {useLang} from "@/lib/i18n";
+import {useT} from "@/lib/i18n";
 import {subscribeToUpdates,manualUpdate,releaseFor,type Release} from "@/lib/release";
 
 const bridge=requireOptionalNativeModule<{
@@ -17,14 +17,14 @@ const bridge=requireOptionalNativeModule<{
 const lastKey="rentalos.update.later";
 const web="https://www.rentalos.in";
 export function UpdateButton(){
- const hi=useLang().lang==="hi";
+ const t=useT();
  if(Platform.OS!=="android"||!bridge)return null;
- return <Button kind="ghost" title={(hi?"अपडेट जाँचें":"Check for updates")+" · "+bridge.versionName} onPress={manualUpdate}/>;
+ return <Button kind="ghost" title={t("Check for updates")+" · "+bridge.versionName} onPress={manualUpdate}/>;
 }
 type Stage="idle"|"checking"|"current"|"available"|"loading"|"install"|"permission"|"failed";
 export function AppUpdate(){
- const c=useColors();const hi=useLang().lang==="hi";
- const t=(en:string,hindi:string)=>hi?hindi:en;
+ const c=useColors();const t=useT();
+
  const [version,setVersion]=useState<Release|null>(null);
  const [stage,setStage]=useState<Stage>("idle");
  const [progress,setProgress]=useState(0);
@@ -91,27 +91,27 @@ export function AppUpdate(){
   }catch{setStage("failed")}
  }
  const msg={
-   available:t("Update without uninstalling. Your existing app data stays on this device.","ऐप हटाए बिना अपडेट करें। आपका मौजूदा डेटा इसी डिवाइस पर रहेगा।"),
-   checking:t("Checking for updates…","अपडेट की जाँच हो रही है…"),
-   current:t("You have the latest version.","आपके पास नवीनतम संस्करण है।"),
-   loading:progress<100?t("Downloading update","अपडेट डाउनलोड हो रहा है")+" · "+progress+"%":t("Checking the download and signature…","डाउनलोड और हस्ताक्षर की जाँच हो रही है…"),
-   install:t("The update is verified. Confirm Update in Android to finish.","अपडेट की जाँच पूरी हुई। पूरा करने के लिए Android में अपडेट की पुष्टि करें।"),
-   permission:t("Android needs your permission to install this signed update. Allow this app in Settings, then return here.","इस हस्ताक्षरित अपडेट के लिए Android को आपकी अनुमति चाहिए। सेटिंग में इस ऐप को अनुमति देकर यहाँ लौटें।"),
-   failed:t("Could not complete the update. Retry or use the official download. Keep your installed app.","अपडेट पूरा नहीं हुआ। फिर कोशिश करें या आधिकारिक वेबसाइट से डाउनलोड करें। मौजूदा ऐप न हटाएँ।")
+   available:t("Update without uninstalling. Your existing app data stays on this device."),
+   checking:t("Checking for updates…"),
+   current:t("You have the latest version."),
+   loading:progress<100?t("Downloading update")+" · "+progress+"%":t("Checking the download and signature…"),
+   install:t("The update is verified. Confirm Update in Android to finish."),
+   permission:t("Android needs your permission to install this signed update. Allow this app in Settings, then return here."),
+   failed:t("Could not complete the update. Retry or use the official download. Keep your installed app.")
  }[stage];
  return <Modal visible transparent animationType="fade" onRequestClose={close}>
  <View style={{flex:1,justifyContent:"center",padding:22,backgroundColor:"#0008"}}>
  <ScrollView contentContainerStyle={{padding:22,gap:16}} style={{flexGrow:0,backgroundColor:c.card,borderRadius:26}}>
  <Text style={{fontWeight:"700",color:c.primary}}>{title} · {native.versionName}</Text>
- <Text style={{fontWeight:"800",fontSize:23,color:c.text}}>{stage==="available"&&version?t("Update available","नया अपडेट उपलब्ध है")+" · "+version.version:t("App updates","ऐप अपडेट")}</Text>
+ <Text style={{fontWeight:"800",fontSize:23,color:c.text}}>{stage==="available"&&version?t("Update available")+" · "+version.version:t("App updates")}</Text>
  <Text accessibilityLiveRegion="polite" style={{color:c.text,lineHeight:23,fontSize:16}}>{msg}</Text>
  {stage==="checking"&&<ActivityIndicator color={c.primary}/>}
- {stage==="available"&&version&&<Button title={t("Update now","अभी अपडेट करें")+" · "+Math.ceil(version.size/1048576)+" MB"} onPress={()=>void download()}/>}
+ {stage==="available"&&version&&<Button title={t("Update now")+" · "+Math.ceil(version.size/1048576)+" MB"} onPress={()=>void download()}/>}
  {stage==="loading"&&<View style={{height:7,borderRadius:9,backgroundColor:c.soft}}><View style={{backgroundColor:c.primary,width:(progress+"%") as `${number}%`,height:7,borderRadius:9}}/></View>}
- {stage==="permission"&&<Button title={t("Open Android settings","Android सेटिंग खोलें")} onPress={()=>void native.settings().catch(()=>setStage("failed"))}/>}
- {stage==="install"&&<Button title={t("Install update","अपडेट इंस्टॉल करें")} onPress={()=>void install()}/>}
- {stage==="failed"&&<Button title={t("Try again","फिर कोशिश करें")} onPress={()=>void manual(true)}/>}
- {(stage==="failed"||stage==="permission")&&<Button kind="ghost" title={t("Download from website","वेबसाइट से डाउनलोड करें")} onPress={()=>{const url=web+"/downloads/"+(partner?"landlord":"tenant")+".apk";void Linking.openURL(url).catch(()=>Alert.alert(title,url))}}/>}
- {stage!=="loading"&&<Button kind="ghost" title={stage==="available"?t("Later","बाद में"):t("Close","बंद करें")} onPress={close}/>}
+ {stage==="permission"&&<Button title={t("Open Android settings")} onPress={()=>void native.settings().catch(()=>setStage("failed"))}/>}
+ {stage==="install"&&<Button title={t("Install update")} onPress={()=>void install()}/>}
+ {stage==="failed"&&<Button title={t("Try again")} onPress={()=>void manual(true)}/>}
+ {(stage==="failed"||stage==="permission")&&<Button kind="ghost" title={t("Download from website")} onPress={()=>{const url=web+"/downloads/"+(partner?"landlord":"tenant")+".apk";void Linking.openURL(url).catch(()=>Alert.alert(title,url))}}/>}
+ {stage!=="loading"&&<Button kind="ghost" title={stage==="available"?t("Later"):t("Close")} onPress={close}/>}
  </ScrollView></View></Modal>
 }

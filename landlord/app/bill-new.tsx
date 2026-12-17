@@ -10,6 +10,8 @@ import { Field } from "@/lib/ui2";
 import { useColors, R, inr, dmy } from "@/theme";
 
 type D = {
+  has_advance: boolean;
+  paid_advance: { id: string; amount: number } | null;
   additional_charges: { label: string; amount: number }[];
   tenant: { id: string; name: string };
   room: string;
@@ -40,7 +42,11 @@ export default function BillNew() {
     queryKey: ["bill-draft", tenant_id],
     queryFn: () => api<D>("l/bill/draft", { tenant_id }),
     gcTime: 0,
+    refetchOnWindowFocus: false,
   });
+  const [mode, setMode] = useState<"monthly" | "rent_advance" | "final">("monthly");
+  const isAdvance = mode === "rent_advance";
+  const isFinal = mode === "final";
   const [f, setF] = useState<Record<string, string>>({});
   const [pick, setPick] = useState<string | null>(null);
   useEffect(() => {
@@ -70,8 +76,10 @@ export default function BillNew() {
   const elec = units * n("electricity_per_unit");
   const water = Math.max(1, n("persons")) * n("water_per_person");
   const additionalTotal = (q.data?.additional_charges ?? []).reduce((sum, x) => sum + Number(x.amount), 0);
-  const total =
-    additionalTotal +
+  const credit = isFinal ? Number(q.data?.paid_advance?.amount ?? 0) : 0;
+  const mismatch = isFinal && (!credit || credit !== n("rent_amount"));
+  const total = isAdvance ? n("rent_amount") :
+    additionalTotal - credit +
     n("rent_amount") +
     elec +
     water +
@@ -79,7 +87,12 @@ export default function BillNew() {
     n("other_charges") +
     n("previous_dues");
   const save = useMutation({
-    mutationFn: () => api("l/bill/create", { tenant_id, ...f }),
+    mutationFn: () => api("l/bill/create", {
+      tenant_id, ...f,
+      bill_kind: isAdvance ? "rent_advance" : "monthly",
+      advance_bill_id: isFinal ? q.data?.paid_advance?.id : null,
+      ...(isAdvance ? {prev_reading: 0, curr_reading: 0} : {}),
+    }),
     onSuccess: () => {
       for (const k of ["bills", "home", "tenants"]) qc.invalidateQueries({ queryKey: [k] });
       router.back();
@@ -116,16 +129,32 @@ export default function BillNew() {
       <Text style={{ color: c.text, fontSize: 18, fontWeight: "800" }}>
         {q.data.tenant.name} · Room {q.data.room}
       </Text>
+      <Text style={{ color: c.muted, fontSize: 12 }}>Bill type</Text>
+      <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+        {(["monthly", "rent_advance", "final"] as const).map(kind => {
+          if ((kind === "rent_advance" && q.data.has_advance) || (kind === "final" && !q.data.paid_advance)) return null;
+          return <Pressable key={kind} accessibilityRole="radio" accessibilityState={{ checked: mode === kind }}
+            onPress={() => {setMode(kind); set("rent_amount")(String(q.data.rent_amount));}}
+            style={{ borderRadius: R.m, padding: 12, borderWidth: 1, borderColor: mode===kind ? c.primary : c.border,
+              backgroundColor: mode===kind ? c.soft : c.card }}>
+            <Text style={{color: mode===kind ? c.primary : c.text, fontWeight:"700"}}>
+              {kind === "monthly" ? "Monthly bill" : kind === "final" ? "Final month" : "Rent advance"}
+            </Text>
+          </Pressable>;
+        })}
+      </View>
+      <Text style={{color:c.muted}}>{isAdvance ? "Only one month of rent. No utilities or extra charges." :
+        isFinal ? "Use the paid advance once against the last month’s rent." : "Previous bills remain payable separately."}</Text>
       <Text style={{ color: c.muted, fontSize: 12 }}>Rent period</Text>
       <View style={{ flexDirection: "row", gap: 8 }}>
         {dateBtn("rent_period_start", "Se")}
         {dateBtn("rent_period_end", "Tak")}
       </View>
-      <Text style={{ color: c.muted, fontSize: 12 }}>Bijli period</Text>
+      {!isAdvance && <><Text style={{ color: c.muted, fontSize: 12 }}>Electricity period</Text>
       <View style={{ flexDirection: "row", gap: 8 }}>
         {dateBtn("elec_period_start", "Se")}
         {dateBtn("elec_period_end", "Tak")}
-      </View>
+      </View></>}
       <View style={{ flexDirection: "row", gap: 8 }}>{dateBtn("due_date", "Last date")}</View>
       {pick ? (
         <DateTimePicker
@@ -137,13 +166,13 @@ export default function BillNew() {
           }}
         />
       ) : null}
-      <Field
+      {mode === "monthly" ? <Field
         label="Rent (₹)"
         value={f.rent_amount ?? ""}
         onChange={set("rent_amount")}
         keyboard="numeric"
-      />
-      {(q.data.additional_charges ?? []).map((row, index) => <Text key={index} style={{ color: c.text }}>{row.label}: {inr(row.amount)}</Text>)}
+      /> : <Text style={{ color:c.text, fontWeight:"700" }}>Rent {inr(n("rent_amount"))}</Text>}
+      {!isAdvance && <>{(q.data.additional_charges ?? []).map((row, index) => <Text key={index} style={{ color: c.text }}>{row.label}: {inr(row.amount)}</Text>)}
       <View style={{ flexDirection: "row", gap: 8 }}>
         <View style={{ flex: 1 }}>
           <Field
@@ -205,15 +234,19 @@ export default function BillNew() {
         value={f.other_charges_note ?? ""}
         onChange={set("other_charges_note")}
       />
+      </>}
+      {mismatch && <Text style={{color:c.warn}}>The rent has changed. Review the advance before settlement.</Text>}
       <Card style={{ gap: 3 }}>
+        {isFinal && <Text style={{color:c.primary}}>Advance applied {inr(-credit)}</Text>}
+        {!isAdvance && <>
         <Text style={{ color: c.muted, fontSize: 13 }}>
           Bijli: {units} unit × {inr(n("electricity_per_unit"))} = {inr(elec)}
         </Text>
-        <Text style={{ color: c.muted, fontSize: 13 }}>Paani: {inr(water)}</Text>
+        <Text style={{ color: c.muted, fontSize: 13 }}>Paani: {inr(water)}</Text></>}
         <Text style={{ color: c.text, fontSize: 20, fontWeight: "800" }}>Total {inr(total)}</Text>
       </Card>
       <ErrorText error={save.error} />
-      <Button title="Bill banayein" busy={save.isPending} onPress={() => save.mutate()} />
+      {!mismatch && !!f.rent_period_start && <Button title="Bill banayein" busy={save.isPending} onPress={() => save.mutate()} />}
     </ScrollView>
   );
 }

@@ -20,6 +20,8 @@ type Detail = {
     due_date: string | null;
     rent_period_start: string | null;
     rent_period_end: string | null;
+    bill_kind?: string;
+    advance_credit?: number;
     rent_amount: number;
     electricity_amount: number;
     units_consumed: number;
@@ -152,7 +154,8 @@ export default function BillDetail() {
       </Card>
 
       <Card style={{ gap: 4 }}>
-        <Row k="Rent" v={inr(b.rent_amount)} />
+        <Row k={b.bill_kind === "rent_advance" ? "Rent advance" : "Rent"} v={inr(b.rent_amount)} />
+        {Number(b.advance_credit) > 0 && <Row k="Advance applied" v={inr(-Number(b.advance_credit))} />}
         <Row
           k={`Bijli (${b.units_consumed} units)`}
           v={`${inr(b.electricity_amount)}  ·  ${b.prev_reading}→${b.curr_reading}`}

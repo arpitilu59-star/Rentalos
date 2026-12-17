@@ -137,7 +137,7 @@ async function buildBillDoc(bill: BillForPdf, profile: Profile | null): Promise<
   type Row = { label: string; detail: string; amount: number };
   const rows: Row[] = [
     {
-      label: "Rent",
+      label: bill.bill_kind === "rent_advance" ? "Rent advance" : "Rent",
       detail: `${formatDate(bill.rent_period_start)} - ${formatDate(bill.rent_period_end)}`,
       amount: Number(bill.rent_amount),
     },
@@ -153,6 +153,8 @@ async function buildBillDoc(bill: BillForPdf, profile: Profile | null): Promise<
     },
     { label: "Cleaning", detail: "", amount: Number(bill.cleaning_amount) },
   ];
+  if (Number(bill.advance_credit) > 0)
+    rows.push({ label: "Advance applied", detail: "Final month", amount: -Number(bill.advance_credit) });
   if (Number(bill.other_charges) > 0)
     rows.push({
       label: bill.other_charges_note || "Other charges",

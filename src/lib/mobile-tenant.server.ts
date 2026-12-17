@@ -272,7 +272,7 @@ export async function myBills(me: string) {
     a
       .from("bills")
       .select(
-        "id, tenant_id, total_amount, amount_paid, status, due_date, rent_period_start, rent_period_end, rent_amount, electricity_amount, water_amount, other_charges, other_charges_note, previous_dues, units_consumed, paid_at, rooms(room_number)",
+        "id, tenant_id, total_amount, amount_paid, status, due_date, rent_period_start, rent_period_end, bill_kind, advance_credit, rent_amount, electricity_amount, water_amount, cleaning_amount, other_charges, other_charges_note, previous_dues, units_consumed, paid_at, rooms(room_number)",
       )
       .in("tenant_id", ids)
       .order("rent_period_start", { ascending: false })

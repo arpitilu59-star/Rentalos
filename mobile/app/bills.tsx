@@ -10,7 +10,7 @@ import { Button, Card, Empty, ErrorText } from "@/components/ui";
 import { useColors, inr } from "@/theme";
 
 type Bill = { id: string; total_amount: number; amount_paid: number | null; status: string; due_date: string; rent_period_start: string; rent_period_end: string;
-  rent_amount: number; electricity_amount: number | null; water_amount: number | null; other_charges: number; previous_dues: number; units_consumed: number | null; rooms: { room_number: string } | null };
+  bill_kind?: string; advance_credit?: number; cleaning_amount?: number; rent_amount: number; electricity_amount: number | null; water_amount: number | null; other_charges: number; previous_dues: number; units_consumed: number | null; rooms: { room_number: string } | null };
 const d = (s: string) => new Date(s).toLocaleDateString(activeLocale(), { day: "numeric", month: "short", year: "2-digit" });
 
 export default function Bills() {
@@ -35,7 +35,9 @@ export default function Bills() {
               <Text style={{ color: c.text, fontWeight: "700" }}>{d(b.rent_period_start)} – {d(b.rent_period_end)}</Text>
               <Text style={{ color: paid ? c.primary : c.warn, fontWeight: "800" }}>{paid ? "PAID" : "DUE"}</Text>
             </View>
-            {line("Rent", b.rent_amount)}{line(`${t("Electricity")}${b.units_consumed ? ` (${b.units_consumed} ${t("units")})` : ""}`, b.electricity_amount)}
+            {line(b.bill_kind === "rent_advance" ? "Rent advance" : "Rent", b.rent_amount)}
+            {line("Advance applied", -Number(b.advance_credit || 0))}
+            {line("Cleaning", b.cleaning_amount)}{line(`${t("Electricity")}${b.units_consumed ? ` (${b.units_consumed} ${t("units")})` : ""}`, b.electricity_amount)}
             {line("Water", b.water_amount)}{line("Other", b.other_charges)}{line("Previous dues", b.previous_dues)}
             <View style={{ flexDirection: "row", justifyContent: "space-between", borderTopWidth: 1, borderTopColor: c.border, paddingTop: 6, marginTop: 2 }}>
               <Text style={{ color: c.text, fontWeight: "800" }}>Total</Text><Text style={{ color: c.text, fontWeight: "800" }}>{inr(b.total_amount)}</Text>

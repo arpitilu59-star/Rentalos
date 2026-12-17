@@ -1,3 +1,4 @@
+import { googleReviewLink } from "./google-review-link";
 import {REVIEW_PREVIEW} from "./community";
 import { formSchema } from "./community-validation";
 import { createServerFn } from "@tanstack/react-start";
@@ -19,6 +20,7 @@ async function forAdmin(me: string) {
 
 export const publicReviews = createServerFn({ method: "GET" }).inputValidator((raw: {all:boolean})=>z.object({all:z.boolean()}).parse(raw)).handler(async ({data}) => {
   const db = await (await import("./whatsapp/db")).getAdmin();
+  const destination = readGoogleLink(db);
   const rows: PublicReview[] = [];
   let total = 0;
   do {
@@ -34,7 +36,7 @@ export const publicReviews = createServerFn({ method: "GET" }).inputValidator((r
     if (!result.data?.length) break;
     rows.push(...(result.data as PublicReview[]));
   } while (data.all && rows.length < total);
-  return { rows, reviewCount: total };
+  return { rows, reviewCount: total, googleUrl: await destination };
 });
 
 export const communityInbox = createServerFn({ method: "POST" })
@@ -178,4 +180,32 @@ export const editSurvey = createServerFn({ method: "POST" })
     const { error } = await db.rpc("change_community_form", { _id: data.id, _action: data.action });
     if (error) throw new Error("Could not change form");
     return data.id;
+  });
+
+async function readGoogleLink(db: Awaited<ReturnType<typeof forAdmin>>) {
+  const {data} = await db.from("company_review_destination").select("url").eq("singleton",true).maybeSingle();
+  return googleReviewLink(data?.url);
+}
+async function reviewOwner(me:string) {
+  const db = await (await import("./whatsapp/db")).getAdmin();
+  const {data} = await db.from("admin_users").select("role").eq("active",true)
+    .eq("role","root_owner").eq("user_id",me).maybeSingle();
+  return data ? db : null;
+}
+
+export const readReviewDestination = createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
+  .handler(async ({context})=>{
+    const db = await reviewOwner(context.userId);
+    return db ? {url:(await readGoogleLink(db)) ?? ""} : null;
+  });
+export const saveReviewDestination = createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
+  .inputValidator(input=>z.object({url:z.string().trim().max(300)}).parse(input))
+  .handler(async ({context,data})=>{
+    const db = await reviewOwner(context.userId);
+    if (!db) throw new Error("Owner access required.");
+    const url = googleReviewLink(data.url);
+    if (data.url && !url) throw new Error("Invalid review link.");
+    const {error} = await db.from("company_review_destination").upsert({singleton:true,url,changed_at:new Date().toISOString()});
+    if(error)throw new Error("Could not save link.");
+    return {url:url ?? ""};
   });

@@ -20,6 +20,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      post_bill_payment: {
+        Args: { _owner: string; _decision: string; _proof?: string; _bill?: string; _amount?: number; _expected_paid?: number; _method?: string; _note?: string }
+        Returns: string
+      }
       save_stay_review: { Args: { _room: string; _stars: number; _body: string; _matched: boolean }; Returns: undefined }
       can_review_stay: { Args: {_room:string}; Returns:boolean }
       graphql: {
@@ -369,6 +373,8 @@ export type Database = {
             additional_charges: { label: string; amount: number }[]
           amount_paid: number
           archived: boolean
+          advance_bill_id: string | null
+          advance_credit: number
           bill_kind: string
           bill_month: number | null
           bill_year: number | null
@@ -406,6 +412,8 @@ export type Database = {
             additional_charges?: { label: string; amount: number }[]
           amount_paid?: number
           archived?: boolean
+          advance_bill_id?: string | null
+          advance_credit?: number
           bill_kind?: string
           bill_month?: number | null
           bill_year?: number | null
@@ -443,6 +451,8 @@ export type Database = {
             additional_charges?: { label: string; amount: number }[]
           amount_paid?: number
           archived?: boolean
+          advance_bill_id?: string | null
+          advance_credit?: number
           bill_kind?: string
           bill_month?: number | null
           bill_year?: number | null
@@ -3747,6 +3757,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      post_bill_payment: {
+        Args: { _owner: string; _decision: string; _proof?: string; _bill?: string; _amount?: number; _expected_paid?: number; _method?: string; _note?: string }
+        Returns: string
+      }
       save_stay_review: { Args: { _room: string; _stars: number; _body: string; _matched: boolean }; Returns: undefined }
       can_review_stay: { Args: {_room:string}; Returns:boolean }
       list_tenant_account_matches: {

@@ -30,6 +30,7 @@ const digits = text => [...text.normalize("NFKC")].filter(c => /\p{Nd}/u.test(c)
   return (cp-zero)%10;
 }).join("");
 const brand = new Set(["Rentalos","RentalOS","RentalOS Partner","WhatsApp","UPI","IST","PAN","GSTIN","WiFi","PDF","KYC"]);
+// Financial and navigation text must never degrade to punctuation or stray model metadata.
 const codes = [];
 let fallbacks = 0;
 for (const filename of readdirSync(source).sort()) {
@@ -44,6 +45,8 @@ for (const filename of readdirSync(source).sort()) {
     }
     const value = core[lang]?.[key] ?? sourcePack[key];
     if (typeof value !== "string" || !value.trim() || placeholders(value)!==placeholders(key) ||
+        (/[a-z]/i.test(key.replace(/\{\w+\}/g,"")) && !/\p{L}/u.test(value.replace(/\{\w+\}/g,""))) ||
+        /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffd]/u.test(value) ||
         digits(value)!==digits(key) || (key.includes("₹") && !value.includes("₹")) ||
         /<unk>|<2[a-z]+>|https?:\/\//i.test(value) || /(\S{3,})(?:\s+\1){5,}/iu.test(value)) {
       fallbacks++;

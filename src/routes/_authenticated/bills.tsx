@@ -1,3 +1,4 @@
+import { recordBillPayment } from "@/lib/payments.functions";
 import { useLandlordOwner } from "@/lib/landlord-owner";
 import { chargesTotal } from "@/lib/additional-charges";
 import { createFileRoute } from "@tanstack/react-router";
@@ -94,7 +95,7 @@ function BillsPage() {
         .order("created_at", { ascending: false }),
       supabase.from("rooms").select("*").eq("owner_id", ownerId).order("room_number"),
       supabase.from("tenants").select("*").eq("owner_id", ownerId).eq("active", true),
-      supabase.from("meter_readings").select("*").eq("owner_id", ownerId).order("reading_date", { ascending: false }),
+      supabase.from("meter_readings").select("*").eq("owner_id", ownerId).order("reading_date", { ascending: false }).order("created_at",{ascending:false}),
       supabase.from("profiles").select("*").eq("id", ownerId).maybeSingle(),
       getSettings().catch(() => null),
     ]);
@@ -110,6 +111,7 @@ function BillsPage() {
   }, []);
 
   const sendReceiptFn = useServerFn(sendEmail);
+  const recordPayment = useServerFn(recordBillPayment);
   const sendReceipt = async (b: BillRow, paidAmount: number) => {
     if (!b.tenants?.email) return { sent: false, reason: "no-email" as const };
     try {
@@ -141,10 +143,15 @@ function BillsPage() {
 
   const markPaid = async (b: BillRow) => {
     const total = Number(b.total_amount);
-    await supabase
-      .from("bills")
-      .update({ status: "paid", amount_paid: total, paid_at: new Date().toISOString() })
-      .eq("id", b.id);
+    try {
+      await recordPayment({data:{
+        bill:b.id, amount:total-Number(b.amount_paid??0),
+        expectedPaid:Number(b.amount_paid??0), method:"other", note:"Marked paid by owner",
+      }});
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Check the remaining balance.");
+      return;
+    }
     const r = await sendReceipt(b, total);
     if (r.sent) alert("Marked paid. Receipt emailed to tenant ✓");
     else if (r.reason === "no-email")
@@ -153,10 +160,11 @@ function BillsPage() {
     load();
   };
   const markPending = async (b: BillRow) => {
-    await supabase
+    const {error} = await supabase
       .from("bills")
       .update({ status: "pending", amount_paid: 0, paid_at: null })
       .eq("id", b.id);
+    if(error) return alert(error.message);
     load();
   };
   const pauseReminders = async (b: BillRow) => {
@@ -170,7 +178,8 @@ function BillsPage() {
   };
   const remove = async (id: string) => {
     if (!confirm("Delete bill?")) return;
-    await supabase.from("bills").delete().eq("id", id);
+    const {error} = await supabase.from("bills").delete().eq("id", id);
+    if (error) return alert(error.message);
     load();
   };
 
@@ -394,7 +403,8 @@ function BillCard({
       </div>
 
       <div className="mt-3 grid sm:grid-cols-3 gap-2 text-xs">
-        <Line label="Rent" value={formatINR(Number(bill.rent_amount))} />
+        <Line label={bill.bill_kind === "rent_advance" ? "Rent advance" : "Rent"} value={formatINR(Number(bill.rent_amount))} />
+        {Number(bill.advance_credit)>0 && <Line label="Advance applied" value={formatINR(-Number(bill.advance_credit))} />}
         <Line
           label={`Elec (${bill.units_consumed}u)`}
           value={formatINR(Number(bill.electricity_amount))}
@@ -583,7 +593,7 @@ function buildWhatsAppMessage(b: BillRow, profile: Profile | null, upi: string |
 
 🏠 Room: ${b.rooms?.room_number ?? ""}
 
-📅 Rent: ${formatDate(b.rent_period_start)} – ${formatDate(b.rent_period_end)}
+📅 ${b.bill_kind === "rent_advance" ? "Rent advance" : "Rent"}: ${formatDate(b.rent_period_start)} – ${formatDate(b.rent_period_end)}
 ${formatINR(Number(b.rent_amount))}
 
 ⚡ Electricity${b.elec_period_start ? ` (${formatDate(b.elec_period_start)} – ${formatDate(b.elec_period_end!)})` : ""}
@@ -592,6 +602,7 @@ ${formatINR(Number(b.electricity_amount))}
 
 💧 Water: ${formatINR(Number(b.water_amount))}
 🧹 Cleaning: ${formatINR(Number(b.cleaning_amount))}
+${Number(b.other_charges) > 0 ? `Other: ${formatINR(Number(b.other_charges))}\n` : ""}${Number(b.advance_credit) > 0 ? `Advance applied: −${formatINR(Number(b.advance_credit))}\n` : ""}
 ${Number(b.previous_dues) > 0 ? `📌 Previous dues: ${formatINR(Number(b.previous_dues))}\n` : ""}
 💰 Total: ${formatINR(Number(b.total_amount))}${Number(b.amount_paid) > 0 ? `\n✅ Paid: ${formatINR(Number(b.amount_paid))}\n🔴 Balance: ${formatINR(balance)}` : ""}
 
@@ -617,27 +628,23 @@ function RecordPaymentForm({
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const sendReceiptFn = useServerFn(sendEmail);
+  const recordPayment = useServerFn(recordBillPayment);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
-    const owner_id = await getOwnerId();
     const amt = Number(amount);
-    await supabase
-      .from("payments")
-      .insert({ owner_id, bill_id: bill.id, amount: amt, method, note: note || null });
     const newPaid = Number(bill.amount_paid) + amt;
-    const status = newPaid >= Number(bill.total_amount) ? "paid" : "partial";
-    await supabase
-      .from("bills")
-      .update({
-        amount_paid: newPaid,
-        status,
-        paid_at: status === "paid" ? new Date().toISOString() : null,
-      })
-      .eq("id", bill.id);
-
-    // Auto-email receipt only when bill becomes fully paid + tenant has email.
+    let status: string;
+    try {
+      ({status} = await recordPayment({data:{
+        bill:bill.id, amount:amt, expectedPaid:Number(bill.amount_paid ?? 0), method, note,
+      }}));
+    } catch (err) {
+      setSaving(false);
+      alert(err instanceof Error ? err.message : "Check payment details.");
+      return;
+    }
     if (status === "paid" && bill.tenants?.email) {
       try {
         const html = buildReceiptHtml({
@@ -793,26 +800,38 @@ function GenerateBillForm({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
 
-  useEffect(() => {
-    (async () => {
-      let q = supabase
-        .from("bills")
-        .select("total_amount,amount_paid")
-        .neq("status", "paid")
-        .eq("room_id", room_id);
-      if (tenant_id) q = q.eq("tenant_id", tenant_id);
-      const { data } = await q;
-      const sum = (data ?? []).reduce(
-        (s: number, b: { total_amount: number; amount_paid: number }) =>
-          s + (Number(b.total_amount) - Number(b.amount_paid)),
-        0,
-      );
-      setDues(sum.toString());
-    })();
-  }, [room_id, tenant_id]);
+  const [mode, setMode] = useState<"monthly" | "rent_advance" | "final">("monthly");
+  const [advance, setAdvance] = useState<{id: string; amount: number; usable: boolean} | null>();
+  const isAdvance = mode === "rent_advance";
+  const isFinal = mode === "final";
+  const credit = isFinal && advance?.usable ? advance.amount : 0;
+  const mismatch = isFinal && (!credit || credit !== Number(rent_amount));
 
   useEffect(() => {
-    setTenant(roomTenants[0]?.id ?? "");
+    let current = true;
+    setMode("monthly");
+    setAdvance(undefined);
+    setDues("0");
+    setOther("0");
+    setOtherNote("");
+    setSaveError("");
+    if (!tenant_id || !room) return;
+    void supabase.from("bills").select("id,bill_kind,advance_bill_id,status,total_amount,amount_paid")
+      .eq("owner_id",room.owner_id).eq("room_id",room_id).eq("tenant_id",tenant_id)
+      .or("bill_kind.eq.rent_advance,advance_bill_id.not.is.null")
+      .then(({data,error})=>{
+        if (!current || error) return;
+        const a = data.find(row=>row.bill_kind==="rent_advance");
+        setAdvance(a ? {id:a.id, amount:Number(a.total_amount),
+          usable:a.status==="paid" && Number(a.amount_paid)===Number(a.total_amount) &&
+            !data.some(row=>row.advance_bill_id===a.id)} : null);
+      });
+    return () => { current = false; };
+  }, [tenant_id, room_id, room?.owner_id]);
+
+  useEffect(() => {
+    // Keep the tenant selected by "Approve & review bill", including shared rooms.
+    setTenant(current => roomTenants.some(t => t.id === current) ? current : roomTenants[0]?.id ?? "");
     setRentAmt(room?.rent_amount?.toString() ?? "0");
     setPersons(roomTenants.reduce((s, t) => s + t.persons, 0).toString() || "1");
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -846,8 +865,8 @@ function GenerateBillForm({
   const water_amount = Number(persons) * water_per_person_rate;
   const cleaning_amount = room?.cleaning_amount != null ? Number(room.cleaning_amount) : 0;
   const additionalTotal = chargesTotal(room?.additional_charges);
-  const total_amount =
-    additionalTotal +
+  const total_amount = isAdvance ? Number(rent_amount) :
+    additionalTotal - credit +
     Number(rent_amount) +
     electricity_amount +
     water_amount +
@@ -861,7 +880,12 @@ function GenerateBillForm({
     setSaveError("");
     try {
       const owner_id = await getOwnerId();
+      if (mismatch || (isAdvance && advance !== null)) throw new Error("Review the advance before saving.");
+      if (!isAdvance && Number(curr_reading)<Number(prev_reading)) throw new Error("Check the current reading.");
+      if (!rentStart || !rentEnd || rentStart>=rentEnd || !due_date || (!isAdvance && (!elecStart || !elecEnd || elecStart>elecEnd))) throw new Error("Check billing dates.");
       const { error } = await supabase.from("bills").insert({
+        bill_kind: isAdvance ? "rent_advance" : "monthly",
+        advance_bill_id: isFinal ? advance?.id : null,
         owner_id,
         room_id,
         tenant_id: tenant_id || null,
@@ -937,7 +961,23 @@ function GenerateBillForm({
           )}
 
           <div className="rounded-xl bg-muted/40 p-3 space-y-2">
-            <div className="text-xs font-medium text-muted-foreground">Advance Rent</div>
+            <Field label="Bill type">
+              <select className={input} value={mode} onChange={e=>{
+                setMode(e.target.value as typeof mode);
+                setRentAmt(String(tenant?.rent_share ?? room?.rent_amount ?? 0));
+                setSaveError("");
+              }}>
+                <option value="monthly">Monthly bill</option>
+                {tenant && advance === null && <option value="rent_advance">Rent advance</option>}
+                {tenant && advance?.usable && <option value="final">Final month · apply paid advance</option>}
+              </select>
+            </Field>
+            <p className="text-xs text-muted-foreground">
+              {isAdvance ? "One month of agreed rent only. Record payment after you receive it." :
+                isFinal ? "The paid advance covers this month’s rent. Check the closing reading and outstanding charges." :
+                "Previous bills remain payable separately."}
+            </p>
+            <div className="text-xs font-medium text-muted-foreground">Rent period</div>
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="date"
@@ -955,6 +995,7 @@ function GenerateBillForm({
             <input
               type="number"
               min="0"
+              readOnly={mode !== "monthly"}
               value={rent_amount}
               onChange={(e) => setRentAmt(e.target.value)}
               className={input}
@@ -962,7 +1003,7 @@ function GenerateBillForm({
             />
           </div>
 
-          <div className="rounded-xl bg-muted/40 p-3 space-y-2">
+          {!isAdvance && <div className="rounded-xl bg-muted/40 p-3 space-y-2">
             <div className="text-xs font-medium text-muted-foreground">
               Electricity (previous period)
             </div>
@@ -1005,10 +1046,10 @@ function GenerateBillForm({
               {room?.electricity_per_unit ?? 0} ={" "}
               <span className="font-semibold text-foreground">{formatINR(electricity_amount)}</span>
             </div>
-          </div>
+          </div>}
 
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Total persons">
+            {!isAdvance && <Field label="Total persons">
               <input
                 type="number"
                 min="1"
@@ -1016,7 +1057,7 @@ function GenerateBillForm({
                 onChange={(e) => setPersons(e.target.value)}
                 className={input}
               />
-            </Field>
+            </Field>}
             <Field label="Due date">
               <input
                 type="date"
@@ -1027,7 +1068,7 @@ function GenerateBillForm({
             </Field>
           </div>
 
-          <Field label="Previous dues (unpaid balance)">
+          {!isAdvance && <><Field label="Previous dues from outside RentalOS">
             <input
               type="number"
               min="0"
@@ -1036,7 +1077,7 @@ function GenerateBillForm({
               className={input}
             />
             <span className="text-[10px] text-muted-foreground mt-1 block">
-              Auto-filled from unpaid balances.
+              Do not include amounts already billed in RentalOS.
             </span>
           </Field>
 
@@ -1060,25 +1101,29 @@ function GenerateBillForm({
                 className={input}
               />
             </div>
-          </div>
+          </div></>}
 
           <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm space-y-1">
-            <Row k="Rent" v={formatINR(Number(rent_amount))} />
+            <Row k={isAdvance ? "Rent advance" : "Rent"} v={formatINR(Number(rent_amount))} />
+            {isFinal && <Row k="Advance applied" v={formatINR(-credit)} />}
+            {mismatch && <p role="alert" className="text-destructive">Rent has changed. Review the advance before settlement.</p>}
+            {!isAdvance && <>
             <Row k="Electricity" v={formatINR(electricity_amount)} />
             <Row k={`Water (${persons} × ₹${water_per_person_rate})`} v={formatINR(water_amount)} />
             <Row k="Cleaning" v={formatINR(cleaning_amount)} />
             {(room?.additional_charges ?? []).map((row, i) => (
               <Row key={i} k={row.label} v={formatINR(row.amount)} />
             ))}
+            </>}
             {saveError && (
               <p role="alert" className="text-sm text-destructive">
                 {saveError}
               </p>
             )}
-            {Number(other_charges) > 0 && (
+            {!isAdvance && Number(other_charges) > 0 && (
               <Row k={other_charges_note || "Other"} v={formatINR(Number(other_charges))} />
             )}
-            {Number(previous_dues) > 0 && (
+            {!isAdvance && Number(previous_dues) > 0 && (
               <Row k="Previous dues" v={formatINR(Number(previous_dues))} />
             )}
             <div className="border-t border-border pt-1.5 mt-1.5 flex justify-between font-semibold">
@@ -1096,7 +1141,7 @@ function GenerateBillForm({
               Cancel
             </button>
             <button
-              disabled={saving}
+              disabled={saving || mismatch}
               className="px-4 py-2 text-sm rounded-lg bg-primary text-primary-foreground font-medium disabled:opacity-60"
             >
               {saving ? "Saving…" : "Save bill"}

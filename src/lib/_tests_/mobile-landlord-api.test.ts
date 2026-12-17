@@ -52,7 +52,21 @@ beforeEach(() => {
     deposits: [],
     meter_submissions: [],
   };
-  (globalThis as any).__admin = makeAdmin(db, { rpc: { generate_tenant_code: () => "TC-1" } });
+  (globalThis as any).__admin = makeAdmin(db, { rpc: {
+    generate_tenant_code: () => "TC-1",
+    // Model the RPC boundary here. rent-advance.test.ts runs the actual SQL, including rollback.
+    post_bill_payment: ({_owner, _decision, _proof, _bill, _amount, _expected_paid}) => {
+      const proof = db.payments.find(p => p.id === _proof && p.owner_id === _owner);
+      if (_decision !== "manual" && !["pending","submitted"].includes(proof?.verification_status))
+        throw new Error("Payment is unavailable or already reviewed");
+      const bill = db.bills.find(b => b.id === (proof?.bill_id ?? _bill) && b.owner_id === _owner);
+      if (!bill || (!proof && _expected_paid !== bill.amount_paid)) throw new Error("Bill unavailable");
+      if (proof) proof.verification_status = _decision === "reject" ? "rejected" : "verified";
+      if (_decision === "reject") return "rejected";
+      bill.amount_paid += proof?.amount ?? _amount;
+      return bill.status = bill.amount_paid === bill.total_amount ? "paid" : "partial";
+    },
+  } });
 });
 
 const completeProperty = (over: any = {}) => ({
@@ -331,14 +345,14 @@ describe("payments", () => {
         payment_id: "00000000-0000-4000-8000-000000000001",
         decision: "verify",
       }),
-    ).rejects.toThrow(/Forbidden/);
+    ).rejects.toThrow(/unavailable/);
     await expect(
       decidePayment(ME, { payment_id: "00000000-0000-4000-8000-000000000001", decision: "verify" }),
     ).resolves.toMatchObject({ status: "paid" });
     expect(db.bills[0].amount_paid).toBe(5000);
     await expect(
       decidePayment(ME, { payment_id: "00000000-0000-4000-8000-000000000001", decision: "verify" }),
-    ).rejects.toThrow(/pehle hi/);
+    ).rejects.toThrow(/already reviewed/);
     expect(db.bills[0].amount_paid).toBe(5000);
   });
   it("is refused without the payment_verification entitlement", async () => {

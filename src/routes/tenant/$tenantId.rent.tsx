@@ -51,9 +51,12 @@ function Page() {
                       <span className={`text-[10px] uppercase px-2 py-0.5 rounded-full ${b.status === "paid" ? "bg-success text-success-foreground" : due > 0 ? "bg-warning text-warning-foreground" : "bg-muted text-muted-foreground"}`}>{b.status}</span>
                     </div>
                     <div className="mt-3 grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
-                      <Cell label="Rent" value={inr(b.rent_amount)} />
+                      <Cell label={b.bill_kind === "rent_advance" ? "Rent advance" : "Rent"} value={inr(b.rent_amount)} />
+                      {b.advance_credit > 0 && <Cell label="Advance applied" value={inr(-b.advance_credit)} />}
                       <Cell label="Electricity" value={inr(b.electricity_amount ?? 0)} />
                       <Cell label="Water" value={inr(b.water_amount ?? 0)} />
+                      <Cell label="Cleaning" value={inr(b.cleaning_amount ?? 0)} />
+                      {b.previous_dues > 0 && <Cell label="Previous dues" value={inr(b.previous_dues)} />}
                       <Cell label="Other" value={inr(b.other_charges ?? 0)} />
                     </div>
                     <div className="mt-3 flex items-center justify-between border-t border-border pt-3 gap-2 flex-wrap">

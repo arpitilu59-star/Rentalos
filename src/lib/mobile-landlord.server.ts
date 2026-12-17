@@ -1,3 +1,4 @@
+import {proofPhotos} from "./proof-photos.server";
 import { propertyPayload, propertyIssue, nonResidential, fullHome, homeSize } from "./property-types";
 import { AdditionalCharges } from "./additional-charges";
 /* eslint-disable @typescript-eslint/no-explicit-any -- joined rows from the service client */
@@ -1131,23 +1132,24 @@ export async function billDraft(me: string, body: Record<string, unknown>) {
     .eq("owner_id", me)
     .maybeSingle();
   if (!t) throw new Error("Tenant not found.");
-  const [{ data: st }, { data: reads }, { data: open }, { data: roomTenants }] = await Promise.all([
-    a
-      .from("settings")
-      .select("electricity_per_unit, water_per_person, cleaning_amount")
-      .eq("owner_id", me)
-      .limit(1)
-      .maybeSingle(),
+  const [{ data: advanceRows, error: advanceError }, { data: reads, error: readError }, { data: roomTenants }] = await Promise.all([
+    a.from("bills").select("id,status,total_amount,amount_paid,bill_kind,advance_bill_id")
+      .eq("owner_id",me).eq("tenant_id",tid).eq("room_id",t.room_id)
+      .or("bill_kind.eq.rent_advance,advance_bill_id.not.is.null"),
     a
       .from("meter_readings")
       .select("reading, reading_date")
+      .eq("owner_id",me)
       .eq("room_id", t.room_id)
       .order("reading_date", { ascending: false })
       .order("created_at",{ascending:false})
       .limit(2),
-    a.from("bills").select("total_amount, amount_paid").eq("tenant_id", tid).neq("status", "paid"),
-    a.from("tenants").select("persons").eq("room_id", t.room_id).eq("active", true),
+    a.from("tenants").select("persons").eq("owner_id",me).eq("room_id", t.room_id).eq("active", true),
   ]);
+  if (advanceError || readError) throw new Error("Could not load billing details.");
+  const advance = advanceRows?.find((b: any) => b.bill_kind === "rent_advance");
+  const available = advance?.status === "paid" && Number(advance.amount_paid) === Number(advance.total_amount)
+    && !advanceRows.some((b: any) => b.advance_bill_id === advance.id);
   const r = anniversaryRange(t.move_in_date ?? d2(new Date()));
   const latest = reads?.[0],
     prev = reads?.[1];
@@ -1170,10 +1172,10 @@ export async function billDraft(me: string, body: Record<string, unknown>) {
     persons: (roomTenants ?? []).reduce((s: number, x: any) => s + Number(x.persons ?? 1), 0) || 1,
     water_per_person: Number(t.rooms?.water_per_person ?? 0),
     cleaning_amount: Number(t.rooms?.cleaning_amount ?? 0),
-    previous_dues: (open ?? []).reduce(
-      (s: number, b: any) => s + Number(b.total_amount) - Number(b.amount_paid ?? 0),
-      0,
-    ),
+    // Open bills stay payable independently, never roll their balance into a second bill.
+    previous_dues: 0,
+    has_advance: !!advance,
+    paid_advance: available ? { id: advance.id, amount: Number(advance.total_amount) } : null,
   };
 }
 
@@ -1193,11 +1195,16 @@ export async function createBill(me: string, body: Record<string, unknown>) {
     es = iso(body.elec_period_start),
     ee = iso(body.elec_period_end),
     due = iso(body.due_date);
-  if (!rs || !re || !es || !ee || !due) throw new Error("Saari dates chunein.");
+  if (!rs || !re || !es || !ee || !due || rs >= re || es > ee) throw new Error("Saari dates chunein.");
+  const isAdvance = body.bill_kind === "rent_advance";
+  const credit = body.advance_bill_id ? uuid(body.advance_bill_id) : null;
+  if (isAdvance && credit) throw new Error("Invalid advance.");
   const { data: dup } = await a
     .from("bills")
     .select("id")
     .eq("tenant_id", tid)
+    .eq("owner_id", me)
+    .eq("bill_kind", isAdvance ? "rent_advance" : "monthly")
     .eq("rent_period_start", rs)
     .maybeSingle();
   if (dup) throw new Error("Is tenant ka is rent period ka bill pehle se bana hua hai.");
@@ -1222,6 +1229,8 @@ export async function createBill(me: string, body: Record<string, unknown>) {
       owner_id: me,
       room_id: t.room_id,
       tenant_id: tid,
+      bill_kind: isAdvance ? "rent_advance" : "monthly",
+      advance_bill_id: credit,
       rent_period_start: rs,
       rent_period_end: re,
       rent_amount: n("rent_amount"),
@@ -1266,25 +1275,12 @@ export async function markPaid(me: string, body: Record<string, unknown>) {
     ? str(body.method, 10)
     : "cash";
   const paid = Number(b.amount_paid ?? 0) + amt;
-  const status = paid >= Number(b.total_amount) ? "paid" : "partial";
-  await a.from("payments").insert({
-    owner_id: me,
-    bill_id: id,
-    amount: amt,
-    method,
-    note: str(body.note, 200) || null,
-    verification_status: "verified",
-    verified_at: new Date().toISOString(),
-    verified_by: me,
+  const {data:status,error} = await a.rpc("post_bill_payment", {
+    _owner: me, _decision: "manual", _bill:id, _amount:amt, _method:method,
+    _note:str(body.note,200), _expected_paid:Number(b.amount_paid ?? 0),
   });
-  await a
-    .from("bills")
-    .update({
-      amount_paid: paid,
-      status,
-      paid_at: status === "paid" ? new Date().toISOString() : null,
-    })
-    .eq("id", id);
+  if(error) throw new Error(cleanDb(error.message));
+  if (status !== "paid" && status !== "partial") throw new Error("Payment status unavailable");
   const receipt = status === "paid" ? await emailReceipt(me, id, paid) : "not_needed";
   return { ok: true, status, receipt };
 }
@@ -1338,13 +1334,14 @@ export async function emailReceipt(me: string, billId: string, amount: number): 
 
 export async function listPendingPayments(me: string) {
   const a = await admin();
-  const { data: pays } = await a
+  const { data: pays, error: listError } = await a
     .from("payments")
     .select("id, amount, upi_ref, screenshot_path, created_at, note, bill_id, tenant_user_id")
     .eq("owner_id", me)
     .in("verification_status", ["submitted", "pending"])
     .order("created_at", { ascending: false })
     .limit(50);
+  if (listError) throw new Error("Could not load payments.");
   const billIds = [...new Set((pays ?? []).map((p: any) => p.bill_id).filter(Boolean))];
   const { data: bills } = billIds.length
     ? await a
@@ -1352,86 +1349,53 @@ export async function listPendingPayments(me: string) {
         .select(
           "id, total_amount, amount_paid, rent_period_start, tenants(name, phone), rooms(room_number)",
         )
-        .in("id", billIds)
+        .eq("owner_id",me).in("id", billIds)
     : { data: [] as any[] };
   const bm = new Map((bills ?? []).map((b: any) => [b.id, b]));
-  const out = [];
-  for (const p of pays ?? []) {
-    let shot: string | null = null;
-    if (p.screenshot_path) {
-      const { data: s } = await a.storage
-        .from("payment-proofs")
-        .createSignedUrl(p.screenshot_path, 600);
-      shot = s?.signedUrl ?? null;
-    }
-    out.push({ ...p, screenshot: shot, bill: bm.get(p.bill_id) ?? null });
-  }
+  const links = await proofPhotos(a,"payment-proofs",(pays ?? []).map((p:any)=>({
+    path:bm.has(p.bill_id) ? p.screenshot_path : null, folder:p.tenant_user_id+"/"+p.bill_id,
+  })));
+  const out: Array<{id:string;bill_id:string;amount:number;bill?:{tenants?:{name:string}};note?:string;upi_ref?:string;screenshot:string|null}> = (pays ?? []).map((p:any)=>({
+    ...p, screenshot:links.get(p.screenshot_path) ?? null, bill:bm.get(p.bill_id) ?? null,
+  }));
   return { payments: out, allowed: await entitled(me, "payment_verification") };
 }
 
 export async function decidePayment(me: string, body: Record<string, unknown>) {
   await need(me, "payment_verification");
   const a = await admin();
-  const id = uuid(body.payment_id);
-  const { data: p } = await a
-    .from("payments")
-    .select("id, owner_id, bill_id, amount, verification_status")
-    .eq("id", id)
-    .maybeSingle();
-  if (!p || p.owner_id !== me) throw new Error("Forbidden");
-  if (p.verification_status === "verified") throw new Error("Ye pehle hi verify ho chuka hai.");
-  const now = new Date().toISOString();
-  if (body.decision !== "verify") {
-    await a
-      .from("payments")
-      .update({ verification_status: "rejected", verified_at: now, verified_by: me })
-      .eq("id", id);
-    return { ok: true };
-  }
-  const { data: bill } = await a
-    .from("bills")
-    .select("id, total_amount, amount_paid")
-    .eq("id", p.bill_id)
-    .single();
-  if (!bill) throw new Error("Bill missing");
-  const paid = Number(bill.amount_paid ?? 0) + Number(p.amount);
-  const status = paid >= Number(bill.total_amount) ? "paid" : "partial";
-  await a
-    .from("bills")
-    .update({ amount_paid: paid, status, paid_at: status === "paid" ? now : null })
-    .eq("id", bill.id);
-  await a
-    .from("payments")
-    .update({ verification_status: "verified", verified_at: now, verified_by: me })
-    .eq("id", id);
-  return { ok: true, status };
+  if(body.decision !== "verify" && body.decision !== "reject") throw new Error("Invalid decision");
+  const {data: status, error} = await a.rpc("post_bill_payment", {
+    _owner:me, _proof:uuid(body.payment_id), _decision:body.decision,
+    ...body.bill_id ? {_bill:uuid(body.bill_id),_amount:num(body.amount)} : {},
+  });
+  if (error) throw new Error(cleanDb(error.message));
+  if (!["paid","partial","rejected"].includes(status)) throw new Error("Payment status unavailable");
+  return { ok:true, status };
 }
 
 // ---------------------------------------------------------------- meters
 
 export async function listMeters(me: string) {
   const a = await admin();
-  const { data } = await a
+  const { data,error } = await a
     .from("meter_submissions")
     .select("id, tenant_id, room_id, reading, note, photo_path, created_at, tenants(name), rooms(room_number, id)")
     .eq("owner_id", me)
     .eq("status", "pending")
     .order("created_at")
     .limit(50);
+  if(error) throw new Error("Could not load meter submissions.");
+  const [links, lastResult] = await Promise.all([
+    proofPhotos(a,"meter-photos",(data ?? []).map((s:any)=>({path:s.photo_path,folder:me+"/"+s.room_id}))),
+    data?.length ? a.rpc("latest_meter_readings",{_owner:me,_rooms:[...new Set(data.map((s:any)=>s.room_id))]}) : {data:[]},
+  ]);
+  if(lastResult.error) throw new Error("Could not load meter history.");
+  const readings = new Map((lastResult.data ?? []).map((r:any)=>[r.room_id,r]));
   const out = [];
   for (const s of data ?? []) {
-    let photo: string | null = null;
-    if (s.photo_path)
-      photo =
-        (await a.storage.from("meter-photos").createSignedUrl(s.photo_path, 600)).data?.signedUrl ??
-        null;
-    const { data: last } = await a
-      .from("meter_readings")
-      .select("reading")
-      .eq("room_id", s.rooms?.id)
-      .order("reading_date", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    const photo = links.get(s.photo_path) ?? null;
+    const last = readings.get(s.room_id) as {reading:number} | undefined;
     out.push({
       id: s.id,
       tenant_id: s.tenant_id as string, room_id: s.room_id as string,
@@ -2008,7 +1972,8 @@ function waMessage(
   return (
     `Hello ${b.tenants?.name ?? ""},\n\n` +
     `🏠 Room ${b.rooms?.room_number ?? ""} — ${dmyText(b.rent_period_start)} – ${dmyText(b.rent_period_end)}\n` +
-    `Rent: ${rupees(b.rent_amount)}\n` +
+    `${b.bill_kind==="rent_advance"?"Rent advance":"Rent"}: ${rupees(b.rent_amount)}\n` +
+    (Number(b.advance_credit)>0 ? `Advance applied: −${rupees(b.advance_credit)}\n` : "") +
     `⚡ Electricity: ${rupees(b.electricity_amount)} (${b.units_consumed} units)\n` +
     `💧 Water: ${rupees(b.water_amount)}\n🧹 Cleaning: ${rupees(b.cleaning_amount)}\n` +
     (Number(b.other_charges) > 0 ? `Other: ${rupees(b.other_charges)}\n` : "") +
