@@ -1,6 +1,6 @@
 # Rentalos WhatsApp setup
 
-Website, RentalOS and RentDesk share the same Supabase data and server. Their
+The website, RentalOS and RentalOS Partner share the same Supabase data and server. Their
 notifications are forwarded by `/api/whatsapp/dispatch`; no Meta credential belongs
 in either APK. The existing manual WhatsApp buttons still open the owner's app.
 
@@ -13,7 +13,7 @@ Use `.env.example` for variable names. Store actual secrets in the ignored local
 | --- | --- |
 | `META_WHATSAPP_ACCESS_TOKEN` | Token with WhatsApp messaging access to the sender account |
 | `META_WHATSAPP_PHONE_NUMBER_ID` | The sender's Phone Number ID, not its phone digits |
-| `META_OTP_PHONE_NUMBER_ID` | Meta's registered Phone Number ID for the login and verification sender, +91 92521 99283 |
+| `META_OTP_PHONE_NUMBER_ID` | Meta's registered Phone Number ID for the verified login sender |
 | `META_OTP_ACCESS_TOKEN` | Messaging token authorized for the OTP sender |
 | `META_GRAPH_API_VERSION` | `v25.0` (the version shown by this app's Meta testing screen) |
 | `META_TEMPLATE_LANGUAGE` | Exact approved template locale, default `en_US` |
@@ -21,6 +21,13 @@ Use `.env.example` for variable names. Store actual secrets in the ignored local
 | `META_WHATSAPP_VERIFY_TOKEN` | Random webhook verification secret |
 | `META_APP_SECRET` | Rentalos Meta app secret, used to validate webhook signatures |
 | `WHATSAPP_DISPATCH_SECRET` | A different random secret, matching the GitHub Actions secret |
+
+Keep the published support contact separate from the business sender. After the
+SIM can receive the verification code, verify ownership in Meta. If one sender
+handles OTP and automation, configure its Phone Number ID in both ID variables
+and grant sending access for both token variables. Verify the authentication
+template and utility templates separately. Keep email login available during
+setup and use only a test account until delivery is confirmed.
 
 ## Test first, then production
 

@@ -58,6 +58,8 @@ it("includes every current source label in the supported Indian language packs",
 it("uses rental terminology when switching languages without altering tenant names", () => {
   for (const translate of [tenant, partner]) {
     expect(translate("Tenant", "bn")).toBe("ভাড়াটিয়া");
+    expect(translate("Sign in or create an account", "mr")).toBe("साइन इन करा किंवा खाते तयार करा");
+    expect(translate("Send WhatsApp code", "kn")).toBe("WhatsApp ಕೋಡ್ ಕಳುಹಿಸಿ");
     expect(translate("Tenant", "mr")).toBe("भाडेकरू");
     expect(translate("Electricity rate (₹ / unit)", "kn")).toBe("ವಿದ್ಯುತ್ ದರ (₹ / ಯೂನಿಟ್)");
     expect(translate("Monthly rent", "ta")).toBe("மாத வாடகை");

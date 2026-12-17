@@ -104,7 +104,7 @@ export default function Login() {
         <View style={{ alignItems: "center", marginBottom: 12 }}>
           <Image source={require("../assets/move-in.jpg")} resizeMode="cover"
             style={{ width: "100%", height: 142, borderRadius: 20, backgroundColor: c.soft }}
-            accessibilityLabel="An owner welcoming a tenant to their new room" />
+            accessible={false} importantForAccessibility="no" />
           <Text style={{ color: c.text, fontSize: 26, fontWeight: "800", marginTop: 12 }}>
             RentalOS Partner
           </Text>

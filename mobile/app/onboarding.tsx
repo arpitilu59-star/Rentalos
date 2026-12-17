@@ -56,7 +56,7 @@ export default function Onboarding() {
             }}
           >
             {item.icon === "home" ? (
-              <Image source={require("../assets/move-in.jpg")} resizeMode="cover" style={{ width: "100%", maxWidth: 440, aspectRatio: 1.6, borderRadius: 24 }} accessibilityLabel="A tenant moving into a new home" />
+              <Image source={require("../assets/move-in.jpg")} resizeMode="cover" style={{ width: "100%", maxWidth: 440, aspectRatio: 1.6, borderRadius: 24 }} accessible={false} importantForAccessibility="no" />
             ) : (
             <View
               style={{
