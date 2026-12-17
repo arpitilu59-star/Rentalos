@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, it, vi } from "vitest";
 import { subscribeWithSession } from "../session-channel";
 
@@ -47,4 +48,11 @@ it("does not connect a stale chat after switching screens while authentication i
   stop();
   await Promise.resolve();
   expect(subscribe).not.toHaveBeenCalled();
+});
+
+it("keeps standalone web and Android chat modules identical (node scripts/sync-chat.mjs)", () => {
+  const source = (path: string) => readFileSync(path, "utf8").replaceAll("\r\n", "\n");
+  for (const name of ["session-channel", "roommate-events"]) {
+    expect(source("mobile/src/lib/" + name + ".ts")).toBe(source("src/lib/" + name + ".ts"));
+  }
 });
