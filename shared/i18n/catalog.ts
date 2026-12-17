@@ -19,7 +19,7 @@ export const LANGS: Array<[Lang, string]> = [
   ["ba","башҡорт · Bashkir"],
   ["be","беларуская · Belarusian"],
   ["bg","български · Bulgarian"],
-  ["bh","Bhojpuri"],
+  ["bh","भोजपुरी · Bhojpuri"],
   ["bi","Bislama"],
   ["bm","bamanakan · Bambara"],
   ["bn","বাংলা · Bangla"],
@@ -169,7 +169,7 @@ export const LANGS: Array<[Lang, string]> = [
   ["tr","Türkçe · Turkish"],
   ["ts","Tsonga"],
   ["tt","татар · Tatar"],
-  ["tw","Akan"],
+  ["tw","Twi · Akan"],
   ["ty","Tahitian"],
   ["ug","ئۇيغۇرچە · Uyghur"],
   ["uk","українська · Ukrainian"],
@@ -190,7 +190,7 @@ export const LANGS: Array<[Lang, string]> = [
   ["doi","Dogri · डोगरी"],
   ["kok","Konkani · कोंकणी"],
   ["mai","Maithili · मैथिली"],
-  ["mni","Manipuri · মৈতৈলোন্"],
+  ["mni","ꯃꯤꯇꯩꯂꯣꯟ · Manipuri"],
   ["sat","Santali · ᱥᱟᱱᱛᱟᱲᱤ"],
 ];
 export const LANGUAGE_CODES = LANGS.map(([code]) => code);

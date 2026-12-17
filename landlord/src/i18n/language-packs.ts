@@ -169,13 +169,13 @@ const loaders: Record<string, () => Pack> = {
   "zu": () => require("./packs/zu.json"),
 };
 export function hasOfflinePack(lang: string): boolean {
-  return Object.prototype.hasOwnProperty.call(loaders, lang);
+  return Object.prototype.hasOwnProperty.call(loaders, lang === 'tw' ? 'ak' : lang);
 }
 let loadedLanguage = "";
 let loaded: Pack | undefined;
 export function getOfflinePack(lang: string): Pack | undefined {
   if (lang !== loadedLanguage) {
-    loaded = hasOfflinePack(lang) ? loaders[lang]() : undefined;
+    loaded = hasOfflinePack(lang) ? loaders[lang === 'tw' ? 'ak' : lang]() : undefined;
     loadedLanguage = lang;
   }
   return loaded;

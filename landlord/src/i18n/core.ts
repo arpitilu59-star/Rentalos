@@ -604,3 +604,122 @@ const billing: Record<string, string[]> = {
 for (const [lang, values] of Object.entries(billing)) {
   CORE[lang] = { ...CORE[lang], ...Object.fromEntries(billingKeys.map((key, i) => [key, values[i]])) };
 }
+
+// Short labels need rental context. “Unit” means a space, while “unit”
+// next to the electricity rate means a metered unit of power.
+type RentalTerms = [
+  tenant: string, landlord: string, rent: string, monthlyRent: string,
+  room: string, roomSize: string, power: string, unit: string,
+  water: string, deposit: string, paid: string, due: string, verified: string,
+  tenantName: string, bills: string, payments: string, powerRate: string,
+];
+const rentalTerms: Record<string, RentalTerms> = {
+  hi: ["किरायेदार","मकान मालिक","किराया","मासिक किराया","कमरा","कमरे का आकार","बिजली","यूनिट","पानी","जमा राशि","भुगतान हो गया","देय","सत्यापित","किरायेदार का नाम","बिल","भुगतान","बिजली की दर"],
+  mr: ["भाडेकरू","घरमालक","भाडे","मासिक भाडे","खोली","खोलीचा आकार","वीज","युनिट","पाणी","अनामत रक्कम","भरले","देय","पडताळलेले","भाडेकरूचे नाव","बिले","देयके","विजेचा दर"],
+  bn: ["ভাড়াটিয়া","বাড়িওয়ালা","ভাড়া","মাসিক ভাড়া","ঘর","ঘরের আকার","বিদ্যুৎ","ইউনিট","জল","জামানত","পরিশোধিত","বকেয়া","যাচাইকৃত","ভাড়াটিয়ার নাম","বিল","পেমেন্ট","বিদ্যুতের দর"],
+  ta: ["வாடகையாளர்","வீட்டு உரிமையாளர்","வாடகை","மாத வாடகை","அறை","அறையின் அளவு","மின்சாரம்","யூனிட்","தண்ணீர்","வைப்புத்தொகை","செலுத்தப்பட்டது","நிலுவை","சரிபார்க்கப்பட்டது","வாடகையாளர் பெயர்","கட்டணப் பட்டியல்கள்","பணம் செலுத்துதல்","மின் கட்டண விகிதம்"],
+  te: ["అద్దెదారు","ఇంటి యజమాని","అద్దె","నెలవారీ అద్దె","గది","గది పరిమాణం","విద్యుత్","యూనిట్","నీరు","డిపాజిట్","చెల్లించారు","బకాయి","ధృవీకరించబడింది","అద్దెదారు పేరు","బిల్లులు","చెల్లింపులు","విద్యుత్ ధర"],
+  kn: ["ಬಾಡಿಗೆದಾರ","ಮನೆ ಮಾಲೀಕ","ಬಾಡಿಗೆ","ಮಾಸಿಕ ಬಾಡಿಗೆ","ಕೊಠಡಿ","ಕೊಠಡಿಯ ಗಾತ್ರ","ವಿದ್ಯುತ್","ಯೂನಿಟ್","ನೀರು","ಠೇವಣಿ","ಪಾವತಿಸಲಾಗಿದೆ","ಬಾಕಿ","ಪರಿಶೀಲಿಸಲಾಗಿದೆ","ಬಾಡಿಗೆದಾರರ ಹೆಸರು","ಬಿಲ್‌ಗಳು","ಪಾವತಿಗಳು","ವಿದ್ಯುತ್ ದರ"],
+  ml: ["വാടകക്കാരൻ","വീട്ടുടമ","വാടക","പ്രതിമാസ വാടക","മുറി","മുറിയുടെ വലുപ്പം","വൈദ്യുതി","യൂണിറ്റ്","വെള്ളം","നിക്ഷേപം","അടച്ചു","കുടിശ്ശിക","പരിശോധിച്ചു","വാടകക്കാരന്റെ പേര്","ബില്ലുകൾ","പണമടയ്ക്കൽ","വൈദ്യുതി നിരക്ക്"],
+  gu: ["ભાડૂત","મકાનમાલિક","ભાડું","માસિક ભાડું","રૂમ","રૂમનું માપ","વીજળી","યુનિટ","પાણી","થાપણ","ચૂકવેલ","બાકી","ચકાસેલ","ભાડૂતનું નામ","બિલ","ચુકવણીઓ","વીજળીનો દર"],
+  pa: ["ਕਿਰਾਏਦਾਰ","ਮਕਾਨ ਮਾਲਕ","ਕਿਰਾਇਆ","ਮਹੀਨਾਵਾਰ ਕਿਰਾਇਆ","ਕਮਰਾ","ਕਮਰੇ ਦਾ ਆਕਾਰ","ਬਿਜਲੀ","ਯੂਨਿਟ","ਪਾਣੀ","ਜ਼ਮਾਨਤ ਰਕਮ","ਭੁਗਤਾਨ ਹੋ ਗਿਆ","ਬਕਾਇਆ","ਪੁਸ਼ਟੀ ਹੋਈ","ਕਿਰਾਏਦਾਰ ਦਾ ਨਾਮ","ਬਿੱਲ","ਭੁਗਤਾਨ","ਬਿਜਲੀ ਦਾ ਰੇਟ"],
+  ur: ["کرایہ دار","مکان مالک","کرایہ","ماہانہ کرایہ","کمرہ","کمرے کا سائز","بجلی","یونٹ","پانی","ضمانتی رقم","ادا شدہ","بقایا","تصدیق شدہ","کرایہ دار کا نام","بل","ادائیگیاں","بجلی کی شرح"],
+  or: ["ଭଡ଼ାଟିଆ","ଘର ମାଲିକ","ଭଡ଼ା","ମାସିକ ଭଡ଼ା","କୋଠରୀ","କୋଠରୀର ଆକାର","ବିଦ୍ୟୁତ୍","ୟୁନିଟ୍","ପାଣି","ଜମା ରାଶି","ପୈଠ ହୋଇଛି","ବକେୟା","ଯାଞ୍ଚ ହୋଇଛି","ଭଡ଼ାଟିଆଙ୍କ ନାମ","ବିଲ୍","ଦେୟ","ବିଦ୍ୟୁତ୍ ଦର"],
+  as: ["ভাড়াতীয়া","ঘৰৰ মালিক","ভাড়া","মাহিলী ভাড়া","কোঠা","কোঠাৰ আকাৰ","বিদ্যুৎ","ইউনিট","পানী","জমা ধন","পৰিশোধ কৰা হৈছে","বকেয়া","যাচাই কৰা হৈছে","ভাড়াতীয়াৰ নাম","বিল","পৰিশোধ","বিদ্যুতৰ নিৰিখ"],
+  ne: ["भाडावाल","घरधनी","भाडा","मासिक भाडा","कोठा","कोठाको आकार","बिजुली","युनिट","पानी","धरौटी","भुक्तानी भयो","बाँकी","प्रमाणित","भाडावालको नाम","बिलहरू","भुक्तानीहरू","बिजुलीको दर"],
+  bh: ["किरायेदार","मकान मालिक","किराया","महीना के किराया","कमरा","कमरा के आकार","बिजली","यूनिट","पानी","जमा रकम","भुगतान हो गइल","बाकी","जाँच हो गइल","किरायेदार के नाँव","बिल","भुगतान","बिजली के दर"],
+  de: ["Mieter","Vermieter","Miete","Monatsmiete","Zimmer","Zimmergröße","Strom","Einheit","Wasser","Kaution","Bezahlt","Fällig","Bestätigt","Name des Mieters","Rechnungen","Zahlungen","Strompreis"],
+  fr: ["Locataire","Propriétaire","Loyer","Loyer mensuel","Chambre","Taille de la chambre","Électricité","unité","Eau","Dépôt de garantie","Payé","À payer","Vérifié","Nom du locataire","Factures","Paiements","Tarif électrique"],
+  es: ["Inquilino","Propietario","Alquiler","Alquiler mensual","Habitación","Tamaño de la habitación","Electricidad","unidad","Agua","Depósito","Pagado","Pendiente","Verificado","Nombre del inquilino","Facturas","Pagos","Tarifa eléctrica"],
+  ar: ["المستأجر","المالك","الإيجار","الإيجار الشهري","الغرفة","مساحة الغرفة","الكهرباء","وحدة","الماء","مبلغ التأمين","مدفوع","مستحق","تم التحقق","اسم المستأجر","الفواتير","المدفوعات","تعرفة الكهرباء"],
+};
+
+for (const [code, row] of Object.entries(rentalTerms)) {
+  const [tenant, landlord, rent, monthlyRent, room, roomSize, power, unit, water, deposit,
+    paid, due, verified, tenantName, bills, payments, rate] = row;
+  CORE[code] = {
+    ...CORE[code],
+    Tenant: tenant, tenant, "Tenant:": tenant + ":", "Tenant name": tenantName,
+    "+ Add tenant": "+ " + tenant, Landlord: landlord, OWNER: landlord, "Owner:": landlord + ":",
+    "Owner: {t}": landlord + ": {t}", Rent: rent, "Rent (₹)": rent + " (₹)",
+    "Monthly rent": monthlyRent, Room: room, "Room size": roomSize, "Room {n}": room + " {n}",
+    " · Room ": " · " + room + " ", "· Room": "· " + room,
+    Water: water, "Water:": water + ":", Electricity: power, "Electricity:": power + ":",
+    unit, "unit ×": unit + " ×", "Electricity (₹ / unit)": power + " (₹ / " + unit + ")",
+    "Electricity rate (₹ / unit)": rate + " (₹ / " + unit + ")", Deposit: deposit,
+    Paid: paid, PAID: paid, Due: due, DUE: due, Verified: verified, verified,
+    "✔ Verified": "✔ " + verified, "Verified ✔": verified + " ✔", Bills: bills, Payments: payments,
+  };
+}
+Object.assign(CORE.mr, { Unit: "भाड्याची जागा", units: "युनिट", "Unit description": "जागेचे वर्णन" });
+Object.assign(CORE.bn, { Unit: "ভাড়ার জায়গা", units: "ইউনিট", "Unit description": "জায়গার বিবরণ" });
+Object.assign(CORE.kn, { Unit: "ಬಾಡಿಗೆ ಸ್ಥಳ", units: "ಯೂನಿಟ್‌ಗಳು", "Unit description": "ಸ್ಥಳದ ವಿವರ" });
+Object.assign(CORE.ta, {
+  Unit: "வாடகை இடம்", units: "யூனிட்கள்", "Unit description": "இடத்தின் விவரம்",
+  "Activity counts for seven days; these are not conversion rates.": "ஏழு நாட்களின் செயல்பாட்டு எண்ணிக்கைகள். இவை மாற்று விகிதங்கள் அல்ல.",
+  "Due in the next seven days": "அடுத்த ஏழு நாட்களில் செலுத்த வேண்டியவை",
+});
+Object.assign(CORE.gu, { Unit: "ભાડાની જગ્યા", units: "યુનિટ", "Unit description": "જગ્યાનું વર્ણન" });
+Object.assign(CORE.ml, { Unit: "വാടക സ്ഥലം", units: "യൂണിറ്റുകൾ", "Unit description": "സ്ഥലത്തിന്റെ വിവരണം" });
+Object.assign(CORE.te, { Unit: "అద్దె స్థలం", units: "యూనిట్లు", "Unit description": "స్థలం వివరాలు" });
+Object.assign(CORE.pa, { Unit: "ਕਿਰਾਏ ਦੀ ਥਾਂ", units: "ਯੂਨਿਟ", "Unit description": "ਥਾਂ ਦਾ ਵੇਰਵਾ" });
+Object.assign(CORE.ur, { Unit: "کرائے کی جگہ", units: "یونٹ", "Unit description": "جگہ کی تفصیل" });
+Object.assign(CORE.de, { "Document type": "Dokumenttyp", Unit: "Mieteinheit", units: "Einheiten" });
+Object.assign(CORE.es, {
+  "/month. The owner can accept, decline or counter. Minimum ₹": "/mes. El propietario puede aceptar, rechazar o hacer una contraoferta. Mínimo ₹",
+  "Recent activity": "Actividad reciente", "valid rows, ready to import.": "filas válidas, listas para importar.",
+});
+const loginLimit = "Check your email and password. After five incorrect attempts in five hours, use the email reset link or try again later.";
+CORE.bn[loginLimit] = "ইমেল ও পাসওয়ার্ড দেখুন। পাঁচ ঘণ্টায় পাঁচবার ভুল হলে ইমেলে পাঠানো লিঙ্ক দিয়ে পাসওয়ার্ড বদলান অথবা পরে আবার চেষ্টা করুন।";
+CORE.or[loginLimit] = "ଇମେଲ୍ ଓ ପାସୱାର୍ଡ ଯାଞ୍ଚ କରନ୍ତୁ। ପାଞ୍ଚ ଘଣ୍ଟାରେ ପାଞ୍ଚ ଥର ଭୁଲ ହେଲେ ଇମେଲ୍ ଲିଙ୍କ୍‌ରେ ପାସୱାର୍ଡ ବଦଳାନ୍ତୁ କିମ୍ବା ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।";
+
+// Meter labels must not be translated as measurement names or physical dimensions.
+const meterLabels: Record<string, [string, string, string]> = {
+  mr: ["मीटर", "मासिक युनिट", "युनिट"],
+  bn: ["মিটার", "মাসিক ইউনিট", "ইউনিট"],
+  gu: ["મીટર", "માસિક યુનિટ", "યુનિટ"],
+  ta: ["மீட்டர்", "மாதாந்திர யூனிட்கள்", "யூனிட்கள்"],
+  te: ["మీటర్", "నెలవారీ యూనిట్లు", "యూనిట్లు"],
+  kn: ["ಮೀಟರ್", "ಮಾಸಿಕ ಯೂನಿಟ್‌ಗಳು", "ಯೂನಿಟ್‌ಗಳು"],
+  ml: ["മീറ്റർ", "പ്രതിമാസ യൂണിറ്റുകൾ", "യൂണിറ്റുകൾ"],
+  pa: ["ਮੀਟਰ", "ਮਹੀਨਾਵਾਰ ਯੂਨਿਟ", "ਯੂਨਿਟ"],
+  ur: ["میٹر", "ماہانہ یونٹ", "یونٹ"],
+  as: ["মিটাৰ", "মাহিলী ইউনিট", "ইউনিট"],
+  or: ["ମିଟର", "ମାସିକ ୟୁନିଟ୍", "ୟୁନିଟ୍"],
+  ne: ["मिटर", "मासिक युनिट", "युनिट"],
+  bh: ["मीटर", "महीना के यूनिट", "यूनिट"],
+};
+for (const [code, [meter, monthly, units]] of Object.entries(meterLabels)) {
+  Object.assign(CORE[code], { Meter: meter, "Monthly units": monthly, units });
+}
+Object.assign(CORE.or, { Unit: "ଭଡ଼ା ସ୍ଥାନ", "Unit description": "ସ୍ଥାନର ବିବରଣୀ" });
+Object.assign(CORE.as, { Unit: "ভাড়াৰ ঠাই", "Unit description": "ঠাইৰ বিৱৰণ" });
+Object.assign(CORE.ne, { Unit: "भाडाको ठाउँ", "Unit description": "ठाउँको विवरण" });
+Object.assign(CORE.bh, { Unit: "किराया के जगह", "Unit description": "जगह के जानकारी" });
+Object.assign(CORE.ml, { "Sign in": "ലോഗിൻ ചെയ്യുക", "Sign out": "ലോഗൗട്ട് ചെയ്യുക" });
+Object.assign(CORE.kn, { Documents: "ದಾಖಲೆಗಳು", "Documents & receipts": "ದಾಖಲೆಗಳು ಮತ್ತು ರಸೀದಿಗಳು" });
+
+const confirmFunds = "Check your bank or UPI app for receipt of funds before verifying.";
+CORE.mr[confirmFunds] = "पुष्टी करण्यापूर्वी तुमच्या बँक किंवा UPI अ‍ॅपमध्ये पैसे जमा झाले आहेत का ते तपासा.";
+CORE.te[confirmFunds] = "ధృవీకరించే ముందు మీ బ్యాంకు లేదా UPI యాప్‌లో డబ్బు జమైందో చూడండి.";
+const privateDetails = "Include a booking or bill reference if available. Never include passwords, OTPs or card details.";
+CORE.ml[privateDetails] = "ലഭ്യമെങ്കിൽ ബുക്കിങ് അല്ലെങ്കിൽ ബിൽ നമ്പർ നൽകുക. പാസ്‌വേഡുകളോ OTP കളോ കാർഡ് വിവരങ്ങളോ നൽകരുത്.";
+CORE.fr[privateDetails] = "Indiquez la référence de réservation ou de facture si vous la connaissez. Ne communiquez jamais vos mots de passe, codes OTP ou coordonnées bancaires.";
+CORE.fr["Upload PDFs on the website. This app accepts JPG, PNG or WebP up to 5 MB."] = "Envoyez les PDF sur le site. Cette application accepte les images JPG, PNG ou WebP de 5 Mo maximum.";
+Object.assign(CORE.bh, {
+  [loginLimit]: "ईमेल आ पासवर्ड जाँचीं। पाँच घंटा में पाँच बेर गलत होखे पर ईमेल वाला लिंक से पासवर्ड बदलीं भा बाद में फेरु कोशिश करीं।",
+  [privateDetails]: "अगर बुकिंग भा बिल के नंबर बा त लिखीं। पासवर्ड, OTP भा कार्ड के जानकारी मत दीं।",
+  "Area (sq ft)": "रकबा (वर्ग फुट)",
+  "Distance (metres)": "दूरी (मीटर)",
+  "One month’s rent in advance, adjusted against the last month. No landlord security deposit. Electricity is billed after use.": "एक महीना के किराया पहिले जमा होई आ आखिरी महीना में घट जाई। मकान मालिक के अलग से जमानत ना देवे के बा। बिजली के बिल इस्तेमाल के बाद आई।",
+  "Android needs your permission to install this signed update. Allow this app in Settings, then return here.": "ई अपडेट लगावे खातिर Android के रउआ इजाजत चाहीं। सेटिंग्स में एह ऐप के अनुमति देके फेरु इहाँ आईं।",
+  "App not configured. Copy .env.example to .env and fill EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY, then restart.": "ऐप के सेटअप पूरा नइखे। .env.example के .env में कॉपी करीं। EXPO_PUBLIC_SUPABASE_URL आ EXPO_PUBLIC_SUPABASE_ANON_KEY भरीं आ फेरु शुरू करीं।",
+  "Automatically approve rent at or above the minimum. You still approve each booking.": "तय रकम भा ओहसे जादे किराया अपने मंजूर हो जाई। हर बुकिंग के मंजूरी रउआ देब।",
+  "Existing room rates stay unchanged. Set a rate to zero if replaced by a flat additional charge.": "पुरान कमरा के दर ना बदली। तय अलग शुल्क लगावे पर ओकर पुरान दर शून्य करीं।",
+  "Make sure the photo is clear, shows the whole document and the name is readable. Your file stays private — only Rentalos admins see it.": "साफ फोटो में पूरा कागज आ नाम लउके के चाहीं। फाइल खाली RentalOS के प्रशासक देख सकीहें।",
+  "Tenant readings appear on bills after your approval. Compare the photo and correct the reading if needed.": "रउआ मंजूरी के बादे किरायेदार के रीडिंग बिल पर आई। फोटो से मिलाईं आ जरूरत पड़ला पर रीडिंग सुधारीं।",
+  "This photo appears to have been taken more than 50 m from the property. Take another photo at the property.": "ई फोटो मकान से 50 मीटर से जादे दूर खींचल लागत बा। मकान पर जाके दोबारा फोटो लीं।",
+});
+
+CORE.sa = { ...CORE.sa, "Collected in the last six months (verified)": "विगतषड्मासेषु सङ्गृहीतं धनम् (सत्यापितम्)" };
+CORE.sd = { ...CORE.sd, "Six-digit code": "ڇهن انگن وارو ڪوڊ", and: "۽" };

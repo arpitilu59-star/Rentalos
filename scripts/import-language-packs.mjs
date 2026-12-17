@@ -43,12 +43,24 @@ for (const filename of readdirSync(source).sort()) {
       entries[key] = key === "Rentalos" ? "RentalOS" : key;
       continue;
     }
-    const value = core[lang]?.[key] ?? sourcePack[key];
+    // Remove accelerator markers from translated desktop labels, never source variables.
+    const raw = core[lang]?.[key] ?? sourcePack[key];
+    const value = typeof raw === "string" ? raw
+      .replace(/^\s*_(?=\p{L})/u, "")
+      .replace(/\s*\(_[a-z]\)/ig, "")
+      .replace(/([^\x00-\x7f])(?:Name|Comment)(?=\s|$)/gu, "$1") : raw;
+    // The Sindhi conjunction is U+06FD, a symbol rather than a Unicode letter.
+    if (lang === "sd" && key === "and" && value === "\u06fd") {
+      entries[key] = value;
+      continue;
+    }
     if (typeof value !== "string" || !value.trim() || placeholders(value)!==placeholders(key) ||
         (/[a-z]/i.test(key.replace(/\{\w+\}/g,"")) && !/\p{L}/u.test(value.replace(/\{\w+\}/g,""))) ||
         /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffd]/u.test(value) ||
-        digits(value)!==digits(key) || (key.includes("₹") && !value.includes("₹")) ||
-        /<unk>|<2[a-z]+>|https?:\/\//i.test(value) || /(\S{3,})(?:\s+\1){5,}/iu.test(value)) {
+        digits(value)!==digits(key) ||
+        ["₹","RentalOS","WhatsApp","OTP","UPI","IFSC","GSTIN","KYC","PDF","PAN","PIN"].some(mark =>
+          key.includes(mark) && value.split(mark).length !== key.split(mark).length) ||
+        /unit[- ]format|unit description in lists|QMessageBox|%\s*\d+|<unk>|<2[a-z]+>|https?:\/\//i.test(value) || /(\S{3,})(?:\s+\1){5,}/iu.test(value)) {
       fallbacks++;
       continue;
     }
