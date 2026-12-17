@@ -1,3 +1,5 @@
+import { subscribeWithSession } from "@/lib/session-channel";
+import { appendChatEvent } from "@/lib/roommate-events";
 import { showAlert } from "@/lib/localized-alert";
 import { useT } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
@@ -26,21 +28,42 @@ export default function Chat() {
     if (!id) return;
     let active = true;
     const refreshThread = () => { if (active) void qc.invalidateQueries({ queryKey: ["thread", id] }); };
-    const channel = supabase.channel("roommate-thread-" + id)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "roommate_messages", filter: "thread_id=eq." + id }, refreshThread)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "roommate_threads", filter: "id=eq." + id }, refreshThread)
-      .subscribe(status => {
-        if (!active) return;
-        setConnected(status === "SUBSCRIBED");
-        if (status === "SUBSCRIBED") refreshThread();
-      });
-    return () => { active = false; void supabase.removeChannel(channel); };
+    const unsubscribe = subscribeWithSession(supabase, () => {
+      const channel = supabase.channel("roommate-thread-" + id)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "roommate_messages", filter: "thread_id=eq." + id }, ({ new: row }) => {
+          if (!active) return;
+          const current = qc.getQueryData<Thread>(["thread", id]);
+          if (current?.status !== "active") return refreshThread();
+          qc.setQueryData<Thread>(["thread", id], old => appendChatEvent(old, id, row));
+        })
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "roommate_threads", filter: "id=eq." + id }, ({ new: row }) => {
+          if (row.status !== qc.getQueryData<Thread>(["thread", id])?.status) refreshThread();
+        })
+        .subscribe(status => {
+          if (!active) return;
+          setConnected(status === "SUBSCRIBED");
+          if (status === "SUBSCRIBED") refreshThread();
+        });
+      return () => { void supabase.removeChannel(channel); };
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [id, qc]);
   const [text, setText] = useState("");
   const list = useRef<FlatList<Msg>>(null);
   const q = useQuery({ queryKey: ["thread", id], queryFn: () => api<Thread>("roommate/thread", { threadId: id }), refetchInterval: connected ? 8000 : 4000, refetchOnReconnect: "always" });
   const refresh = () => { qc.invalidateQueries({ queryKey: ["thread", id] }); qc.invalidateQueries({ queryKey: ["threads"] }); };
-  const send = useMutation({ mutationFn: (body: string) => api("roommate/send", { threadId: id, body }), onSuccess: () => { setText(""); refresh(); } });
+  const send = useMutation({
+    mutationFn: (body: string) => api<{ message?: Msg & { thread_id: string } }>("roommate/send", { threadId: id, body }),
+    onSuccess: ({ message }, sent) => {
+      setText(current => current === sent ? "" : current);
+      if (!message) return refresh();
+      qc.setQueryData<Thread>(["thread", id], old => appendChatEvent(old, id, message));
+      void qc.invalidateQueries({ queryKey: ["threads"] });
+    },
+  });
   const respond = useMutation({ mutationFn: (decision: string) => api("roommate/respond", { threadId: id, decision }), onSuccess: refresh });
   const call = useMutation({
     mutationFn: () => api<{ url: string }>("roommate/call", { threadId: id }),

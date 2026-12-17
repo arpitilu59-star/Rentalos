@@ -1,3 +1,4 @@
+import { subscribeWithSession } from "@/lib/session-channel";
 import { appendChatEvent } from "@/lib/roommate-events";
 import { supabase } from "@/integrations/supabase/client";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -76,22 +77,28 @@ function ThreadView({ id }: { id: string }) {
     if (!id) return;
     let active = true;
     const refreshThread = () => { if (active) void qc.invalidateQueries({ queryKey: ["rm-thread", id] }); };
-    const channel = supabase.channel("roommate-thread-" + id)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "roommate_messages", filter: "thread_id=eq." + id }, ({new:row}) => {
-        if (!active) return;
-        const current = qc.getQueryData<Snapshot>(["rm-thread",id]);
-        if (current?.status !== "active") return refreshThread();
-        qc.setQueryData<Snapshot>(["rm-thread",id],old=>appendChatEvent(old,id,row));
-      })
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "roommate_threads", filter: "id=eq." + id }, ({new:row}) => {
-        if (row.status !== qc.getQueryData<Snapshot>(["rm-thread",id])?.status) refreshThread();
-      })
-      .subscribe(status => {
-        if (!active) return;
-        setConnected(status === "SUBSCRIBED");
-        if (status === "SUBSCRIBED") refreshThread();
-      });
-    return () => { active = false; void supabase.removeChannel(channel); };
+    const unsubscribe = subscribeWithSession(supabase, () => {
+      const channel = supabase.channel("roommate-thread-" + id)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "roommate_messages", filter: "thread_id=eq." + id }, ({new:row}) => {
+          if (!active) return;
+          const current = qc.getQueryData<Snapshot>(["rm-thread",id]);
+          if (current?.status !== "active") return refreshThread();
+          qc.setQueryData<Snapshot>(["rm-thread",id],old=>appendChatEvent(old,id,row));
+        })
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "roommate_threads", filter: "id=eq." + id }, ({new:row}) => {
+          if (row.status !== qc.getQueryData<Snapshot>(["rm-thread",id])?.status) refreshThread();
+        })
+        .subscribe(status => {
+          if (!active) return;
+          setConnected(status === "SUBSCRIBED");
+          if (status === "SUBSCRIBED") refreshThread();
+        });
+      return () => { void supabase.removeChannel(channel); };
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [id, qc]);
   const [text, setText] = useState("");
   const [callUrl, setCallUrl] = useState<string | null>(null);

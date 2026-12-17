@@ -1,3 +1,4 @@
+import { subscribeWithSession } from "@/lib/session-channel";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -21,12 +22,16 @@ function Page() {
   const [imgUrl, setImgUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    const ch = supabase.channel("payments-verify")
-      .on("postgres_changes", { event: "*", schema: "public", table: "payments" }, () => {
-        qc.invalidateQueries({ queryKey: ["pending-payments"] });
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(ch); };
+    return subscribeWithSession(supabase, () => {
+      const ch = supabase.channel("payments-verify")
+        .on("postgres_changes", { event: "*", schema: "public", table: "payments" }, () => {
+          qc.invalidateQueries({ queryKey: ["pending-payments"] });
+        })
+        .subscribe(status => {
+          if (status === "SUBSCRIBED") void qc.invalidateQueries({ queryKey: ["pending-payments"] });
+        });
+      return () => { void supabase.removeChannel(ch); };
+    });
   }, [qc]);
 
   const act = async (id: string, decision: "verify" | "reject") => {

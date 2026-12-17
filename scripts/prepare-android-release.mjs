@@ -1,4 +1,4 @@
-// Run from repo root after verifying and publishing both signed GitHub assets.
+// Tenant and Partner can ship independently. Verify both signed assets before publishing.
 // node scripts/prepare-android-release.mjs <private-apk-directory>
 import {readFileSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
@@ -9,13 +9,11 @@ assert(dir,"Supply the signed APK directory");
 const json=file=>JSON.parse(readFileSync(file,"utf8"));
 const config=json("vercel.json");
 const release={};
-let version;
 for (const [role,app,name] of [["tenant","mobile","RentalOS"],["landlord","landlord","RentalOS-Partner"]]){
  const {expo}=json(app+"/app.json");
  const {package:pkg,versionCode:code}=expo.android;
- version??=expo.version;
+ const version=expo.version;
  assert.match(version,/^\d+\.\d+\.\d+$/);
- assert.equal(expo.version,version);
  assert(Number.isSafeInteger(code)&&code>0);
  assert.equal(pkg,app==="mobile"?"in.rentalos.app":"in.rentalos.rentdesk");
  const apk=name+"-"+version+".apk",bytes=readFileSync(join(dir,apk));
