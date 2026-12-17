@@ -33,3 +33,5 @@ jobs:
       - name: Test web and app contracts
         run: npm test
       - run: npm run build
+      - name: Check bundled meter reader in Node ESM
+        run: node scripts/check-meter-ocr-bundle.mjs

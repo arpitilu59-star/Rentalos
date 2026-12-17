@@ -1,14 +1,14 @@
 {
   "in.rentalos.app": {
-    "version": "1.5.0",
-    "code": 9,
-    "sha256": "98db7abae170e459335f0eea540ee124c159ca16059f616924194dedf90119ee",
-    "size": 80835850
+    "version": "1.5.1",
+    "code": 10,
+    "sha256": "66920c3a7750bfb4c3054688bb81d3f3f79768b41f62ec986a9934b3bd3040ee",
+    "size": 81532170
   },
   "in.rentalos.rentdesk": {
-    "version": "1.5.0",
-    "code": 9,
-    "sha256": "7b89ea12440bc9d04cbfae12c843453468abb807f588461f913455c62080d82f",
-    "size": 80553113
+    "version": "1.5.1",
+    "code": 10,
+    "sha256": "98e895d390fc3efc68d60f10d982c7dc8bc6616ff219a888f085342b04afcf0d",
+    "size": 81216665
   }
 }

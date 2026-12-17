@@ -7,8 +7,11 @@
 // ताकि Lovable में कुछ न टूटे।
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+import { meterOcrRollup } from "./scripts/meter-ocr-rollup";
+
+const nitro = {preset: "vercel", rollupConfig: meterOcrRollup};
 export default defineConfig({
-  nitro: { preset: "vercel" },
+  nitro,
   tanstackStart: {
     server: { entry: "server" },
     target: "vercel",
