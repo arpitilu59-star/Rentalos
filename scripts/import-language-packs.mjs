@@ -72,6 +72,15 @@ for (const filename of readdirSync(source).sort()) {
 if (!codes.length) throw new Error("No matching language dictionaries found.");
 const loader = new URL("language-packs.ts",root);
 const current = readFileSync(loader,"utf8");
-const lines = codes.map(code => '  "'+code+'": () => require("./packs/'+code+'.json"),').join("\n");
-writeFileSync(loader,current.replace(/(const loaders: Record<string, \(\) => Pack> = \{\n)[\s\S]*?(\n\};)/, "$1"+lines+"$2"));
+// A partial import must not unregister the other dictionaries already on disk.
+const available = readdirSync(output)
+  .filter(file => file.endsWith(".json"))
+  .map(file => file.slice(0, -5))
+  .filter(code => langs.has(code))
+  .sort();
+const newline = current.includes("\r\n") ? "\r\n" : "\n";
+const block = /(^const loaders: Record<string, \(\) => Pack> = \{\r?\n)[\s\S]*?(\r?\n\};)/m;
+if (!block.test(current)) throw new Error("Could not update the offline language registry.");
+const lines = available.map(code => '  "'+code+'": () => require("./packs/'+code+'.json"),').join(newline);
+writeFileSync(loader, current.replace(block, (_, start, end) => start + lines + end));
 console.log(codes.length+" language packs, "+names.length+" interface keys, "+fallbacks+" entries kept on the source fallback.");

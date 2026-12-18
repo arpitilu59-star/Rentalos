@@ -1,3 +1,5 @@
+import { hasOfflinePack as tenantPack } from "../../../mobile/src/i18n/language-packs";
+import { hasOfflinePack as partnerPack } from "../../../landlord/src/i18n/language-packs";
 import { readFileSync, readdirSync } from "node:fs";
 import { expect, it } from "vitest";
 import { CORE } from "../../../shared/i18n/core";
@@ -45,6 +47,16 @@ it("ships the same translations in both standalone apps and protects amounts and
   }
   expect(errors.slice(0, 20)).toEqual([]);
 }, 30000);
+
+it("registers every shipped dictionary for offline selection in both apps", () => {
+  for (const file of dictionaries) {
+    const code = file.slice(0, -5);
+    expect(tenantPack(code), "Tenant " + code).toBe(true);
+    expect(partnerPack(code), "Partner " + code).toBe(true);
+  }
+  expect(tenantPack("tw") && partnerPack("tw")).toBe(true);
+  expect(tenantPack("unknown") || partnerPack("unknown")).toBe(false);
+});
 
 it("includes every current source label in the supported Indian language packs", () => {
   const missing: string[] = [];
