@@ -4,10 +4,13 @@ import { createHmac } from "node:crypto";
 const state = {
   inserts: [] as unknown[],
   dupe: false,
-  link: { user_id: "u1", verified: true, opted_in: true } as unknown,
+  pairResult: "none",
+  link: { user_id: "u1", verified:true,opted_in:true,chat_role:"tenant",chat_started_at:"2026-01-01" } as unknown,
 };
+vi.mock("../profile-link.server",()=>({chatRoles:async()=>["tenant"]}));
 vi.mock("../db", () => ({
   getAdmin: async () => ({
+    rpc:async()=>({data:state.pairResult,error:null}),
     from: (t: string) => ({
       select: () => ({
         eq: () => ({
@@ -22,7 +25,7 @@ vi.mock("../db", () => ({
         state.inserts.push(row);
         return { error: state.dupe ? { code: "23505", message: "dup" } : null };
       },
-      update: () => ({ eq: () => ({ eq: async () => ({ error: null }) }) }),
+      update: () => {const chain={eq:()=>chain,error:null};return chain;},
     }),
   }),
 }));
@@ -47,6 +50,7 @@ const req = (body: string, headers: Record<string, string> = {
 beforeEach(() => {
   state.inserts = [];
   state.dupe = false;
+  state.pairResult="none";
   sendText.mockClear();
   process.env.META_APP_SECRET = "s";
   delete process.env.META_WHATSAPP_ACCESS_TOKEN;
@@ -112,7 +116,9 @@ describe("events", () => {
       state.link = null;
       const message = (body:string) => req(payload({id:"onboarding",from:"919000000111",type:"text",text:{body}}));
       await handleWebhookEvent(message("mera rent kitna hai"));
-      expect(sendText).not.toHaveBeenCalled();
+      expect(sendText).toHaveBeenCalledWith("+919000000111",expect.stringContaining("downloads/tenant.apk"));
+      expect(sendText.mock.calls[0]).not.toContain("₹");
+      state.inserts=[];sendText.mockClear();
       await handleWebhookEvent(message("Hi"));
       expect(sendText).toHaveBeenCalledWith("+919000000111", expect.stringContaining("Connect WhatsApp"));
       expect(state.inserts).toEqual([expect.objectContaining({event_type:"inbound:onboarding"})]);
@@ -137,7 +143,7 @@ describe("events", () => {
       req(payload({ id: "w3", from: "919876543210", type: "text", text: { body: "help" } })),
     );
     expect(sendText).not.toHaveBeenCalled();
-    state.link = { user_id: "u1", verified: true, opted_in: true };
+    state.link = { user_id: "u1", verified:true,opted_in:true,chat_role:"tenant",chat_started_at:"2026-01-01" };
   });
   it("opted-out user: logged but no reply", async () => {
     state.link = { user_id: "u1", verified: true, opted_in: false };
@@ -146,6 +152,33 @@ describe("events", () => {
     );
     expect(state.inserts).toHaveLength(1);
     expect(sendText).not.toHaveBeenCalled();
-    state.link = { user_id: "u1", verified: true, opted_in: true };
+    state.link = { user_id: "u1", verified:true,opted_in:true,chat_role:"tenant",chat_started_at:"2026-01-01" };
   });
+});
+
+it("ignores a correctly signed event for a different business account even with the same sender ID",async()=>{
+  vi.stubEnv("META_WHATSAPP_WABA_ID","expected");
+  try{
+    const body=JSON.parse(payload({from:"919000000111",id:"m1",type:"text",text:{body:"hello"}}));
+    body.entry[0].id="unrelated";
+    await handleWebhookEvent(req(JSON.stringify(body)));
+    expect(state.inserts).toHaveLength(0);
+    expect(sendText).not.toHaveBeenCalled();
+  } finally {vi.unstubAllEnvs()}
+});
+
+it("accepts START after the app link, and explains mismatches without a second welcome",async()=>{
+  const original=state.link;
+  try{
+    state.link=null;
+    const start=(id:string)=>req(payload({id,from:"919000000013",type:"text",timestamp:"1797773105",text:{body:"START"}}));
+    await handleWebhookEvent(start("not-linked"));
+    expect(sendText).toHaveBeenCalledWith("+919000000013",expect.stringContaining("last digits 13"));
+    expect(sendText).not.toHaveBeenCalledWith(expect.anything(),expect.stringContaining("Welcome"));
+    sendText.mockClear();
+    state.pairResult="landlord";
+    await handleWebhookEvent(start("matching"));
+    expect(sendText).toHaveBeenCalledWith("+919000000013",expect.stringContaining("Partner chat chalu"));
+    expect(sendText).toHaveBeenCalledTimes(1);
+  }finally{state.link=original}
 });

@@ -86,7 +86,10 @@ export async function partnerChat(
         String(data.id).slice(0, 8),
     };
   }
+  if (/\b(?:not|never|nahi|nahin|mat|dont|don.t|unless|if|agar)\b|मत\s|नहीं|अगर/iu.test(t))
+    return {text:"No changes made. Please send only the action you want."};
   const report=paymentReport(t);
+  if(report&&!tenantOnly)return {text:"Switch to Tenant to submit your own payment proof."};
   if(report){
     const tenant=await import("../mobile-tenant.server");
     const {bills}=await tenant.myBills(uid);
@@ -125,7 +128,7 @@ export async function partnerChat(
     if (matches.length !== 1)
       return { text: "Yeh confirmation ab available nahi hai. Kaam dobara likhein." };
     const selected = matches[0];
-    if(tenantOnly && selected.command.kind!=="tenant_proof")return {text:"Tenant payment preview par reply karein."};
+    if(tenantOnly !== (selected.command.kind==="tenant_proof"))return {text:"Tenant payment preview par reply karein."};
     if(intentFromPhoto==="review" && selected.command.kind!=="meter_photo")return {text:"Meter ki photo par reply karein."};
     if(!contextId && !answer.reference && /^done/i.test(t) && !["bill","pg_bills"].includes(selected.command.kind))return {text:"Sahi preview par reply karein."};
     const { data: claimed, error: claimError } = await db
@@ -369,23 +372,7 @@ export async function partnerChat(
       text: `Rooms: ${h.rooms} · Beds: ${h.beds}\nOccupied: ${h.filled} · Vacant: ${h.vacant}`,
     };
   }
-  if (intent === "dues") {
-    const { data, error } = await db
-      .from("bills")
-      .select("total_amount,amount_paid,due_date")
-      .eq("owner_id", uid)
-      .eq("archived", false)
-      .neq("status", "paid")
-      .order("due_date")
-      .limit(101);
-    if (error) throw new Error("Could not load bills.");
-    const rows = (data ?? []).slice(0, 100);
-    return {
-      text: rows.length
-        ? `${rows.length} unpaid bills${data!.length > 100 ? " (first 100)" : ""}: ${money(rows.reduce((n, r) => n + Number(r.total_amount) - Number(r.amount_paid ?? 0), 0))}. Earliest due: ${rows[0].due_date}.`
-        : "Rent clear hai.",
-    };
-  }
+  if(intent==="dues")return {text:"Please specify a room or ask for all outstanding bills."};
   if (intent === "expenses") {
     const result = await landlord.listExpenses(uid, { month: today().slice(0, 7) });
     return { text: "Is mahine ke recorded expenses (latest 300): " + money(result.total) };

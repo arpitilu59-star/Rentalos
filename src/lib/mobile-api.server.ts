@@ -68,9 +68,10 @@ export async function handleMobileApi(request: Request, path: string): Promise<R
       const link = await import("./whatsapp/profile-link.server");
       switch (path.slice("/api/app/whatsapp-link/".length)) {
         case "status": return json(await link.profileLinkStatus(me));
-        case "pair": return json(await (await import("./whatsapp/pairing.server")).startChatPairing(me,body.phone));
-        case "start": return json(await link.startProfileLink(me, body.phone));
-        case "confirm": return json(await link.confirmProfileLink(me, body.challenge, body.code));
+        case "activation": return json(await (await import("./whatsapp/device.server")).activationChallenge(me,body));
+        case "pair": return json(await (await import("./whatsapp/pairing.server")).startChatPairing(me,body));
+        case "start":
+        case "confirm": return json({error:"Use Connect WhatsApp in the latest signed app."},403);
         case "consent": return json(await link.setProfileLinkConsent(me, body.enabled));
         case "unlink": return json(await link.removeProfileLink(me));
         default: return json({ error: "Unknown WhatsApp action." }, 404);

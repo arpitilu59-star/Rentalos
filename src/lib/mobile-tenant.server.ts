@@ -116,6 +116,8 @@ export async function createBookingFromApp(me: string, body: Record<string, unkn
     .select("current_terms_version")
     .eq("id", r.property_id)
     .maybeSingle();
+  if ("expected_terms_version" in body && (!prop || prop.current_terms_version!==body.expected_terms_version))
+    throw Error("The terms changed. Please review the new version first.");
   if (prop?.current_terms_version != null && missingAcks(acks).length)
     throw new Error(
       "TERMS_REQUIRED: please read and tick every acknowledgement before sending the request.",

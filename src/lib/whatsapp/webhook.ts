@@ -18,6 +18,8 @@ import { getAdmin } from "./db";
 export type MetaMessage = {
   id: string;
   from: string;
+  timestamp?:string;
+  location?: {latitude?:number;longitude?:number};
   type: string;
   text?: { body?: string };
   context?: { id?: string };
@@ -35,7 +37,7 @@ export type MetaChange = {
     statuses?: MetaStatus[];
   };
 };
-export type MetaPayload = { object?: string; entry?: { changes?: MetaChange[] }[] };
+export type MetaPayload = { object?: string; entry?: { id?:string; changes?: MetaChange[] }[] };
 
 const MAX_BODY_BYTES = 512 * 1024;
 const text = (s: string, status: number) =>
@@ -72,12 +74,17 @@ export async function handleWebhookEvent(request: Request): Promise<Response> {
   }
   if (payload?.object !== "whatsapp_business_account") return text("ignored", 200);
 
+  const waba=process.env.META_WHATSAPP_WABA_ID;
+  if (process.env.VERCEL_ENV==="production" && !waba) return text("Missing business account",503);
   for (const entry of payload.entry ?? []) {
+    if (waba && entry.id!==waba) continue;
     for (const change of entry.changes ?? []) {
-      if (change.value?.metadata?.phone_number_id !== senderId) continue;
+      const source=change.value?.metadata?.phone_number_id;
+      if (!source || (source!==senderId && source!==process.env.META_OTP_PHONE_NUMBER_ID)) continue;
+      if (!change.value)continue;
       for (const msg of change.value?.messages ?? []) {
         try {
-          await handleIncomingMessage(msg, true);
+          if(source===senderId)await handleIncomingMessage(msg, true);
         } catch (e) {
           console.error("[whatsapp] inbound message failed:", e instanceof Error ? e.message : e);
         }
@@ -112,13 +119,13 @@ export async function handleStatusUpdate(st: MetaStatus): Promise<void> {
       status: mapped,
       failure_reason:
         mapped === "failed"
-          ? (err?.message ?? err?.title ?? "delivery failed").slice(0, 300)
+          ? "Meta status " + (err?.code ?? "unavailable")
           : null,
       updated_at: new Date().toISOString(),
     })
     .eq("provider_message_id", st.id)
     .eq("direction", "outbound");
-  if (error) throw new Error(error.message);
+  if (error) throw new Error("Could not process status");
 }
 
 const HELP_TEXT =
@@ -129,31 +136,67 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
   const supabaseAdmin = await getAdmin();
   if (!/^[1-9]\d{7,14}$/.test(msg.from)) return;
   const phone = "+" + msg.from;
-  const body = msg.type === "text" ? (msg.text?.body?.trim() ?? "") : "";
+  const body = msg.type === "text" ? (msg.text?.body?.replace(/[\u200b\u200e\u200f\ufeff]/g,"").trim() ?? "") : "";
+  const replyTo = async (message:string, userId?:string, image?:string) => {
+    const sent = image ? await sendMeterPhoto(phone,image,message) : await sendTextMessage(phone,message);
+    if(!sent.ok||!sent.mocked){
+      const {error}=await supabaseAdmin.from("whatsapp_messages").insert({
+        user_id:userId??null,direction:"outbound",event_type:"chat:reply",attempts:1,
+        provider_message_id:sent.ok?sent.id:null,status:sent.ok?"sent":"failed",
+        failure_reason:sent.ok?null:"Service reply rejected or unavailable",
+      });
+      if(error && error.code!=="23505")console.warn("[whatsapp] delivery trace not saved");
+    }
+    return sent;
+  };
+  const sentAt=/^\d{10}$/.test(msg.timestamp??"")? new Date(Number(msg.timestamp)*1000).toISOString():undefined;
   const button = msg.type === "interactive" && msg.interactive?.type === "button_reply"
     ? msg.interactive.button_reply?.id ?? "" : "";
   if (trusted && (body.startsWith("Link my own RentalOS account: ") || button.startsWith("rentalos:"))) {
     const { handlePairing } = await import("./pairing.server");
-    if (await handlePairing(phone, body, button)) return;
+    if (await handlePairing(phone, body, button, sentAt)) return;
+    await replyTo("Please send the complete link message from Connect WhatsApp without editing it.");return;
   }
 
+  const start=/^(start|chalu karo|शुरू करो)[.! ]*$/iu.test(body);
+  if (start && sentAt){
+    const {data:outcome,error}=await supabaseAdmin.rpc("wa_start_from_chat",{_phone:phone,_sent:sentAt,_message:msg.id});
+    if(error)throw Error("Could not start secure chat");
+    if(outcome==="duplicate")return;
+    if(outcome==="landlord"||outcome==="tenant"){
+      await replyTo(outcome==="landlord"?
+        "Partner chat chalu hai. ‘Room 204 ka kitna baaki hai?’, ‘Khali rooms dikhao’ ya ‘Is mahine kitna collection hua?’ likhein. STOP se pause karein.":
+        "Tenant chat chalu hai. ‘Mera kitna baaki hai?’, ‘Payment status’ ya ‘Jaipur mein 7000 tak PG dikhao’ likhein. STOP se pause karein.");
+      return;
+    }
+    if(outcome!=="none"){
+      await replyTo("Please tap Link my number on the correct preview, then send START. For help, contact support@rentalos.in.");return;
+    }
+  }
   const { data: link, error: linkErr } = await supabaseAdmin
     .from("whatsapp_links")
-    .select("user_id, verified, opted_in")
+    .select("user_id,verified,opted_in,chat_role,chat_started_at,chat_context,context_at")
     .eq("phone_e164", phone)
     .maybeSingle();
   if (linkErr) throw new Error(`link lookup: ${linkErr.message}`);
   // Public onboarding only, never look up a lease or execute a command by number.
   if (!link?.verified) {
-    if (!trusted || link || !/^(hi+|hello|hey|start|help|namaste|नमस्ते|हेलो|मदद)[.! ]*$/iu.test(body)) return;
+    if (link || !body) return;
     const { error } = await supabaseAdmin.from("whatsapp_messages").insert({
       direction: "inbound", event_type: "inbound:onboarding", provider_message_id: msg.id, status: "received",
     });
-    if (error) return;
-    const welcome = /[\u0900-\u097f]/.test(body)
-      ? "नमस्ते! अपना खाता जोड़ने के लिए RentalOS में साइन इन करें। प्रोफ़ाइल में WhatsApp चुनें। अपना अनुरोध भेजें और इसी चैट में पुष्टि करें। अपना पासवर्ड या कोड किसी से साझा न करें।"
-      : "Welcome to RentalOS! Sign in, open WhatsApp in your profile and tap Connect WhatsApp. Send the prepared message, then confirm in this chat. Never share a password or code.";
-    await sendTextMessage(phone, welcome + "\n" + siteUrl() + "/login");
+    if (error?.code==="23505") return;
+    if (error) throw Error("Onboarding unavailable");
+    if(start) {
+      await replyTo("Link pending hai. Aap jis WhatsApp se message bhej rahe hain uske last digits "+phone.slice(-2)+" hain. App mein isi personal number se Connect WhatsApp karein, prepared message bhejein, phir START likhein. Link 10 minute tak valid hai.");
+      return;
+    }
+    const tenant=/tenant|kirayedar|किरायेदार/i.test(body);
+    const partner=/partner|landlord|owner|मालिक/i.test(body);
+    const greeting=/[\u0900-\u097f]/.test(body)
+      ? "नमस्ते! किरायेदार या मकान मालिक? सही ऐप में साइन इन करें। प्रोफ़ाइल में WhatsApp जोड़ें। अपना नंबर डालें और इसी चैट में पुष्टि के बाद START भेजें। कोड या पासवर्ड साझा न करें।"
+      : "Welcome to RentalOS! Tenant or Partner? Sign in to the correct Android app. In Profile choose Connect WhatsApp. Enter the number sending this message, send the prepared message and reply START. Never share your password or code.";
+    await replyTo([greeting,!partner&&"Tenant "+siteUrl()+"/downloads/tenant.apk",!tenant&&"Partner "+siteUrl()+"/downloads/landlord.apk","Support · support@rentalos.in"].filter(Boolean).join("\n"));
     return;
   }
 
@@ -171,53 +214,68 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
     throw new Error(`inbound log: ${logErr.message}`);
   }
 
-  if (trusted && /^(start|stop|chalu karo|band karo)$/i.test(body)) {
-    const optedIn = /^(start|chalu karo)$/i.test(body);
-    const { error } = await supabaseAdmin
-      .from("whatsapp_links")
-      .update({ opted_in: optedIn })
-      .eq("user_id", link.user_id)
-      .eq("phone_e164", phone)
-      .eq("verified", true);
-    if (error) throw new Error("Could not update WhatsApp preference.");
-    await sendTextMessage(
-      phone,
-      optedIn
-        ? "RentalOS WhatsApp chalu hai. Help likhkar kaam dekhein. Band karne ke liye STOP likhein."
-        : "RentalOS WhatsApp band ho gaya.",
-    );
+  const uid=link.user_id;
+  const setLink=async(patch:Record<string,unknown>)=>{
+    const {error}=await supabaseAdmin.from("whatsapp_links")
+      .update({...patch,last_inbound_at:new Date().toISOString()})
+      .eq("user_id",uid).eq("phone_e164",phone).eq("verified",true);
+    if(error)throw Error("Could not update chat access");
+  };
+  if (/^(stop|band karo|बंद करो)[.! ]*$/iu.test(body)) {
+    await setLink({chat_started_at:null,opted_in:false});
+    await replyTo("Chat and notifications are paused. Send START to resume chat.",uid);
     return;
   }
-  if (!link.opted_in) return;
-
+  if (/^(human|support|helpdesk|सहायता)$/iu.test(body)){
+    await replyTo("RentalOS support · support@rentalos.in · +91 9252199283. Never send a password, PIN or code.",uid);return;
+  }
+  if (!start && !link.chat_started_at) return;
+  const {chatRoles}=await import("./profile-link.server");
+  const roles=await chatRoles(uid,phone);
+  const selected=/^(?:switch to )?(tenant|partner|landlord|मालिक|किरायेदार)$/iu.exec(body)?.[1];
+  const role=selected ? (/tenant|किरायेदार/iu.test(selected)?"tenant":"landlord") : link.chat_role;
+  if (!role||!roles.includes(role)){
+    await replyTo("Please connect this role in the correct signed RentalOS app first. For recovery, send HUMAN.",uid);
+    return;
+  }
+  if(start||selected){
+    await setLink({chat_role:role,chat_context:null,context_at:null,chat_started_at:new Date().toISOString()});
+    await replyTo((role==="landlord"?"Partner chat ready. Try ‘204 ka kitna baaki hai?’, ‘Khali rooms dikhao’ or ‘Is mahine kitna collection hua?’":"Tenant chat ready. Try ‘Mera kitna baaki hai?’, ‘Jaipur mein 7000 tak PG dikhao’ or ‘Payment status’.")+
+      (roles.length>1?" Send Tenant or Partner to switch roles.":"")+" Send HUMAN for support or STOP to pause. Alerts are optional in Profile.",uid);
+    return;
+  }
+  await setLink({});
   let reply: string;
   let image: string | undefined;
   let actionId: string | undefined;
-  if (msg.type !== "text") {
-    reply = "I can only read text messages for now. Send “help” to see what you can ask.";
+  if (msg.type==="location" && role==="landlord" && typeof msg.location?.latitude==="number" && typeof msg.location?.longitude==="number"){
+    const {pgDraft}=await import("./marketplace.server");
+    reply=await pgDraft(uid,"",{lat:msg.location.latitude,lng:msg.location.longitude})??"Start a PG listing draft first. Shared pins are not live GPS verification.";
+  } else if (msg.type !== "text") {
+    reply = "This attachment has not been saved. Use the secure upload in RentalOS. Never share identity documents in chat.";
   } else {
     try {
-      const owner =
-        trusted &&
-        (await (await import("../mobile-landlord.server")).isLandlord(supabaseAdmin, link.user_id));
-      const tenantQuestion = /^(?:my |mera |meri |mere |as a tenant |tenant |मेरा |मेरी |मेरे |किरायेदार )/iu.test(body)
-        && ["GET_CURRENT_RENT", "GET_RENT_DUE_DATE", "GET_PAYMENT_STATUS", "GET_MAINTENANCE_STATUS"].includes(intent);
-      if (owner && tenantQuestion && !paymentReport(body)) {
-        reply = await resolveIntent(intent, link.user_id, true);
-      } else if (owner || (trusted && (paymentReport(body) || actionConfirmation(body)))) {
+      const owner = role==="landlord";
+      const {moneyQuestion,roomSearch}=await import("./conversation.server");
+      const {tenantBooking,visibilityChange,pgDraft}=await import("./marketplace.server");
+      const marketplace=owner?(await visibilityChange(uid,body) ?? await pgDraft(uid,body)):await tenantBooking(uid,phone,body);
+      const search=!owner && !marketplace ? await roomSearch(uid,body):null;
+      const balance=marketplace || search ? null:await moneyQuestion(link,body);
+      if (marketplace || balance || search) reply=marketplace||balance||search!;
+      else if (owner || paymentReport(body) || actionConfirmation(body)) {
         const { partnerChat } = await import("./partner-chat.server");
         const result = await partnerChat(link.user_id, phone, msg.id, body, msg.context?.id, !owner);
         reply = result.text;
         actionId = result.actionId;
         image = result.image;
-      } else reply = await resolveIntent(intent, link.user_id);
+      } else reply = await resolveIntent(intent, link.user_id,true);
     } catch (e) {
       console.error("[whatsapp] intent resolution failed:", e instanceof Error ? e.message : e);
       reply =
         "Sorry, I couldn't fetch that right now. Please try again or open your Rentalos dashboard.";
     }
   }
-  const sent = image ? await sendMeterPhoto(phone,image,reply) : await sendTextMessage(phone, reply);
+  const sent = await replyTo(reply,uid,image);
   if (actionId && sent.ok && !sent.mocked) {
     const { error } = await supabaseAdmin
       .from("partner_chat_actions")
@@ -257,7 +315,7 @@ export async function resolveIntent(intent: Intent, userId: string, tenantOnly =
         .select("due_date, total_amount, amount_paid")
         .eq("archived",false)
         .in("tenant_id", tenantIds)
-        .in("status",["pending","partial"])
+        .in("status",["pending","partial","overdue"])
         .order("due_date", { ascending: true })
         .limit(1);
       if (error) throw new Error(error.message);
@@ -282,7 +340,7 @@ export async function resolveIntent(intent: Intent, userId: string, tenantOnly =
       .select("id, rooms!inner(owner_id)")
       .eq("rooms.owner_id", userId)
       .eq("archived", false)
-      .in("status", ["pending","partial"]);
+      .in("status", ["pending","partial","overdue"]);
     if (error) throw new Error(error.message);
     return `You have ${bills?.length ?? 0} pending bill(s) across your rooms.`;
   }

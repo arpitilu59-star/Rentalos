@@ -8,6 +8,7 @@ let row:Pending | null = null;
 const { ask, reply, rpc, db } = vi.hoisted(()=>({
   ask:vi.fn(),reply:vi.fn(),rpc:vi.fn(),db:vi.fn(),
 }));
+vi.mock("../device.server",()=>({consumeActivation:async(_:string,b:{phone:string})=>({role:"tenant",key:"fixture",phone:b.phone})}));
 vi.mock("../db",()=>({getAdmin:db}));
 vi.mock("../meta-client",()=>({
   isMetaConfigured:()=>true,sendPairingQuestion:ask,sendTextMessage:reply
@@ -20,12 +21,12 @@ beforeEach(()=>{
   vi.resetAllMocks();
   ask.mockResolvedValue({ok:true,mocked:false});
   rpc.mockImplementation((name,args)=>{
-    if(name==="start_whatsapp_profile_challenge"){
-      row={user_id:args._user,phone:args._phone,challenge_id:args._id,code_hash:args._hash,
+    if(name==="wa_pair_device"){
+      row={user_id:args._user,phone:args._phone,challenge_id:args._id,code_hash:"awaiting-chat",
         attempts:0,sent_at:new Date().toISOString()};
       return {data:true};
     }
-    if(name==="confirm_whatsapp_profile_challenge" && row && args._hash===row.code_hash &&
+    if(name==="wa_confirm_device" && row && args._hash===row.code_hash &&
         args._id===row.challenge_id && args._user===row.user_id){
       row.code_hash=null;
       return {data:"verified"};
@@ -33,6 +34,10 @@ beforeEach(()=>{
     throw Error("unexpected confirmation");
   });
   db.mockResolvedValue({rpc,from:(table:string)=>{
+    if(table==="wa_mobile_activations"){
+      const stub={eq:()=>stub,select:()=>stub,maybeSingle:async()=>({data:{role:"tenant"}})};
+      return stub;
+    }
     const expected:Record<string,unknown>={};
     let patch:Partial<Pending>|undefined;
     const q={
@@ -53,7 +58,7 @@ beforeEach(()=>{
 });
 afterEach(()=>vi.unstubAllEnvs());
 async function invite(){
-  const {url}=await startChatPairing("signed-in",phone);
+  const {url}=await startChatPairing("signed-in",{phone});
   expect(new URL(url).origin).toBe("https://wa.me");
   expect(url).not.toContain("signed-in");
   return new URL(url).searchParams.get("text")!;

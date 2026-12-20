@@ -12,7 +12,15 @@ export async function profileLinkStatus(userId: string) {
   const { data, error } = await db.from("whatsapp_links").select("phone_e164,verified,opted_in")
     .eq("user_id", userId).maybeSingle();
   if (error) throw new Error("Could not load WhatsApp preferences.");
-  return { link: data, chatUrl: chatURL(), verificationAvailable: isVerificationConfigured(), liveDelivery: isMetaConfigured() };
+  const activeRoles=data?.verified ? await chatRoles(userId,data.phone_e164):[];
+  return { link:data, activeRoles, chatUrl:chatURL(), verificationAvailable:false, liveDelivery:isMetaConfigured() };
+}
+
+export async function chatRoles(user:string,phone:string):Promise<string[]> {
+  const db=await getAdmin();
+  const {data,error}=await db.rpc("wa_access",{_user:user,_phone:phone});
+  if(error)throw Error("Could not verify app activation.");
+  return (data??[]).map((r:{scope:string})=>r.scope);
 }
 
 export async function startProfileLink(userId: string, rawPhone: unknown) {
@@ -54,6 +62,10 @@ export async function confirmProfileLink(userId: string, challenge: unknown, cod
 export async function setProfileLinkConsent(userId: string, enabled: unknown) {
   if (typeof enabled !== "boolean") throw new Error("Choose a WhatsApp preference.");
   const db = await getAdmin();
+  if (enabled) {
+    const status=await profileLinkStatus(userId);
+    if (!status.activeRoles.length) throw Error("Connect from your signed RentalOS app first.");
+  }
   const { data, error } = await db.from("whatsapp_links").update({ opted_in: enabled })
     .eq("user_id", userId).eq("verified", true).select("user_id").maybeSingle();
   if (error || !data) throw new Error("Verify your number before changing this preference.");

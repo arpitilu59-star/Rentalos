@@ -186,14 +186,14 @@ export async function sendMeterPhoto(phone:string,link:string,caption:string):Pr
 }
 
 /** Customer-initiated account linking. No OTP or outgoing template is sent here. */
-export async function sendPairingQuestion(phone: string, challenge: string, nonce: string) {
+export async function sendPairingQuestion(phone: string, challenge: string, nonce: string, account = "RentalOS") {
   const to = toMetaPhone(phone);
   if (!to) throw new Error("Invalid WhatsApp number.");
   return post({
     to, type: "interactive",
     interactive: {
       type: "button",
-      body: { text: "Did you just request a link from your own signed-in RentalOS profile? Only tap Link if you started this yourself. If someone sent you a link, choose Cancel. This does not sign you in or enable updates." },
+      body: { text: account+"\nIf you made this request in your own RentalOS app, send START to link and enable commands. Alerts are optional. If someone forwarded a link, choose Cancel. STOP pauses chat." },
       action: { buttons: [
         { type: "reply", reply: { id: "rentalos:link:" + challenge + ":" + nonce, title: "Link my number" } },
         { type: "reply", reply: { id: "rentalos:cancel:" + challenge + ":" + nonce, title: "Cancel" } },

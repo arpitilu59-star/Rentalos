@@ -65,6 +65,11 @@ export async function sendWhatsAppNotification(input: {
     if (!link) return { status: "skipped", reason: "no_link" };
     if (!link.verified) return { status: "skipped", reason: "not_verified" };
     if (!link.opted_in) return { status: "skipped", reason: "not_opted_in" };
+    const {chatRoles}=await import("./profile-link.server");
+    const roles=await chatRoles(input.userId,link.phone_e164);
+    const expected = ["rent_due_soon","rent_overdue","rent_new_bill","payment_verified"].includes(input.event) ? "tenant" :
+      ["payment_submitted","subscription_update"].includes(input.event) ? "landlord" : null;
+    if (!expected || !roles.includes(expected)) return {status:"skipped",reason:"not_verified"};
 
     const { data: claimed, error: claimErr } = await admin.rpc("claim_automation_slot", {
       _job: job,

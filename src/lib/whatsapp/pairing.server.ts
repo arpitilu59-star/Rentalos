@@ -13,25 +13,18 @@ export function chatURL() {
 }
 
 // This is only for signed-in profiles. Never log a user in from a chat message.
-export async function startChatPairing(userId: string, value: unknown) {
+export async function startChatPairing(userId: string, body: Record<string,unknown>) {
   const base = chatURL();
   if (!base) throw new Error("WhatsApp chat is not available yet.");
-  const input = typeof value === "string" ? value.trim().replace(/[\s()-]/g, "") : "";
-  const phone = /^[6-9]\d{9}$/.test(input) ? "+91" + input : input;
-  if (!/^\+[1-9]\d{7,14}$/.test(phone) || base.endsWith("/" + phone.slice(1)))
-    throw new Error("Enter your own WhatsApp number with country code.");
+  const { consumeActivation } = await import("./device.server");
+  const { phone,role,key } = await consumeActivation(userId,body);
   const db = await getAdmin();
-  const { data: existing, error: lookupError } = await db.from("whatsapp_links")
-    .select("verified").eq("user_id", userId).maybeSingle();
-  if (lookupError || existing?.verified) throw new Error("Refresh WhatsApp settings and check your linked number.");
   const challenge = randomUUID();
-  // Non-hex sentinel cannot be confirmed through the six-digit OTP endpoint.
-  const { data, error } = await db.rpc("start_whatsapp_profile_challenge", {
-    _user: userId, _phone: phone, _id: challenge, _hash: "awaiting-chat",
+  const { data, error } = await db.rpc("wa_pair_device", {
+    _user:userId,_phone:phone,_id:challenge,_role:role,_key:key,
   });
-  if (error) throw new Error("Could not prepare the WhatsApp connection.");
-  if (!data) throw new Error("Wait a minute before trying again. Limit of five requests per hour.");
-  return { url: base + "?text=" + encodeURIComponent("Link my own RentalOS account: " + challenge) };
+  if (error || !data) throw new Error("Check your role and linked number. Wait a minute between attempts.");
+  return {url:base+"?text="+encodeURIComponent("Link my own RentalOS account: "+challenge)};
 }
 
 function digest(nonce: string) {
@@ -40,7 +33,7 @@ function digest(nonce: string) {
 
 // Called only after checking the raw Meta signature and sender phone ID.
 // User, number, expiry and one-time state must match at every transition.
-export async function handlePairing(phone: string, text: string, button: string) {
+export async function handlePairing(phone: string, text: string, button: string, sentAt?:string) {
   const request = invitation.exec(text);
   const reply = decision.exec(button);
   if (!request && !reply) return false;
@@ -51,10 +44,13 @@ export async function handlePairing(phone: string, text: string, button: string)
     .select("user_id,code_hash").eq("challenge_id", challenge).eq("phone", phone)
     .gt("sent_at", new Date(Date.now() - 600_000).toISOString()).lt("attempts", 5).maybeSingle();
   if (error) throw new Error("Chat confirmation unavailable.");
-  if (!row?.code_hash) return true;
+  if (!row?.code_hash) {
+    if (request) await sendTextMessage(phone,"Link nahi hua. WhatsApp se aapke number ke last digits "+phone.slice(-2)+" hain. App mein isi personal number se Connect WhatsApp karein aur 10 minute mein naya message bhejein. Doosre number ka link ya expired link kaam nahi karega.");
+    return true;
+  }
   const replace = async (expected: string, next: string | null) => {
     const { data, error } = await db.from("whatsapp_profile_challenges")
-      .update({ code_hash: next }).eq("user_id", row.user_id).eq("phone", phone)
+      .update({ code_hash:next,chat_presented_at:next?.startsWith("chat:") ? sentAt ?? new Date().toISOString() : null }).eq("user_id", row.user_id).eq("phone", phone)
       .eq("challenge_id", challenge).eq("code_hash", expected).select("user_id").maybeSingle();
     if (error) throw new Error("Could not update confirmation.");
     return !!data;
@@ -64,8 +60,19 @@ export async function handlePairing(phone: string, text: string, button: string)
     const nonce = randomUUID();
     const hash = digest(nonce);
     if (!await replace("awaiting-chat", hash)) return true;
-    const result = await sendPairingQuestion(phone, challenge, nonce);
-    if (!result.ok || result.mocked) await replace(hash, "awaiting-chat");
+    const {data:activation}=await db.from("wa_mobile_activations").select("role")
+      .eq("user_id",row.user_id).eq("challenge_id",challenge).maybeSingle();
+    if (!activation) {
+      await replace(hash,null);
+      await sendTextMessage(phone,"Start a new connection from the latest signed RentalOS app.");
+      return true;
+    }
+    const label=(activation.role==="landlord" ? "Partner" : "Tenant")+" · account …"+String(row.user_id).slice(-4);
+    const result = await sendPairingQuestion(phone, challenge, nonce,label);
+    if (!result.ok || result.mocked) {
+      await replace(hash,"awaiting-chat");
+      if (!result.ok) await sendTextMessage(phone,"Confirmation could not be delivered. Retry the prepared message, or contact support@rentalos.in.");
+    }
     return true;
   }
   const hash = digest(reply![3]);
@@ -74,12 +81,12 @@ export async function handlePairing(phone: string, text: string, button: string)
     if (await replace(hash, null)) await sendTextMessage(phone, "Link cancelled. No changes made.");
     return true;
   }
-  const { data: result, error: confirmError } = await db.rpc("confirm_whatsapp_profile_challenge", {
+  const { data: result, error: confirmError } = await db.rpc("wa_confirm_device", {
     _user: row.user_id, _id: challenge, _hash: hash,
   });
   if (confirmError) throw new Error("Could not confirm this connection.");
   if (result === "verified")
-    await sendTextMessage(phone, "Number verified. Send START to enable RentalOS commands and updates. Send STOP at any time to turn them off.");
+    await sendTextMessage(phone, "Number verified. Send START to enable commands. Notifications are optional in your profile. Send STOP at any time to turn them off.");
   if (result === "claimed")
     await sendTextMessage(phone, "This number is already linked. Sign in to your original RentalOS profile to manage it.");
   return true;
