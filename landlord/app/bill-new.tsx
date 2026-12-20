@@ -1,5 +1,7 @@
+import { supabase } from "@/lib/supabase";
+import { meterShare } from "@/lib/property-types";
 import React, { useEffect, useState } from "react";
-import { Platform, Pressable, ScrollView, View } from "react-native";
+import { Alert, Platform, Pressable, ScrollView, View } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Text } from "@/components/Text";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -10,6 +12,7 @@ import { Field } from "@/lib/ui2";
 import { useColors, R, inr, dmy } from "@/theme";
 
 type D = {
+  room_id:string; is_pg:boolean; meter_count:number; meter_index:number;
   has_advance: boolean;
   paid_advance: { id: string; amount: number } | null;
   additional_charges: { label: string; amount: number }[];
@@ -72,8 +75,24 @@ export default function BillNew() {
   }, [q.dataUpdatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (k: string) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   const n = (k: string) => Math.max(0, Number(f[k]) || 0);
-  const units = Math.max(0, n("curr_reading") - n("prev_reading"));
-  const elec = units * n("electricity_per_unit");
+  const {units,amount:elec}=meterShare(n("curr_reading")-n("prev_reading"),n("electricity_per_unit"),q.data?.meter_count,q.data?.meter_index);
+  const group=useMutation({
+    mutationFn:async()=>{
+      if(!q.data?.room_id) throw new Error("Select a PG room.");
+      const args={_room:q.data.room_id,_start:f.rent_period_start,_end:f.rent_period_end,_from:f.elec_period_start,_to:f.elec_period_end,_due:f.due_date,_prev:n("prev_reading"),_curr:n("curr_reading")};
+      const {data,error}=await supabase.rpc("pg_monthly_bills",args);
+      if(error)throw new Error(error.message);
+      const lines=data.lines.map((x:{name:string;rent:number;electricity:number;total:number})=>x.name+" · Rent ₹"+x.rent+" · Power ₹"+x.electricity+" · Total ₹"+x.total);
+      const ok=await new Promise<boolean>(resolve=>Alert.alert("Review separate bills", [args._start+" – "+args._end,"Agreed rent and room charges only. Individual edits are excluded.", ...lines].join("\n"),[
+        {text:"Cancel",style:"cancel",onPress:()=>resolve(false)},{text:"Create bills",onPress:()=>resolve(true)}
+      ],{cancelable:false}));
+      if(!ok)return false;
+      const result=await supabase.rpc("pg_monthly_bills",{...args,_confirm:data});
+      if(result.error)throw new Error(result.error.message);
+      return true;
+    },
+    onSuccess:(created)=>{if(created){for(const key of ["bills","home","tenants"]) qc.invalidateQueries({queryKey:[key]});router.back();}}
+  });
   const water = Math.max(1, n("persons")) * n("water_per_person");
   const additionalTotal = (q.data?.additional_charges ?? []).reduce((sum, x) => sum + Number(x.amount), 0);
   const credit = isFinal ? Number(q.data?.paid_advance?.amount ?? 0) : 0;
@@ -193,19 +212,19 @@ export default function BillNew() {
       </View>
       <Field
         label="Bijli rate (₹ / unit)"
-        value={f.electricity_per_unit ?? ""}
+        editable={!q.data?.is_pg} value={f.electricity_per_unit ?? ""}
         onChange={set("electricity_per_unit")}
         keyboard="numeric"
         hint="Reading wahi dikhti hai jo aapne approve ki hai."
       />
       <View style={{ flexDirection: "row", gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <Field label="Log" value={f.persons ?? ""} onChange={set("persons")} keyboard="numeric" />
+          <Field label="Log" editable={!q.data?.is_pg} value={f.persons ?? ""} onChange={set("persons")} keyboard="numeric" />
         </View>
         <View style={{ flex: 1 }}>
           <Field
             label="Paani / person (₹)"
-            value={f.water_per_person ?? ""}
+            editable={!q.data?.is_pg} value={f.water_per_person ?? ""}
             onChange={set("water_per_person")}
             keyboard="numeric"
           />
@@ -245,8 +264,12 @@ export default function BillNew() {
         <Text style={{ color: c.muted, fontSize: 13 }}>Paani: {inr(water)}</Text></>}
         <Text style={{ color: c.text, fontSize: 20, fontWeight: "800" }}>Total {inr(total)}</Text>
       </Card>
-      <ErrorText error={save.error} />
-      {!mismatch && !!f.rent_period_start && <Button title="Bill banayein" busy={save.isPending} onPress={() => save.mutate()} />}
+      {!isAdvance && !isFinal && (q.data?.meter_count??0)>1 && <>
+        <Text style={{color:c.text}}>Shared meter · {q.data?.meter_count} tenants</Text>
+        <Button title="Review separate bills for all tenants" busy={group.isPending} disabled={save.isPending} onPress={()=>group.mutate()}/>
+      </>}
+      <ErrorText error={group.error ?? save.error} />
+      {!mismatch && !!f.rent_period_start && <Button title="Bill banayein" busy={save.isPending} disabled={group.isPending} onPress={() => save.mutate()} />}
     </ScrollView>
   );
 }

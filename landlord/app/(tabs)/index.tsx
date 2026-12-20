@@ -126,13 +126,12 @@ export default function HomeTab() {
           {me.data?.name ?? "Landlord"}
         </Text>
       </View>
-      <InsightsCard />
       <ErrorText error={q.error ?? me.error} />
       {!d ? (
         <SkeletonList n={3} height={80} />
       ) : (
         <>
-          {d.properties === 0 || d.rooms === 0 || d.filled === 0 || d.collected === 0 ? (
+          {d.properties === 0 || d.rooms === 0 ? (
             <Card>
               <Text style={{ color: c.text, fontWeight: "800" }}>Shuru karne ke steps</Text>
               {[
@@ -224,6 +223,7 @@ export default function HomeTab() {
               </Card>
             </Pressable>
           ) : null}
+          <InsightsCard />
           <Pressable onPress={() => router.push("/reports" as never)}>
             <Card style={{ flexDirection: "row", justifyContent: "space-between" }}>
               <Text style={{ color: c.text, fontWeight: "700" }}>

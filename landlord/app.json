@@ -3,18 +3,18 @@
     "name": "RentalOS Partner",
     "slug": "rentdesk",
     "scheme": "rentdesk",
-    "version": "1.5.3",
+    "version": "1.5.4",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
     "splash": {
-      "image": "./assets/icon.png",
+      "image": "./assets/adaptive-icon.png",
       "resizeMode": "contain",
       "backgroundColor": "#ce8d05"
     },
     "android": {
       "googleServicesFile": "./google-services.json",
-      "versionCode": 12,
+      "versionCode": 13,
       "package": "in.rentalos.rentdesk",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
@@ -32,6 +32,7 @@
       "supportsTablet": false
     },
     "plugins": [
+      "./scripts/launch.cjs",
       "expo-router",
       "expo-secure-store",
       "expo-notifications",

@@ -187,7 +187,7 @@ export default function Settings() {
         {tab === "Appearance" && <ThemePicker />}
         {tab === "Account" && (
           <>
-            <UpdateButton/>
+            {process.env.EXPO_PUBLIC_DISTRIBUTION !== "play" && <UpdateButton/>}
             <Button kind="ghost" title="Take the survey" onPress={()=>openNotice({link:"/survey"},"landlord",router)}/>
             <Button kind="ghost" title="Review RentalOS" onPress={()=>openNotice({link:"/review"},"landlord",router)}/>
             {link("Plan & features", "/subscription")}

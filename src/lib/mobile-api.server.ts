@@ -227,6 +227,10 @@ export async function handleMobileApi(request: Request, path: string): Promise<R
       return json({ profile: mine ?? null });
     }
 
+    if (path === "/api/app/roommate/invite") {
+      const {inviteRoommate}=await import("./roommate-eligibility.server");
+      return json(await inviteRoommate(me,uuid(body.other)));
+    }
     if (path === "/api/app/roommate/matches") {
       const { getAdmin } = await import("./whatsapp/db");
       const { scoreMatch } = await import("./myr-roommate.functions");
@@ -246,7 +250,8 @@ export async function handleMobileApi(request: Request, path: string): Promise<R
         .neq("user_id", me);
       if (mine.city) q = q.eq("city", mine.city);
       const { data: cands } = await q.limit(200);
-      const matches = (cands ?? [])
+      const {eligibleRoommates}=await import("./roommate-eligibility.server");
+      const matches = (await eligibleRoommates(mine,cands ?? []))
         .map((c) => ({ ...c, ...scoreMatch(mine, c) }))
         .sort((a, b) => b.score - a.score)
         .slice(0, 20);

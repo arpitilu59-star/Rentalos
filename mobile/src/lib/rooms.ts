@@ -1,6 +1,8 @@
 export type RoomRow = {
   id: string;
   room_number: string;
+  capacity: number;
+  occupied_count: number;
   rent_amount: number;
   occupant_type: string | null;
   room_size: string | null;

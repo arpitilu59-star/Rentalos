@@ -1,6 +1,8 @@
-import {Community,SurveyInvitation} from "@/components/Community";
+import { BrandWordmark } from "@/components/BrandWordmark";
+import { bedSummary } from "@/lib/property-types";
+import {Community} from "@/components/Community";
 import { useQuery } from "@tanstack/react-query";
-import { RentalStories } from "@/components/RentalScenes";
+
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { seo, organizationSchema, websiteSchema } from "@/lib/seo";
 import { useEffect, useMemo, useState } from "react";
@@ -24,7 +26,7 @@ import {
   Wrench,
   FileText,
 } from "lucide-react";
-import { PublicPlans } from "@/components/subscription/PublicPlans";
+
 import { KNOWN_CITIES, slugifyCity } from "@/lib/cities";
 import { CityGallery } from "@/components/CityGallery";
 import { SiteNavbar } from "@/components/SiteNavbar";
@@ -35,7 +37,7 @@ export const Route = createFileRoute("/")({
   component: MyrLanding,
   head: () => {
     const base = seo({
-      title: "RentalOS — The smarter way to rent, manage and live.",
+      title: "Rooms and PGs for rent | RentalOS",
       description:
         "Discover verified rooms and rental properties across India with no brokerage. Landlords get RentalOS Partner to manage rent, tenants, bills, deposits and maintenance in one place.",
       path: "/",
@@ -53,9 +55,12 @@ export const Route = createFileRoute("/")({
 type PublicRoom = {
   id: string;
   room_number: string;
+  capacity: number;
+  occupied_count: number;
   rent_amount: number;
   myr_photos: unknown;
   properties: {
+    property_type: string|null;
     name: string;
     myr_city: string | null;
     city: string | null;
@@ -73,6 +78,7 @@ const formatINR = (n: number) =>
 
 function MyrLanding() {
   const nav = useNavigate();
+  const [budget,setBudget]=useState("");
   const [city, setCity] = useState("");
   const [signedIn, setSignedIn] = useState(false);
 
@@ -98,7 +104,7 @@ function MyrLanding() {
       try {
         const { data, error } = await supabase
           .from("rooms")
-          .select("id, room_number, rent_amount, myr_photos, properties!inner(name, myr_city, city, myr_cover_photos, is_public_listing, verification_status)")
+          .select("id, room_number, capacity, occupied_count, rent_amount, myr_photos, properties!inner(name, property_type, myr_city, city, myr_cover_photos, is_public_listing, verification_status)")
           .eq("is_public", true)
           .eq("myr_available", true)
           .eq("properties.is_public_listing", true)
@@ -131,19 +137,8 @@ function MyrLanding() {
 
   const submitSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    nav({ to: "/myr/browse", search: { city: city || undefined } as never });
+    nav({ to: "/myr/browse", search: { q: city.trim() || undefined, city: activeCity || undefined, maxRent: Number(budget)>0 ? Number(budget) : undefined } as never });
   };
-
-  const STEPS = [
-    { k: "Discover", d: "Watch real room videos", to: "/myr/browse" },
-    { k: "Connect", d: "Talk to the landlord directly", to: "/myr/browse" },
-    { k: "Book", d: "Request a room, no broker", to: "/myr/browse" },
-    { k: "Live", d: "Your rent, terms and room in one place", to: "/tenant/login" },
-    { k: "Pay", d: "Clear bills with due dates", to: "/tenant/login" },
-    { k: "Maintain", d: "Raise and track issues", to: "/tenant/login" },
-    { k: "Manage", d: "RentalOS Partner for landlords", to: "/landlord/login" },
-    { k: "Move", d: "Move-out records and deposit", to: "/landlord/login" },
-  ] as const;
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -154,7 +149,7 @@ function MyrLanding() {
         Skip to content
       </a>
       <SiteNavbar />
-      <SurveyInvitation/>
+
         {signedIn && (
           <div
             className="bg-accent/60 border-b border-border overflow-hidden"
@@ -167,26 +162,16 @@ function MyrLanding() {
         )}
 
       <main id="main-content">
-        {/* HERO */}
-        <section className="max-w-6xl mx-auto px-4 pt-12 pb-10 md:pt-16 md:pb-12 grid lg:grid-cols-[1.1fr_0.9fr] gap-10 items-center">
-          <div>
-            <h1
-              className="text-4xl md:text-5xl font-semibold tracking-tight leading-[1.1]"
-            >
-              The smarter way to <span className="text-primary">rent, manage and live.</span>
-            </h1>
-            <p
-              className="mt-4 text-base text-muted-foreground max-w-lg"
-            >
-              Find your next place. Manage your rental. Stay connected. RentalOS joins rental
-              discovery with rent, bills, meter readings and maintenance — so renting stays simple
-              for tenants and landlords.
-            </p>
-
+        <section className="mx-auto max-w-6xl px-4 pb-4 pt-7 md:pt-10">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-3xl font-semibold leading-tight tracking-tight text-primary md:text-5xl">Find rooms and PGs near you</h1>
+            <Link to="/landlord/login" className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary hover:underline">List a property <ArrowRight className="size-4"/></Link>
+          </div>
+          <p className="mt-2 text-muted-foreground">Compare rent, extra charges and house rules before you visit.</p>
             <form
               onSubmit={submitSearch}
               role="search"
-              className="mt-6 grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 max-w-lg bg-card border border-border rounded-2xl p-2 shadow-card"
+              className="mt-6 grid grid-cols-1 sm:grid-cols-[1fr_9rem_auto] gap-2 max-w-3xl bg-card border border-border rounded-2xl p-2 shadow-card"
             >
               <div className="relative">
                 <MapPin
@@ -204,124 +189,21 @@ function MyrLanding() {
                   className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-background border border-input text-sm outline-none focus:ring-2 ring-ring/40"
                 />
               </div>
-              <button className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 ring-ring/60">
-                <Search className="size-4" /> Explore Rentals
+              <input aria-label="Maximum monthly rent in rupees" type="number" min="1" placeholder="Max rent (₹)" value={budget} onChange={e=>setBudget(e.target.value)} className="min-w-0 rounded-xl border border-input bg-background px-3 py-2.5 text-sm"/>
+            <button className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 ring-ring/60">
+                <Search className="size-4" /> Search rooms
               </button>
             </form>
-
-            <div
-              className="mt-4 flex flex-wrap items-center gap-3 text-sm"
-            >
-              <Link
-                to="/landlord/login"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring font-medium text-primary hover:underline"
-              >
-                Manage with RentalOS Partner <ArrowRight className="size-3.5" />
-              </Link>
-              <span className="text-border">|</span>
-              <Link
-                to="/myr/roommates"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-muted-foreground hover:text-foreground"
-              >
-                <Users className="size-3.5" /> Find a roommate match
-              </Link>
-            </div>
-          </div>
-
-          <div className="relative overflow-hidden rounded-[2rem] bg-[#fff0d5] shadow-sm">
-            <img src="/guide/move-in.webp" width="1100" height="733" fetchPriority="high"
-              alt="An owner welcomes a tenant into a sunny Indian apartment." className="block aspect-[3/2] w-full object-cover" />
-          </div>
         </section>
-
-        <RentalStories />
-        <CityGallery />
-
-        {/* ONE PLATFORM / HOW IT WORKS */}
-        <section id="how-it-works" className="border-y border-border bg-card/50 scroll-mt-16">
-          <div className="max-w-6xl mx-auto px-4 py-12">
-            <h2 className="text-2xl md:text-3xl font-semibold tracking-tight">
-              One platform for the whole rental life.
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground max-w-xl">
-              From finding a room to moving out, every step lives in one place.
-            </p>
-            <ol className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3">
-              {STEPS.map((st, i) => (
-                <li key={st.k}>
-                  <Link
-                    to={st.to}
-                    className="block h-full rounded-xl border border-border bg-card p-4 hover:shadow-elevated motion-safe:hover:-translate-y-0.5 transition focus-visible:outline-none focus-visible:ring-2 ring-ring/60"
-                  >
-                    <div className="text-[10px] font-semibold text-primary tracking-widest">
-                      {String(i + 1).padStart(2, "0")}
-                    </div>
-                    <div className="mt-1 font-semibold">{st.k}</div>
-                    <div className="text-xs text-muted-foreground mt-0.5">{st.d}</div>
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        {/* EVERYTHING IN ONE PLACE */}
-        <section className="max-w-6xl mx-auto px-4 py-12">
-          <h2 className="text-2xl md:text-3xl font-semibold tracking-tight text-center">
-            Everything you need in one place.
-          </h2>
-          <p className="mt-2 text-sm text-muted-foreground text-center max-w-xl mx-auto">
-            From rent collection to maintenance, RentalOS keeps both sides of a rental connected.
-          </p>
-          <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[
-              {
-                t: "Rent & bills",
-                d: "Generate bills with clear billing periods and due dates.",
-                i: IndianRupee,
-              },
-              {
-                t: "Meter readings",
-                d: "Photo + AI reading, checked against the previous reading.",
-                i: AlertTriangle,
-              },
-              {
-                t: "Maintenance",
-                d: "Tenants raise issues, landlords track them to done.",
-                i: Wrench,
-              },
-              { t: "Tenant communication", d: "Updates and reminders in the app.", i: Bell },
-              {
-                t: "Verified listings",
-                d: "Rooms with live-recorded video, checked by RentalOS.",
-                i: ShieldCheck,
-              },
-              {
-                t: "Rental terms",
-                d: "Deposit, parking and rules visible before you book.",
-                i: FileText,
-              },
-            ].map((f) => (
-              <a key={f.t} href={f.t==="Verified listings"?"/myr/browse":f.t==="Rental terms"?"/rental-policy":f.t==="Maintenance"||f.t==="Tenant communication"?"/tenant/login":"/for-landlords"} className="rounded-2xl border border-border bg-card p-5 shadow-card hover:border-primary">
-                <div className="size-9 rounded-lg bg-accent text-accent-foreground grid place-items-center">
-                  <f.i className="size-4" aria-hidden />
-                </div>
-                <div className="mt-3 font-semibold">{f.t}</div>
-                <p className="text-sm text-muted-foreground mt-1">{f.d}</p>
-              </a>
-            ))}
-          </div>
-        </section>
-
         {/* MARKETPLACE */}
-        <section className="max-w-6xl mx-auto px-4 py-12">
+        <section className="max-w-6xl mx-auto px-4 py-4">
           <div className="flex items-end justify-between gap-3 flex-wrap">
             <div>
               <h2 className="text-2xl md:text-3xl font-semibold tracking-tight">
-                Find a place that fits your life.
+                {activeCity ? "Rooms available in "+activeCity : "Available rooms"}
               </h2>
               <p className="mt-2 text-sm text-muted-foreground">
-                Watch available room tours and share the rent, deposit and extra charges with someone you trust.
+                Open a listing to review the room, monthly costs and terms.
               </p>
             </div>
             <Link to="/myr/browse" className="text-sm font-medium text-primary hover:underline">
@@ -355,7 +237,7 @@ function MyrLanding() {
             {loadingRooms ? (
               Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="rounded-2xl border border-border overflow-hidden">
-                  <div className="aspect-[4/5] bg-muted motion-safe:animate-pulse" />
+                  <div className="aspect-[4/3] bg-muted motion-safe:animate-pulse" />
                   <div className="p-3 space-y-2">
                     <div className="h-4 w-1/2 bg-muted rounded motion-safe:animate-pulse" />
                     <div className="h-3 w-2/3 bg-muted rounded motion-safe:animate-pulse" />
@@ -378,150 +260,36 @@ function MyrLanding() {
                 .
               </div>
             ) : (
-              visibleRooms.map((r) => <RoomCard key={r.id} r={r} />)
+              visibleRooms.map((r, i) => <RoomCard priority={i < 2} key={r.id} r={r} />)
             )}
           </div>
         </section>
 
-        {/* ROOMMATE FINDER explainer */}
-        <section id="roommates" className="max-w-6xl mx-auto px-4 py-12 scroll-mt-16">
-          <h2 className="text-2xl md:text-3xl font-semibold tracking-tight max-w-2xl">
-            Roommate chahiye? Apne jaisa roommate dhoondhein.
-          </h2>
-          <p className="mt-2 text-sm text-muted-foreground max-w-2xl">
-            Apni aadatein batayein — budget, sone ka time, khana, smoking. RentalOS aapko
-            compatibility % ke saath matches dikhata hai. Aapka phone number ya email kabhi share
-            nahi hota: chat aur video call poora app ke andar hota hai.
-          </p>
-          <ol className="mt-6 grid md:grid-cols-4 gap-3 text-sm">
-            {[
-              ["1", "Profile banayein", "Budget, city aur lifestyle bharein — 1 minute."],
-              ["2", "Matches dekhein", "Sabse compatible log score ke saath upar."],
-              ["3", "Request bhejein", "Doosra vyakti accept kare tabhi chat khulti hai."],
-              ["4", "Chat + video call", "App ke andar baat karein, milne se pehle dekh lein."],
-            ].map(([n, t, d]) => (
-              <li key={n} className="rounded-2xl border border-border bg-card p-4">
-                <div className="size-7 rounded-full bg-primary text-primary-foreground grid place-items-center text-xs font-semibold">
-                  {n}
-                </div>
-                <div className="mt-2 font-medium">{t}</div>
-                <div className="text-xs text-muted-foreground mt-1">{d}</div>
-              </li>
-            ))}
-          </ol>
-          <Link
-            to="/myr/roommates"
-            className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:opacity-90"
-          >
-            Find a roommate
-          </Link>
+        <section id="how-it-works" className="mx-auto grid max-w-6xl gap-4 px-4 py-7 md:grid-cols-2">
+          <article className="rounded-3xl border bg-card p-6">
+            <h2 className="text-2xl font-semibold">Before you request a room</h2>
+            <p className="my-3 text-muted-foreground">Check the rent, recurring charges and electricity rate. Read the house rules before requesting a visit. The landlord still needs to approve your request.</p>
+            <a className="font-semibold text-primary underline" href={visibleRooms[0]?"/myr/room/"+visibleRooms[0].id:"/how-it-works"}>{visibleRooms[0]?"Check costs for "+visibleRooms[0].properties?.name:"How it works"}</a>
+          </article>
+          <article id="roommates" className="rounded-3xl border bg-accent/50 p-6">
+            <h2 className="text-2xl font-semibold">Find a roommate</h2>
+            <p className="my-3 text-muted-foreground">Compare budgets, sleep schedules and food preferences. Accept a chat before sharing your room listing. Your profile keeps your phone and email private.</p>
+            <Link to="/myr/roommates" className="font-semibold text-primary underline">Find a roommate</Link>
+          </article>
         </section>
-
-        {/* RENTDESK SHOWCASE — illustrative UI, clearly labelled */}
-        <section id="rentdesk" className="border-y border-border bg-accent/30 scroll-mt-16">
-          <div className="max-w-6xl mx-auto px-4 py-12">
-            <h2 className="text-2xl md:text-3xl font-semibold tracking-tight max-w-2xl">
-              RentalOS Partner catches mistakes before they become billing problems.
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground max-w-xl">
-              For landlords: RentalOS tells you what needs your attention and checks every meter
-              reading for you.
-            </p>
-            <div className="mt-6 grid md:grid-cols-2 gap-4">
-              <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
-                <div className="text-xs font-medium text-muted-foreground">
-                  Room 204 · New meter reading
-                </div>
-                <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
-                  <div className="rounded-xl bg-muted p-3">
-                    <div className="text-[11px] text-muted-foreground">Previous reading</div>
-                    <div className="text-xl font-semibold tabular-nums">1,245</div>
-                  </div>
-                  <div className="rounded-xl bg-destructive/10 p-3">
-                    <div className="text-[11px] text-muted-foreground">New reading</div>
-                    <div className="text-xl font-semibold tabular-nums text-destructive">1,180</div>
-                  </div>
-                </div>
-                <div
-                  className="mt-3 flex items-start gap-2 rounded-xl border border-warning/50 bg-warning/15 p-3 text-sm"
-                  role="status"
-                >
-                  <AlertTriangle className="size-4 mt-0.5 shrink-0" aria-hidden />
-                  <span>
-                    This reading is lower than the previous accepted reading of 1,245. Check the
-                    meter photo or the room.
-                  </span>
-                </div>
-                <div className="mt-3 flex gap-2 text-xs">
-                  <a href="/meters" className="px-3 py-1.5 rounded-lg bg-primary text-primary-foreground font-medium">Review Reading</a>
-                  <a href="/tenant/login" className="px-3 py-1.5 rounded-lg border border-border">Re-upload Photo</a>
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
-                <div className="text-xs font-medium text-muted-foreground">
-                  Today · 3 things need your attention
-                </div>
-                <ul className="mt-3 space-y-2 text-sm">
-                  <li className="flex items-center gap-3 rounded-xl bg-muted p-3">
-                    <CalendarClock className="size-4 text-primary shrink-0" aria-hidden />
-                    <span>A tenant's rental period ends in 7 days.</span>
-                  </li>
-                  <li className="flex items-center gap-3 rounded-xl bg-muted p-3">
-                    <IndianRupee className="size-4 text-primary shrink-0" aria-hidden />
-                    <span>Billing period 05 Oct → 05 Nov · 80 units</span>
-                  </li>
-                  <li className="flex items-center gap-3 rounded-xl bg-muted p-3">
-                    <Bell className="size-4 text-primary shrink-0" aria-hidden />
-                    <span>Reminders are scheduled automatically.</span>
-                  </li>
-                </ul>
-                <a href="/bills" className="mt-3 inline-flex px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-medium">Review &amp; Prepare Next Bill</a>
-              </div>
-            </div>
-            <p className="mt-3 text-[11px] text-muted-foreground">
-              Illustration of RentalOS Partner with sample numbers.
-            </p>
-          </div>
-        </section>
-
-        <Community/>
-        {/* PRICING */}
-        <section className="max-w-6xl mx-auto px-4 py-12">
-          <h2 className="text-2xl md:text-3xl font-semibold tracking-tight">
-            Pay for the software. Not your rent.
-          </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Tenants use RentalOS free. Plans are for landlords, societies and property managers.
-          </p>
-          <div className="mt-6">
-            <PublicPlans />
-          </div>
-          <div className="mt-4">
-            <Link to="/pricing" className="text-sm font-medium text-primary hover:underline">
-              Compare all plans →
-            </Link>
-          </div>
-        </section>
-
-        {/* LANDLORD CTA */}
-        <section className="border-t border-border bg-accent/40">
-          <div className="max-w-6xl mx-auto px-4 py-10 flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
+        <section id="rentdesk" className="mx-auto max-w-6xl px-4 py-5">
+          <div className="grid items-center gap-6 rounded-3xl bg-primary p-7 text-primary-foreground sm:grid-cols-[1fr_14rem]">
             <div>
-              <div className="font-semibold text-lg">Own a property?</div>
-              <p className="text-sm text-muted-foreground mt-1">
-                List it, invite your tenants and run rent, bills and maintenance from RentalOS Partner.
-              </p>
+              <p className="text-sm font-semibold">RentalOS Partner</p>
+              <h2 className="mt-2 text-2xl font-semibold">Check the reading before you send the bill.</h2>
+              <p className="mt-3 max-w-lg">Review the meter photo, split electricity between PG tenants and send a separate bill to each person.</p>
+              <div className="mt-5 flex gap-5 font-semibold"><a href="/for-landlords" className="underline">Explore Partner</a><a href="/pricing" className="underline">Pricing</a></div>
             </div>
-            <Link
-              to="/landlord/login"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 shrink-0"
-            >
-              <Building2 className="size-4" /> Landlord login / Signup
-            </Link>
+            <div className="rounded-2xl bg-card p-5 text-foreground"><small>Example · 2 occupied beds</small><p className="my-2 text-xl font-semibold">25 units × ₹10</p><p className="border-t pt-3">₹125 per tenant</p></div>
           </div>
         </section>
-
+        <Community/>
+        <CityGallery />
         {/* Crawlable links to every city landing page */}
         <section className="max-w-6xl mx-auto px-4 py-10" aria-labelledby="cities-h">
           <h2 id="cities-h" className="text-lg font-semibold">
@@ -565,7 +333,7 @@ function MyrLanding() {
         </section>
         <div className="max-w-6xl mx-auto px-4 py-8 grid sm:grid-cols-[1.2fr_2fr] gap-6 text-sm">
           <div>
-            <img src="/brand/rentalos.webp" width="108" height="98" loading="lazy" alt="RentalOS" className="mb-2 h-20 w-auto rounded-xl" />
+            <BrandWordmark/>
             <p className="text-xs text-muted-foreground mt-1 max-w-xs">
               Rental discovery and rental management, together.
             </p>
@@ -617,8 +385,8 @@ function MyrLanding() {
   );
 }
 
-function RoomCard({ r, compact = false }: { r: PublicRoom; compact?: boolean }) {
-  const photos = Array.isArray(r.myr_photos)
+function RoomCard({ r, compact = false, priority = false }: { r: PublicRoom; compact?: boolean; priority?: boolean }) {
+  const photos = Array.isArray(r.myr_photos) && r.myr_photos.length>0
     ? (r.myr_photos as string[])
     : Array.isArray(r.properties?.myr_cover_photos)
       ? (r.properties!.myr_cover_photos as string[])
@@ -630,23 +398,25 @@ function RoomCard({ r, compact = false }: { r: PublicRoom; compact?: boolean }) 
     >
       <div className="relative">
         <LiveFeedCover
+          priority={priority}
           target={{ kind: "room", id: r.id }}
           fallback={photos[0]}
           alt={r.properties?.name || undefined}
-          aspectClass="aspect-[4/5]"
+          aspectClass="aspect-[4/3]"
           expandOnClick={false}
         />
         {r.properties?.verification_status === "verified" && (
           <div className="absolute top-2 right-2 inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary text-primary-foreground">
-            <ShieldCheck className="size-3" /> Verified
+            <ShieldCheck className="size-3" /> Property verified
           </div>
         )}
       </div>
       <div className={compact ? "p-2.5" : "p-3"}>
         <div className="font-semibold flex flex-wrap items-baseline gap-1 tabular-nums [overflow-wrap:anywhere]">
           {formatINR(Number(r.rent_amount))}
-          <span className="text-muted-foreground font-normal text-xs">/month</span>
+          <span className="text-muted-foreground font-normal text-xs">{r.properties?.property_type==="pg" ? "/ bed / month" : "/ month"}</span>
         </div>
+        {r.properties?.property_type==="pg" && <p className="text-xs font-medium text-primary">{bedSummary(r.capacity,r.occupied_count)}</p>}
         <div className="text-xs text-muted-foreground break-words mt-0.5">
           <MapPin className="size-3 inline -mt-0.5" aria-hidden />{" "}
           {location || "Location on request"}

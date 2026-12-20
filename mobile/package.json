@@ -4,6 +4,7 @@
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
+    "eas-build-pre-install": "node scripts/distribution.cjs",
     "start": "expo start",
     "android": "expo start --android",
     "typecheck": "tsc --noEmit"

@@ -1,3 +1,5 @@
+import { unitNumber } from "@/lib/property-types";
+import { pgRent, addressIssue, bedSummary } from "@/lib/property-types";
 import { fullHome, homeSize, nonResidential, propertyName, propertySummary, propertyIssue } from "@/lib/property-types";
 import { useLandlordOwner } from "@/lib/landlord-owner";
 import { AdditionalCharges } from "@/components/AdditionalCharges";
@@ -87,6 +89,9 @@ function RoomsPage() {
   };
   const togglePublish = async (r: RoomWithMyr) => {
     if (!r.is_public) {
+      const prop=propertyOf(r);
+      const issue=addressIssue((prop as {location_details?:unknown})?.location_details,prop?.city,prop?.address,prop?.latitude,prop?.longitude);
+      if (issue) { alert(issue+" Open Properties to finish the address."); return; }
       const missing = missingFor(r);
       if (missing.length) {
         alert(`Before publishing, please add: ${missing.join(" and ")}.`);
@@ -172,13 +177,13 @@ function RoomsPage() {
                   <div className="flex items-start justify-between">
                     <div>
                       <div className="text-xs text-muted-foreground">{propName(r.property_id)}</div>
-                      <div className="text-2xl font-semibold">{unit(r) ? "Unit" : "Room"} {r.room_number}</div>
+                      <div className="text-2xl font-semibold">{unit(r) ? "Unit" : "Room"} {unitNumber(r.room_number)}</div>
                     </div>
                     <span
                       className={`text-[10px] px-2 py-0.5 rounded-full ${occ.length ? "bg-success/15 text-success" : "bg-muted text-muted-foreground"}`}
                     >
                       {occ.length
-                        ? `${occ.length}/${cap} occupied`
+                        ? bedSummary(cap,occ.length)
                         : cap > 1
                           ? `Empty · ${cap} beds`
                           : "Empty"}
@@ -210,7 +215,7 @@ function RoomsPage() {
                   <div className="mt-3 text-sm space-y-1">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Rent</span>
-                      <span className="font-medium">{formatINR(Number(r.rent_amount))}</span>
+                      <span className="font-medium">{formatINR(Number(r.rent_amount))}{propertyOf(r)?.property_type==="pg" && " / bed"}</span>
                     </div>
                     {r.water_per_person != null && (
                       <div className="flex justify-between text-xs">
@@ -297,7 +302,7 @@ function RoomsPage() {
             aria-label="Review room listing"
             className="w-full max-w-md rounded-3xl bg-card p-6 shadow-elevated"
           >
-            <h2 className="text-xl font-semibold">Review {unit(review) ? "unit" : "room"} {review.room_number}</h2>
+            <h2 className="text-xl font-semibold">Review {unit(review) ? "unit" : "room"} {unitNumber(review.room_number)}</h2>
             <p className="mt-2">
               {propName(review.property_id)} · {formatINR(Number(review.rent_amount))}/month ·{" "}
               {unit(review) ? "1 unit" : (review.capacity ?? 1) + " beds"}
@@ -389,6 +394,8 @@ function RoomForm({
   const commercial = nonResidential(property?.property_type);
   const home = fullHome(property?.property_type) && !propertyIssue(property?.property_type,property?.listing_details);
   const [room_number, setRoomNumber] = useState(initial?.room_number ?? "");
+  const pg = property?.property_type==="pg";
+  const [rentMode,setRentMode]=useState<"room"|"bed">("bed");
   const [rent_amount, setRent] = useState(initial?.rent_amount?.toString() ?? "");
   const [water_per_person, setWater] = useState(initial?.water_per_person?.toString() ?? "");
   const [cleaning_amount, setCleaning] = useState(initial?.cleaning_amount?.toString() ?? "");
@@ -407,9 +414,11 @@ function RoomForm({
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
 
+  const price=pgRent(Number(capacity),rent_amount,rentMode);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
+    if(pg && !price){ setSaving(false); setFormError("Use 1–50 beds and a rent divisible equally in paise."); return; }
     const validated = ChargesSchema.safeParse(charges);
     if (!validated.success) {
       setFormError(validated.error.issues[0].message);
@@ -421,7 +430,7 @@ function RoomForm({
       electricity_per_unit: Number(electricity) || 0,
       property_id,
       room_number: room_number.trim(),
-      rent_amount: Number(rent_amount) || 0,
+      rent_amount: pg ? price!.bed : Number(rent_amount) || 0,
       water_per_person: water_per_person === "" ? 0 : Number(water_per_person),
       cleaning_amount: cleaning_amount === "" ? 0 : Number(cleaning_amount),
       notes: notes || null,
@@ -484,16 +493,29 @@ function RoomForm({
               className={input}
             />
           </Field>
-          <Field label="Rent amount (₹)">
+          {pg && <>
+          <Field label="Number of beds in this room">
+            <input required type="number" min="1" max="50" value={capacity} onChange={e=>setCapacity(e.target.value)} className={input}/>
+          </Field>
+          <Field label="Set monthly rent by">
+            <select className={input} value={rentMode} onChange={e=>{
+              const next=e.target.value as "bed"|"room"; setRentMode(next); if(price)setRent(String(price[next]));
+            }}><option value="bed">Rent per bed</option><option value="room">Total room rent</option></select>
+          </Field></>}
+          <Field label={pg ? rentMode==="bed"?"Rent per bed (₹)":"Total room rent (₹)" : "Rent amount (₹)"}>
             <input
               required
               type="number"
               min="1"
+              step="0.01"
               value={rent_amount}
               onChange={(e) => setRent(e.target.value)}
               className={input}
             />
           </Field>
+          {pg && <p className="rounded-xl bg-muted p-3 text-sm" aria-live="polite">{price
+            ? "₹"+price.bed+" per bed · ₹"+price.room+" total per month. Electricity is shared by current tenants."
+            : "Enter a bed count and an amount that splits equally in paise."}</p>}
           <AdditionalCharges value={charges} onChange={setCharges} />
           <details className="rounded-xl border border-border p-3">
             <summary className="cursor-pointer text-sm font-medium">
@@ -562,7 +584,7 @@ function RoomForm({
               ))}
             </div>
           </Field>
-          <Field label="Tenant slots (beds)">
+          {!pg && <Field label="Tenant slots (beds)">
             <input
               type="number"
               min="1"
@@ -575,7 +597,7 @@ function RoomForm({
               1 for a private room. The room is hidden from Rentalos once every slot has an active
               tenant, and shown again when one leaves.
             </span>
-          </Field>
+          </Field>}
           </>}
           <Field label="Notes">
             <input

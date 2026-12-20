@@ -98,7 +98,7 @@ export function requestedOperation(body: string): Operation | undefined {
 export function roomOnlyBill(text: string) {
   const clean = normalize(digits(text).replace(roomToken, " "));
   return !!roomInMessage(text) && !!clean && clean.split(/\s+/).every(word =>
-    /^(?:please|plz|ka|ki|ke|liye|mujhe|muje|kar|kr|do|de|dena|karo|bill|invoice|monthly|generate|create|prepare|make|bana\w*|bna\w*|show|dikha\w*|bata\w*|dekhn\w*|latest|last|view|status|kaisa|kitna|का|की|के|लिए|बिल|बनाओ|बना|दो|दिखाओ|मुझे|बताओ|मासिक|कितना)[.]?$/iu.test(word)
+    /^(?:please|plz|ka|ki|ke|liye|mujhe|muje|kar|kr|do|de|dena|karo|bills|bill|for|invoice|monthly|both|sabhi|sabke|dono|tenants|beds|alag|separate|all|सभी|दोनों|अलग|generate|create|prepare|make|bana\w*|bna\w*|show|dikha\w*|bata\w*|dekhn\w*|latest|last|view|status|kaisa|kitna|का|की|के|लिए|बिल|बनाओ|बना|दो|दिखाओ|मुझे|बताओ|मासिक|कितना)[.]?$/iu.test(word)
   );
 }
 

@@ -2477,6 +2477,7 @@ export type Database = {
       }
       properties: {
         Row: {
+          location_details: Json
           address: string | null
           city: string | null
           created_at: string
@@ -2508,6 +2509,7 @@ export type Database = {
           verified_by: string | null
         }
         Insert: {
+          location_details?: Json
           address?: string | null
           city?: string | null
           created_at?: string
@@ -2539,6 +2541,7 @@ export type Database = {
           verified_by?: string | null
         }
         Update: {
+          location_details?: Json
           address?: string | null
           city?: string | null
           created_at?: string
@@ -2943,6 +2946,7 @@ export type Database = {
       }
       rooms: {
         Row: {
+          occupied_count: number
             additional_charges: { label: string; amount: number }[]
             electricity_per_unit: number | null
           auto_unpublished: boolean
@@ -2978,6 +2982,7 @@ export type Database = {
           water_per_person: number | null
         }
         Insert: {
+          occupied_count?: number
             additional_charges?: { label: string; amount: number }[]
             electricity_per_unit?: number | null
           auto_unpublished?: boolean
@@ -3015,6 +3020,7 @@ export type Database = {
           water_per_person?: number | null
         }
         Update: {
+          occupied_count?: number
             additional_charges?: { label: string; amount: number }[]
             electricity_per_unit?: number | null
           auto_unpublished?: boolean
@@ -3757,6 +3763,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      pg_monthly_bills: {
+        Args: {_room:string;_start:string;_end:string;_from:string;_to:string;_due:string;_prev:number;_curr:number;_confirm?:Json}
+        Returns: Json
+      }
       post_bill_payment: {
         Args: { _owner: string; _decision: string; _proof?: string; _bill?: string; _amount?: number; _expected_paid?: number; _method?: string; _note?: string }
         Returns: string

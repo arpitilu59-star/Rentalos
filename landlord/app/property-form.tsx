@@ -1,3 +1,4 @@
+import { LOCATION_FIELDS, addressParts, addressIssue } from "@/lib/property-types";
 import { PropertyFields } from "@/components/PropertyFields";
 import { detailsFor, propertyPayload, type ListingDetails } from "@/lib/property-types";
 import React, { useEffect, useState } from "react";
@@ -14,6 +15,7 @@ import { useColors } from "@/theme";
 type P = {
   property_type: string|null;
   listing_details?: unknown;
+  location_details?: unknown;
   id: string;
   name: string;
   city: string | null;
@@ -36,6 +38,7 @@ export default function PropertyForm() {
   const [type,setType] = useState("");
   const [details,setDetails] = useState<ListingDetails>({});
   const [name, setName] = useState("");
+  const [parts,setParts]=useState(()=>addressParts(null));
   const [city, setCity] = useState("");
   const [address, setAddress] = useState("");
   const [geo, setGeo] = useState<{ lat: number; lng: number } | null>(null);
@@ -45,6 +48,7 @@ export default function PropertyForm() {
     if (initial) {
       setType(initial.property_type??"");
       setDetails(detailsFor(initial.property_type,initial.listing_details));
+      setParts(addressParts(initial.location_details));
       setName(initial.name);
       setCity(initial.city ?? "");
       setAddress(initial.address ?? "");
@@ -87,6 +91,7 @@ export default function PropertyForm() {
         id,
         name,
         ...propertyPayload(type,details),
+        location_details: addressParts(parts),
         city,
         address,
         latitude: geo?.lat ?? null,
@@ -146,6 +151,8 @@ export default function PropertyForm() {
         </Text>
       )}
       {locErr ? <Text style={{ color: c.danger, fontSize: 13 }}>{locErr}</Text> : null}
+      {LOCATION_FIELDS.map(([k,label])=><Field key={k} label={label} required value={parts[k]}
+        keyboard={k==="pincode"?"numeric":undefined} onChange={guard.wrap((v:string)=>setParts(prev=>({...prev,[k]:v})))}/>)}
       <Field
         label="City"
         value={city}
@@ -160,11 +167,12 @@ export default function PropertyForm() {
         required
         multiline
       />
+      <Text style={{color:c.muted}}>{addressIssue(parts,city,address,geo?.lat,geo?.lng)}</Text>
       <ErrorText error={save.error} />
       <Button
         title={id ? "Save changes" : "Save & add a room"}
         busy={save.isPending}
-        disabled={name.trim().length < 2}
+        disabled={name.trim().length < 2 || !!addressIssue(parts,city,address,geo?.lat,geo?.lng)}
         onPress={() => save.mutate()}
       />
     </ScrollView>

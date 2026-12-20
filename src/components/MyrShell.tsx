@@ -1,3 +1,4 @@
+import { BrandWordmark } from "@/components/BrandWordmark";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -75,11 +76,9 @@ export function MyrShell({
     <div className="min-h-screen flex flex-col md:flex-row bg-background text-foreground">
       <aside className="hidden md:flex w-60 shrink-0 flex-col border-r border-border bg-card/40">
         <Link to="/" className="px-5 py-5 flex items-center gap-2">
-          <div className="size-9 rounded-xl bg-primary text-primary-foreground grid place-items-center font-bold">
-            M
-          </div>
+          <BrandWordmark/>
           <div>
-            <div className="font-semibold leading-tight">RentalOS</div>
+
             <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
               {variant}
             </div>
@@ -153,10 +152,7 @@ export function MyrShell({
       {/* Mobile header */}
       <header className="md:hidden flex items-center justify-between px-4 py-3 border-b border-border bg-card/60">
         <Link to="/" className="flex items-center gap-2">
-          <div className="size-8 rounded-lg bg-primary text-primary-foreground grid place-items-center font-bold text-sm">
-            M
-          </div>
-          <div className="font-semibold">Rentalos</div>
+          <BrandWordmark/>
         </Link>
         <div className="text-xs text-muted-foreground capitalize">{variant}</div>
       </header>

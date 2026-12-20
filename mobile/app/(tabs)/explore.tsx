@@ -1,8 +1,10 @@
+import { unitNumber } from "@/lib/property-types";
+import { locationSearch, bedSummary } from "@/lib/property-types";
 import { nonResidential, PROPERTY_TYPES, propertyName } from "@/lib/property-types";
 import React, { useEffect, useMemo, useState, useRef } from "react";
 import { ActivityIndicator, AppState, FlatList, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/Text";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { SkeletonList } from "@/components/Skeleton";
 import { useIsFocused, useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
@@ -10,7 +12,7 @@ import { Card, Chip, Empty, ErrorText } from "@/components/ui";
 import { useColors, inr, R } from "@/theme";
 import * as Location from "expo-location";
 import { useT } from "@/lib/i18n";
-import { RoomVideoCover } from "@/components/RoomVideo";
+import { RoomVideoCover, warmRoomCover } from "@/components/RoomVideo";
 import { Heart } from "@/components/Heart";
 
 const km = (a: number, b: number, c: number, d: number) => {
@@ -86,16 +88,16 @@ export default function Explore() {
       let s = supabase
         .from("rooms")
         .select(
-          "id, room_number, rent_amount, occupant_type, room_size, myr_photos, properties!inner(name, property_type, myr_city, city, myr_cover_photos, verification_status, myr_lat, myr_lng, latitude, longitude)",
+          "id, room_number, capacity, occupied_count, rent_amount, occupant_type, room_size, myr_photos, properties!inner(name, property_type, myr_city, city, myr_cover_photos, verification_status, myr_lat, myr_lng, latitude, longitude)",
         )
         .eq("is_public", true)
         .eq("myr_available", true)
+        .eq("properties.is_public_listing",true)
         .order("rent_amount", { ascending: true })
         .order("id")
         .range(pageParam, pageParam + PAGE - 1);
       if (applied) {
-        const p = applied.replace(/[^A-Za-z0-9 ]/g, "");
-        s = s.or(`myr_city.ilike.%${p}%,city.ilike.%${p}%`, { foreignTable: "properties" });
+        s = s.or(locationSearch(applied), { foreignTable: "properties" });
       }
       if (type) s = s.eq("properties.property_type",type);
       if (occ) s = s.in("occupant_type", [occ, "anyone"]);
@@ -120,6 +122,19 @@ export default function Explore() {
     }
     return { rooms, distances };
   }, [q.data, me]);
+  const cache = useQueryClient();
+  useEffect(() => {
+    if (!focused || !foreground || !visibleRooms.size) return;
+    let last = -1;
+    for (let i = 0; i < rooms.length; i++) if (visibleRooms.has(rooms[i].id)) last = i;
+    if (last < 0) return;
+    const next = rooms.slice(last + 1, last + 3);
+    const timer = setTimeout(() => {
+      for (const r of next) void warmRoomCover(cache, r.id, cover(r));
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [cache, focused, foreground, rooms, visibleRooms]);
+
   return (
     <View style={{ flex: 1 }}>
       <View style={{ padding: 16, paddingBottom: 6, gap: 10 }}>
@@ -212,12 +227,13 @@ export default function Explore() {
                       style={{ color: c.text, fontWeight: "700", fontSize: 16, flex: 1 }}
                       numberOfLines={1}
                     >
-                      {r.properties?.name} · {t(propertyName(r.properties?.property_type)||"Room")} {r.room_number}
+                      {r.properties?.name} · {t(propertyName(r.properties?.property_type)||"Room")} {unitNumber(r.room_number)}
                     </Text>
                     <Text style={{ color: c.primary, fontWeight: "800", fontSize: 16 }}>
-                      {inr(r.rent_amount)}
+                      {inr(r.rent_amount)}{r.properties?.property_type==="pg" && " / "+t("bed")}
                     </Text>
                   </View>
+                  {r.properties?.property_type==="pg" && <Text style={{color:c.primary}}>{bedSummary(r.capacity,r.occupied_count,t)}</Text>}
                   <Text style={{ color: c.muted, marginTop: 3 }}>
                     {r.properties?.myr_city || r.properties?.city}
                     {r.occupant_type

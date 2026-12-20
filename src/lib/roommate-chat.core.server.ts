@@ -39,10 +39,13 @@ async function notify(admin: Admin, threadId: string, userId: string, title: str
 export async function startChat(me: string, otherUserId: string, message: string) {
   if (otherUserId === me) throw new Error("You can't chat with yourself.");
   const admin = await getAdmin();
-  const { data: profs } = await admin.from("myr_user_profiles").select("user_id, looking_for_roommate").in("user_id", [me, otherUserId]);
+  const { data: profs } = await admin.from("myr_user_profiles").select("user_id, gender, looking_for_roommate").in("user_id", [me, otherUserId]);
   const ok = (id: string) => (profs ?? []).some((p: { user_id: string; looking_for_roommate: boolean }) => p.user_id === id && p.looking_for_roommate);
   if (!ok(me)) throw new Error("Turn on 'Looking for a roommate' in your profile first.");
   if (!ok(otherUserId)) throw new Error("This person is no longer looking for a roommate.");
+  const {eligibleRoommates}=await import("./roommate-eligibility.server");
+  if(!(await eligibleRoommates(profs!.find(p=>p.user_id===me)!,[profs!.find(p=>p.user_id===otherUserId)!])).length)
+    throw new Error("This match no longer meets the room rules.");
   const { data: existing } = await admin
     .from("roommate_threads")
     .select("*")

@@ -1,7 +1,8 @@
+import { Brand } from "@/components/Brand";
 import {PhoneEntry} from "@/components/PhoneEntry";
 import { LangPicker } from "@/components/LangPicker";
 import React, { useState } from "react";
-import { Image, KeyboardAvoidingView, Platform, ScrollView, View, Pressable } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, View, Pressable } from "react-native";
 import { Text, TextInput } from "@/components/Text";
 import { supabase } from "@/lib/supabase";
 import { useColors, R } from "@/theme";
@@ -102,15 +103,7 @@ export default function Login() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={{ alignItems: "center", marginBottom: 12 }}>
-          <Image source={require("../assets/move-in.jpg")} resizeMode="cover"
-            style={{ width: "100%", height: 142, borderRadius: 20, backgroundColor: c.soft }}
-            accessible={false} importantForAccessibility="no" />
-          <Text style={{ color: c.text, fontSize: 26, fontWeight: "800", marginTop: 12 }}>
-            RentalOS Partner
-          </Text>
-          <Text style={{ color: c.muted, marginTop: 4, textAlign: "center" }}>
-            Landlords ke liye — rooms, tenants aur rent ek jagah
-          </Text>
+          <Brand />
         </View>
         {mode === "up" ? (
           <TextInput

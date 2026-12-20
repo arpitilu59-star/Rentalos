@@ -17,8 +17,8 @@ type Props = {
   alt?: string;
   aspectClass?: string;
   className?: string;
-  showPendingState?: boolean;
   mode?: "preview" | "full";
+  priority?: boolean;
   expandOnClick?: boolean;
 };
 
@@ -28,8 +28,8 @@ export function LiveFeedCover({
   alt,
   aspectClass = "aspect-[4/5]",
   className = "",
-  showPendingState = false,
   mode = "preview",
+  priority = false,
   expandOnClick = true,
 }: Props) {
   const root = useRef<HTMLDivElement>(null);
@@ -77,7 +77,9 @@ export function LiveFeedCover({
   useEffect(() => {
     const el = root.current;
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const motion = () => setReduced(mq.matches);
+    const network = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean } }).connection;
+    const motion = () => setReduced(mq.matches || network?.saveData === true);
+    network?.addEventListener("change", motion);
     const visibility = () => setVisible(!document.hidden);
     motion();
     visibility();
@@ -91,18 +93,19 @@ export function LiveFeedCover({
     } else {
       nearObserver = new IntersectionObserver(
         (entries) => {
-          if (entries.some((e) => e.isIntersecting)) setNear(true);
+          setNear(entries[0]?.isIntersecting ?? false);
         },
-        { rootMargin: "200px 0px" },
+        { rootMargin: "260px 240px" },
       );
       viewObserver = new IntersectionObserver(
-        (entries) => setInView(entries[0]?.isIntersecting ?? false),
+        (entries) => setInView((entries[0]?.intersectionRatio ?? 0) >= 0.4),
         { threshold: 0.4 },
       );
       nearObserver.observe(el);
       viewObserver.observe(el);
     }
     return () => {
+      network?.removeEventListener("change", motion);
       nearObserver?.disconnect();
       viewObserver?.disconnect();
       mq.removeEventListener("change", motion);
@@ -110,21 +113,25 @@ export function LiveFeedCover({
     };
   }, []);
 
-  // Resolve once per target, revalidate on focus/visibility and after upload events.
+  const resolved = useRef({ key: "", at: 0, retry: 0 });
+  // Cache successful lookups briefly on this card only. Always honor upload events.
   // Do not cache a missing video for the entire browser session.
   useEffect(() => {
-    if (!near) return;
+    if (!near || !visible) return;
     let cancelled = false;
     let request = 0;
-    const load = async () => {
+    const load = async (force = false) => {
+      const last = resolved.current;
+      if (!force && last.key === key && last.retry === retry && Date.now() - last.at < 30000) return;
       const serial = ++request;
       try {
         const { id, assets: signed } = await api.current.getId({
           data: { target: { kind: target.kind, id: target.id }, withAssets:true },
         });
         const assets = id ? signed ?? await api.current.getUrl({ data: { id } }) : { ...EMPTY_VIDEO_ASSETS };
-        if (!cancelled && serial === request)
-          setState((old) => ({
+        if (cancelled || serial !== request) return;
+        resolved.current = { key, at: id && assets.url ? Date.now() : 0, retry };
+        setState((old) => ({
             key,
             id,
             // A newly signed URL for the same recording must not remount/reset the player.
@@ -149,16 +156,17 @@ export function LiveFeedCover({
     const refresh = () => {
       if (!document.hidden) void load();
     };
+    const uploaded = () => void load(true);
     window.addEventListener("focus", refresh);
-    window.addEventListener("room-video-updated", refresh);
+    window.addEventListener("room-video-updated", uploaded);
     const timer = setInterval(refresh, 60000);
     return () => {
       cancelled = true;
       clearInterval(timer);
       window.removeEventListener("focus", refresh);
-      window.removeEventListener("room-video-updated", refresh);
+      window.removeEventListener("room-video-updated", uploaded);
     };
-  }, [near, key, target.id, target.kind, retry]);
+  }, [near, visible, key, target.id, target.kind, retry]);
 
   const fresh = useCallback(
     async (preview: boolean) => {
@@ -178,11 +186,13 @@ export function LiveFeedCover({
           <img
             src={poster}
             alt={alt || ""}
-            loading="lazy"
+            loading={priority ? "eager" : "lazy"}
+            decoding="async"
+            fetchPriority={priority ? "high" : "auto"}
             className="absolute inset-0 w-full h-full object-cover"
           />
         )}
-        {source ? (
+        {source ? (isFull || (near && visible && !reduced)) && (
           <ResilientVideo
             key={`${key}:${mode}`}
             src={source}
@@ -225,7 +235,7 @@ export function LiveFeedCover({
               ) : (
                 <span className="inline-flex items-center gap-1">
                   <Video className="size-4" />
-                  Video coming soon
+                  No photo or video available
                 </span>
               )}
             </div>
@@ -234,7 +244,7 @@ export function LiveFeedCover({
         {source && (
           <div className="pointer-events-none absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-black/70 text-white text-[10px]">
             <ShieldCheck className="size-3 text-green-400" />
-            {isFull ? "Recorded live at the property" : "Live verified"}
+            Room video
           </div>
         )}
         {canExpand && (
@@ -247,12 +257,7 @@ export function LiveFeedCover({
             <Play className="size-5" />
           </button>
         )}
-        {!source && current.loaded && !current.error && showPendingState && (
-          <div className="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-amber-500 text-black text-[10px]">
-            <Clock className="size-3" />
-            Video being verified
-          </div>
-        )}
+
       </div>
       <Dialog open={expanded} onOpenChange={setExpanded}>
         <DialogContent className="max-w-xl bg-black text-white border-white/20">

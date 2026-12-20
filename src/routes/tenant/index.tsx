@@ -1,3 +1,4 @@
+import { BrandWordmark } from "@/components/BrandWordmark";
 import { usePortalMembership } from "@/lib/use-portal-membership";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -31,8 +32,7 @@ function SignedOut() {
       <header className="border-b border-border bg-card/60 backdrop-blur sticky top-0 z-30">
         <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
           <Link to="/tenant" className="flex items-center gap-2">
-            <div className="size-8 rounded-xl bg-primary text-primary-foreground grid place-items-center font-bold">T</div>
-            <div className="font-semibold tracking-tight">Tenant Portal</div>
+            <BrandWordmark role="Tenant"/>
           </Link>
           <Link to="/tenant/login" className="text-sm px-3 py-1.5 rounded-md bg-primary text-primary-foreground">Sign in</Link>
         </div>

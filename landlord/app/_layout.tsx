@@ -1,3 +1,4 @@
+import { BrandIntro } from "@/components/Brand";
 import { withAccountDeadline } from "@/lib/account-deadline";
 import {AppUpdate} from "@/components/AppUpdate";
 import {openNotice} from "@/lib/open-notice";
@@ -87,7 +88,7 @@ function Gate() {
     contentStyle: { backgroundColor: c.bg },
   };
   return (
-    <><AppUpdate/><Stack screenOptions={head}>
+    <>{process.env.EXPO_PUBLIC_DISTRIBUTION !== "play" && <AppUpdate/>}<Stack screenOptions={head}>
       <Stack.Protected guard={!session}>
         <Stack.Screen name="login" options={{ headerShown: false }} />
       </Stack.Protected>
@@ -130,7 +131,7 @@ export default function Root() {
     <QueryClientProvider client={qc}>
       <ThemeProvider><LangProvider><AuthProvider>
         <StatusBar style="auto" />
-        <Gate />
+        <Gate /><BrandIntro />
       </AuthProvider></LangProvider></ThemeProvider>
     </QueryClientProvider>
   );

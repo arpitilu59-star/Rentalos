@@ -1,3 +1,4 @@
+import { BrandWordmark } from "@/components/BrandWordmark";
 import { PROPERTY_TYPES, propertyName } from "@/lib/property-types";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -21,8 +22,7 @@ function MyrHome() {
       <header className="border-b border-border bg-card/60 backdrop-blur sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
           <Link to="/myr" className="flex items-center gap-2">
-            <div className="size-8 rounded-xl bg-primary text-primary-foreground grid place-items-center font-bold">M</div>
-            <div className="font-semibold tracking-tight">RentalOS</div>
+            <BrandWordmark/>
           </Link>
           <nav className="flex items-center gap-1 text-sm">
             <Link to="/myr/browse" className="px-3 py-1.5 rounded-md hover:bg-accent">Browse</Link>

@@ -1,3 +1,4 @@
+import { BrandWordmark } from "@/components/BrandWordmark";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { MapPin } from "lucide-react";
 import { getCityPage } from "@/lib/city-listing.functions";
@@ -89,8 +90,7 @@ function CityPage() {
       <header className="border-b border-border bg-card/60 backdrop-blur sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
-            <div className="size-8 rounded-xl bg-primary text-primary-foreground grid place-items-center font-bold">M</div>
-            <div className="font-semibold">RentalOS</div>
+            <BrandWordmark/>
           </Link>
           <Link to="/myr/browse" className="px-3 py-1.5 rounded-md text-sm hover:bg-accent">
             All rooms

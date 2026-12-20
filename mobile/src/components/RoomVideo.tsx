@@ -3,12 +3,28 @@ import { ActivityIndicator, AppState, Image, Pressable, View } from "react-nativ
 import { useEvent } from "expo";
 import { useIsFocused } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { Text } from "@/components/Text";
 import { useColors } from "@/theme";
 import { api } from "@/lib/api";
 
 type Assets = { url: string | null; previewUrl: string | null; posterUrl: string | null };
+
+const roomVideoQuery = (roomId: string) => ({
+  queryKey: ["room-video", roomId] as const,
+  queryFn: () => api<Assets>("room/video", { room_id: roomId }),
+  staleTime: 60000,
+});
+
+export async function warmRoomCover(client: QueryClient, roomId: string, fallback: string | null) {
+  try {
+    const media = await client.fetchQuery({ ...roomVideoQuery(roomId), retry: false });
+    const image = media.posterUrl || fallback;
+    if (AppState.currentState === "active" && image?.startsWith("https://")) await Image.prefetch(image);
+  } catch {
+    // A missed prefetch must never block scrolling or the visible card's own retry.
+  }
+}
 
 export function RoomVideo({
   url,
@@ -28,7 +44,7 @@ export function RoomVideo({
   const [foreground, setForeground] = useState(AppState.currentState === "active");
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState(false);
-  const player = useVideoPlayer(url, (p) => {
+  const player = useVideoPlayer(preview ? { uri: url, useCaching: true } : url, (p) => {
     p.loop = preview;
     p.timeUpdateEventInterval = preview ? 0 : 0.25;
     p.muted = preview;
@@ -81,7 +97,7 @@ export function RoomVideo({
     try {
       const fresh = onRefresh ? await onRefresh() : url;
       if (!fresh) throw new Error();
-      if (fresh === url) await player.replaceAsync(fresh);
+      if (fresh === url) await player.replaceAsync({ uri: fresh, useCaching: false });
     } catch {
       setRetryError(true);
     } finally {
@@ -90,7 +106,7 @@ export function RoomVideo({
   };
   return (
     <View style={{ gap: 6 }}>
-      {!preview && <Text style={{ color: c.text, fontWeight: "700" }}>Verified room video</Text>}
+      {!preview && <Text style={{ color: c.text, fontWeight: "700" }}>Room video</Text>}
       <View
         style={{
           height: preview ? 170 : 260,
@@ -154,10 +170,8 @@ export function RoomVideoCover({
 }) {
   const c = useColors();
   const q = useQuery({
-    queryKey: ["room-video", roomId],
-    queryFn: () => api<Assets>("room/video", { room_id: roomId }),
+    ...roomVideoQuery(roomId),
     enabled: active,
-    staleTime: 60000,
   });
   if (active && q.data?.previewUrl)
     return (

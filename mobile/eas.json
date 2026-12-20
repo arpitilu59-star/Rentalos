@@ -3,10 +3,11 @@
   "build": {
     "preview": {
       "distribution": "internal",
+      "env": { "EXPO_PUBLIC_DISTRIBUTION": "direct" },
       "environment": "preview",
       "android": { "buildType": "apk" }
     },
-    "production": { "android": { "buildType": "app-bundle" } }
+    "production": { "env": { "EXPO_PUBLIC_DISTRIBUTION": "play" }, "android": { "buildType": "app-bundle" } }
   },
   "submit": { "production": {} }
 }

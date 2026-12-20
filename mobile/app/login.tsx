@@ -1,6 +1,7 @@
+import { Brand } from "@/components/Brand";
 import {PhoneEntry} from "@/components/PhoneEntry";
 import React, { useState } from "react";
-import { Image, KeyboardAvoidingView, Platform, ScrollView, View, Pressable } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, View, Pressable } from "react-native";
 import { Text, TextInput } from "@/components/Text";
 import { supabase } from "@/lib/supabase";
 import { useColors, R } from "@/theme";
@@ -59,9 +60,7 @@ export default function Login() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 24, gap: 12 }} keyboardShouldPersistTaps="handled">
         <View style={{ alignItems: "center", marginBottom: 12 }}>
-          <Image source={require("../assets/icon.png")} accessibilityLabel="RentalOS" style={{width:80,height:80,borderRadius:12}}/>
-          <Text style={{ color: c.text, fontSize: 26, fontWeight: "800", marginTop: 12 }}>Rentalos</Text>
-          <Text style={{ color: c.muted, marginTop: 4 }}>Rooms, rent aur roommates — ek jagah</Text>
+          <Brand />
           <View style={{ marginTop: 10 }}><LangPicker /></View>
         </View>
         {mode === "up" && <TextInput style={input} placeholder="Full name" placeholderTextColor={c.muted} value={name} onChangeText={setName} />}

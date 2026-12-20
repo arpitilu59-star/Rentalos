@@ -1,3 +1,4 @@
+import { BrandWordmark } from "@/components/BrandWordmark";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -39,7 +40,7 @@ function OnboardPage() {
     <div className="min-h-screen grid place-items-center bg-background p-4">
       <div className="w-full max-w-2xl">
         <div className="text-center mb-6">
-          <div className="size-12 mx-auto rounded-2xl bg-primary text-primary-foreground grid place-items-center font-bold text-xl">M</div>
+          <BrandWordmark/>
           <h1 className="mt-3 text-2xl md:text-3xl font-semibold tracking-tight">Welcome to RentalOS</h1>
           <p className="text-sm text-muted-foreground mt-1">Aap kya karna chahte hain?</p>
         </div>

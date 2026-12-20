@@ -160,10 +160,16 @@ export const getRoommateMatches = createServerFn({ method: "GET" })
     const { data: candidates, error } = await q.limit(200);
     if (error) throw new Error(error.message);
 
-    const scored = (candidates ?? [])
+    const {eligibleRoommates}=await import("./roommate-eligibility.server");
+    const scored = (await eligibleRoommates(me,candidates ?? []))
       .map((c) => ({ ...c, ...scoreMatch(me as Candidate, c as Candidate) }))
       .sort((a, b) => b.score - a.score)
       .slice(0, data.limit ?? 12);
 
     return { matches: scored, myProfile: me };
   });
+
+export const inviteToRoom = createServerFn({method:"POST"})
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input)=>z.object({other:z.string().uuid()}).parse(input))
+  .handler(async({data,context})=>(await import("./roommate-eligibility.server")).inviteRoommate(context.userId,data.other));

@@ -1,3 +1,4 @@
+import { pgRent } from "@/lib/property-types";
 import { nonResidential, propertyName, fullHome, homeSize } from "@/lib/property-types";
 import { AdditionalCharges, type AdditionalCharge } from "@/components/AdditionalCharges";
 import React, { useEffect, useState } from "react";
@@ -80,6 +81,9 @@ export default function RoomForm() {
   const [cleaning, setCleaning] = useState("0");
   const [showRates, setShowRates] = useState(false);
   const [cap, setCap] = useState("1");
+  const pg = type==="pg";
+  const [rentMode,setRentMode]=useState<"room"|"bed">("bed");
+  const price=pgRent(Number(cap),rent,rentMode);
   const [occ, setOcc] = useState<string | null>(null);
   const [size, setSize] = useState<string | null>(null);
   const c = useColors();
@@ -120,7 +124,7 @@ export default function RoomForm() {
         id,
         property_id,
         room_number: number,
-        rent_amount: rent,
+        rent_amount: pg ? price?.bed : rent,
         additional_charges: charges,
         electricity_per_unit: electricity,
         water_per_person: water,
@@ -163,13 +167,19 @@ export default function RoomForm() {
         required
         placeholder="101"
       />
+      {pg && <>
+        <Field label="Number of beds in this room" value={cap} onChange={guard.wrap(setCap)} keyboard="numeric" required/>
+        <Button kind="ghost" title={rentMode==="bed"?"Enter total room rent":"Enter rent per bed"}
+          onPress={()=>{ const next=rentMode==="bed"?"room":"bed"; setRentMode(next); if(price)setRent(String(price[next])); }}/>
+      </>}
       <Field
-        label="Rent (₹ / mahina)"
+        label={pg ? rentMode==="bed"?"Rent per bed (₹)":"Total room rent (₹)" : "Rent (₹ / mahina)"}
         value={rent}
         onChange={guard.wrap(setRent)}
         keyboard="numeric"
         required
       />
+      {pg && <Text style={{color:price?c.text:c.danger}}>{price ? <>₹{price.bed} per bed · ₹{price.room} total per month</> : "Enter a bed count and an amount that splits equally in paise."}</Text>}
       <AdditionalCharges value={charges} onChange={guard.wrap(setCharges)} />
       <Button
         kind="ghost"
@@ -202,13 +212,13 @@ export default function RoomForm() {
           />
         </View>
       )}
-      {!commercial && <><Field
+      {!commercial && <>{!pg && <Field
         label="Tenant slots (beds)"
         value={cap}
         onChange={guard.wrap(setCap)}
         keyboard="numeric"
         hint="Sharing room mein jitne log rah sakte hain."
-      />
+      />}
       <Choice
         label="Kis ke liye"
         required
@@ -264,7 +274,7 @@ export default function RoomForm() {
       <Button
         title={id ? "Save karein" : commercial ? "Save unit and continue" : "Room banayein aur details bharein"}
         busy={save.isPending}
-        disabled={!number.trim() || !(Number(rent) > 0)}
+        disabled={!number.trim() || !(Number(rent) > 0) || (pg && !price)}
         onPress={() => save.mutate()}
       />
     </ScrollView>

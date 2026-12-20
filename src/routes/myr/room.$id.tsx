@@ -1,3 +1,5 @@
+import { unitNumber } from "@/lib/property-types";
+import { bedSummary } from "@/lib/property-types";
 import {Places} from "@/components/Places";
 import {RentalCost} from "@/components/RentalCost";
 import { nonResidential, propertySummary } from "@/lib/property-types";
@@ -56,7 +58,7 @@ export const Route = createFileRoute("/myr/room/$id")({
     const title = where ? `${kind} for rent in ${where} — ${rent}` : `${kind} for rent — ${rent}`;
 
     const parts = [
-      `${r.propertyName}, Room ${r.room_number}`,
+      `${r.propertyName}, Room ${unitNumber(r.room_number)}`,
       where ? `in ${where}` : null,
       `Rent ${rent}`,
       "no separate landlord deposit",
@@ -91,7 +93,7 @@ export const Route = createFileRoute("/myr/room/$id")({
           children: JSON.stringify({
             "@context": "https://schema.org",
             "@type": "Accommodation",
-            name: `${r.propertyName} · Room ${r.room_number}`,
+            name: `${r.propertyName} · Room ${unitNumber(r.room_number)}`,
             url: `${SITE_URL}/myr/room/${params.id}`,
             ...(r.description ? { description: r.description } : {}),
             ...(where
@@ -123,6 +125,8 @@ export const Route = createFileRoute("/myr/room/$id")({
 type RoomDetailData = {
   id: string;
   room_number: string;
+  capacity: number;
+  occupied_count: number;
   rent_amount: number;
   additional_charges?: { label: string; amount: number }[];
   electricity_per_unit?: number;
@@ -245,7 +249,6 @@ function RoomDetail() {
               alt={r.properties?.name || undefined}
               aspectClass="aspect-[4/5]"
               mode="full"
-              showPendingState
             />
           </div>
           {photos.slice(1, 5).map((p, i) => (
@@ -271,7 +274,7 @@ function RoomDetail() {
               </div>
             )}
             <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">
-              {r.properties?.name} · {nonResidential(r.properties?.property_type) ? "Unit" : "Room"} {r.room_number}
+              {r.properties?.name} · {nonResidential(r.properties?.property_type) ? "Unit" : "Room"} {unitNumber(r.room_number)}
             </h1>
             {location && (
               <div className="text-sm text-muted-foreground mt-1">
@@ -280,7 +283,8 @@ function RoomDetail() {
             )}
           </div>
           <div className="text-right shrink-0">
-            <div className="text-2xl font-semibold">{formatINR(Number(r.rent_amount))}</div>
+            <div className="text-2xl font-semibold">{formatINR(Number(r.rent_amount))}{r.properties?.property_type==="pg" && " per bed"}</div>
+            {r.properties?.property_type==="pg" && <p className="text-sm">{bedSummary(r.capacity,r.occupied_count)} · {formatINR(r.capacity*r.rent_amount)} for all beds</p>}
             <div className="text-xs text-muted-foreground">per month</div>
             <a href="/rental-policy" className="text-xs text-primary underline">₹500 hold · planned</a>
             {verifiedAt ? (

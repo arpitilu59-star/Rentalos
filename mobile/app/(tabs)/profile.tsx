@@ -144,7 +144,7 @@ export default function Profile() {
         <Text style={{ color: c.muted, fontSize: 12, fontWeight: "700" }}>Language</Text>
         <LangPicker />
         <ThemePicker />
-        <UpdateButton/>
+        {process.env.EXPO_PUBLIC_DISTRIBUTION !== "play" && <UpdateButton/>}
             <Button kind="ghost" title="Take the survey" onPress={()=>openNotice({link:"/survey"},"tenant",router)}/>
             <Button kind="ghost" title="Review RentalOS" onPress={()=>openNotice({link:"/review"},"tenant",router)}/>
       </Card>

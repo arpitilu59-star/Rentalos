@@ -1,3 +1,4 @@
+import { BrandIntro } from "@/components/Brand";
 import { withAccountDeadline } from "@/lib/account-deadline";
 import {AppUpdate} from "@/components/AppUpdate";
 import {openNotice} from "@/lib/open-notice";
@@ -143,7 +144,7 @@ function Gate() {
     );
   }
   return (
-    <><AppUpdate/><Stack
+    <>{process.env.EXPO_PUBLIC_DISTRIBUTION !== "play" && <AppUpdate/>}<Stack
       screenOptions={{
         headerStyle: { backgroundColor: c.bg },
         headerTintColor: c.text,
@@ -188,7 +189,7 @@ export default function Root() {
         <AuthProvider>
           <StatusBar style="auto" />
           <OnboardingProvider>
-            <Gate />
+            <Gate /><BrandIntro />
           </OnboardingProvider>
         </AuthProvider>
       </LangProvider></ThemeProvider>

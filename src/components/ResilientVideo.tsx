@@ -138,7 +138,7 @@ export function ResilientVideo({
         controls={controls}
         playsInline
         loop={loop}
-        preload={playing === undefined ? "metadata" : "auto"}
+        preload={playing || autoPlay ? "auto" : "metadata"}
         aria-label={ariaLabel}
         className={className}
         onLoadedMetadata={(e) => {

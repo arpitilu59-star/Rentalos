@@ -1,3 +1,4 @@
+import { unitNumber } from "@/lib/property-types";
 import { nonResidential, propertyName } from "@/lib/property-types";
 import React, { useState } from "react";
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
@@ -59,7 +60,7 @@ export default function RoomsTab() {
         if (f === "draft" && r.is_public) return false;
         if (f === "full" && !full) return false;
         return (
-          !needle || `${p.name} ${p.city ?? ""} ${r.room_number}`.toLowerCase().includes(needle)
+          !needle || `${p.name} ${p.city ?? ""} ${unitNumber(r.room_number)}`.toLowerCase().includes(needle)
         );
       }),
     }))
@@ -152,7 +153,7 @@ export default function RoomsTab() {
               >
                 <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                   <Text style={{ color: c.text, fontWeight: "700" }}>
-                    {nonResidential(p.property_type) ? "Unit" : "Room"} {r.room_number} · {inr(r.rent_amount)}
+                    {nonResidential(p.property_type) ? "Unit" : "Room"} {unitNumber(r.room_number)} · {inr(r.rent_amount)}
                   </Text>
                   <Pill
                     text={r.occupied >= r.capacity ? "Full" : r.is_public ? "Live" : "Draft"}
@@ -160,7 +161,7 @@ export default function RoomsTab() {
                   />
                 </View>
                 <Text style={{ color: c.muted, fontSize: 12 }}>
-                  {r.occupied}/{r.capacity} bhare ·{" "}
+                  {r.capacity} beds · {r.occupied} occupied · {Math.max(0,r.capacity-r.occupied)} available ·{" "}
                   {r.occupied >= r.capacity
                     ? r.is_public
                       ? "Full — tenant jaate hi dobara dikhega"

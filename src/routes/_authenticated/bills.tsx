@@ -1,3 +1,4 @@
+import { meterShare } from "@/lib/property-types";
 import { recordBillPayment } from "@/lib/payments.functions";
 import { useLandlordOwner } from "@/lib/landlord-owner";
 import { chargesTotal } from "@/lib/additional-charges";
@@ -93,7 +94,7 @@ function BillsPage() {
         .select("*, rooms(room_number), tenants(name, phone, email, move_in_date)")
         .eq("owner_id", ownerId)
         .order("created_at", { ascending: false }),
-      supabase.from("rooms").select("*").eq("owner_id", ownerId).order("room_number"),
+      supabase.from("rooms").select("*, properties(property_type)").eq("owner_id", ownerId).order("room_number"),
       supabase.from("tenants").select("*").eq("owner_id", ownerId).eq("active", true),
       supabase.from("meter_readings").select("*").eq("owner_id", ownerId).order("reading_date", { ascending: false }).order("created_at",{ascending:false}),
       supabase.from("profiles").select("*").eq("id", ownerId).maybeSingle(),
@@ -758,6 +759,7 @@ function GenerateBillForm({
   const [tenant_id, setTenant] = useState<string>(draftFor || (roomTenants[0]?.id ?? ""));
   const room = rooms.find((r) => r.id === room_id);
   const tenant = tenants.find((t) => t.id === tenant_id);
+  const pg=(room as (Room & {properties?:{property_type?:string}})|undefined)?.properties?.property_type==="pg";
   const roomReadings = readings.filter((r) => r.room_id === room_id);
   const latest = roomReadings[0];
   const prev = roomReadings[1];
@@ -859,8 +861,26 @@ function GenerateBillForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tenant_id]);
 
-  const units = Math.max(0, Number(curr_reading) - Number(prev_reading));
-  const electricity_amount = units * Number(room?.electricity_per_unit ?? 0);
+  const count=pg ? Math.max(1,roomTenants.length) : 1;
+  const pos=pg ? Math.max(0,roomTenants.map(t=>t.id).sort().indexOf(tenant_id)) : 0;
+  const {units,amount:electricity_amount}=meterShare(Number(curr_reading)-Number(prev_reading),Number(room?.electricity_per_unit??0),count,pos);
+  useEffect(()=>{ if(pg) setPersons(String(tenant?.persons||1)); },[pg,tenant?.id,tenant?.persons]);
+  const group=async()=>{
+    if(saving) return;
+    setSaving(true); setSaveError("");
+    try {
+      const params={_room:room_id,_start:rentStart,_end:rentEnd,_from:elecStart,_to:elecEnd,_due:due_date,_prev:Number(prev_reading),_curr:Number(curr_reading)};
+      const {data,error}=await supabase.rpc("pg_monthly_bills",params);
+      if(error) throw new Error(error.message);
+      const quote=data as unknown as {lines:{name:string;rent:number;electricity:number;total:number}[]};
+      const lines=quote.lines.map(x=>x.name+" · Rent ₹"+x.rent+" · Power ₹"+x.electricity+" · Total ₹"+x.total);
+      if(!window.confirm(["Create separate bills for "+rentStart+" to "+rentEnd+"?", "Uses each agreed rent and standard room charges. Individual changes are excluded.",...lines].join("\n"))) return;
+      const saved=await supabase.rpc("pg_monthly_bills",{...params,_confirm:data});
+      if(saved.error)throw new Error(saved.error.message);
+      onSaved();
+    } catch(e) {setSaveError(e instanceof Error?e.message:"Could not create PG bills.");}
+    finally {setSaving(false);}
+  };
   const water_per_person_rate = room?.water_per_person != null ? Number(room.water_per_person) : 0;
   const water_amount = Number(persons) * water_per_person_rate;
   const cleaning_amount = room?.cleaning_amount != null ? Number(room.cleaning_amount) : 0;
@@ -1042,7 +1062,7 @@ function GenerateBillForm({
               </label>
             </div>
             <div className="text-xs text-muted-foreground">
-              Units: <span className="font-semibold text-foreground">{units}</span> × ₹
+              {count>1 && <span>Shared across {count} tenants · </span>}Units: <span className="font-semibold text-foreground">{units}</span> × ₹
               {room?.electricity_per_unit ?? 0} ={" "}
               <span className="font-semibold text-foreground">{formatINR(electricity_amount)}</span>
             </div>
@@ -1053,6 +1073,7 @@ function GenerateBillForm({
               <input
                 type="number"
                 min="1"
+                readOnly={pg}
                 value={persons}
                 onChange={(e) => setPersons(e.target.value)}
                 className={input}
@@ -1132,6 +1153,7 @@ function GenerateBillForm({
             </div>
           </div>
 
+          {count>1 && mode==="monthly" && <button type="button" onClick={group} disabled={saving} className="w-full rounded-xl bg-primary py-3 text-primary-foreground">Review separate bills for all {count} tenants</button>}
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"

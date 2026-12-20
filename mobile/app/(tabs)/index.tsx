@@ -73,21 +73,20 @@ export default function HomeTab() {
       </View>
       {d && d.tenancies.length === 0 && d.pendingBookings.length === 0 && (
         <View style={{ borderRadius: 24, overflow: "hidden", backgroundColor: c.hero }}>
-          <Image accessible={false} source={require("../../assets/room-interior.jpg")} resizeMode="cover"
-            style={{ width: "100%", height: 144, backgroundColor: c.soft }} />
+
           <View style={{ padding: 18, gap: 8 }}>
             <Text style={{ color: c.heroText, fontSize: 23, fontWeight: "800", letterSpacing: -0.5 }}>
               Apna room dhoondhein
             </Text>
             <Text style={{ color: c.heroMuted, lineHeight: 20 }}>
-              Verified owners ke rooms, live photos aur video ke saath. Koi brokerage nahi.
+              Search by city or locality
             </Text>
             <Button kind="ghost" title="Explore rooms" style={{ alignSelf: "flex-start", marginTop: 4 }}
               onPress={() => router.push("/(tabs)/explore")} />
           </View>
         </View>
       )}
-      {d && d.verified === false && (
+      {d && !d.tenancies.length && !d.pendingBookings.length && d.verified === false && (
         <Card style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <View style={{ flex: 1 }}>
             <Text style={{ color: c.text, fontWeight: "700" }}>Verified tenant banein</Text>
@@ -102,10 +101,10 @@ export default function HomeTab() {
       {d && d.tenancies.length > 0 && (
         <Card style={{ backgroundColor: c.hero, borderColor: c.hero, padding: 22 }}>
           <Text style={{ color: c.goldLight, fontSize: 12, fontWeight: "700" }}>
-            {due > 0 ? "RENT DUE" : "ALL CLEAR"}
+            {due > 0 ? "Next bill" : "ALL CLEAR"}
           </Text>
           <Text style={{ color: c.heroText, fontSize: 34, fontWeight: "800", marginTop: 4 }}>
-            {due > 0 ? inr(due) : "No dues 🎉"}
+            {due > 0 ? inr(due) : "No dues"}
           </Text>
           {d.nextDue && due > 0 && (
             <Text style={{ color: c.heroMuted, marginTop: 2 }}>

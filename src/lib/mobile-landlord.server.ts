@@ -1,3 +1,4 @@
+import { addressParts, addressIssue, pgRent } from "./property-types";
 import {proofPhotos} from "./proof-photos.server";
 import { propertyPayload, propertyIssue, nonResidential, fullHome, homeSize } from "./property-types";
 import { AdditionalCharges } from "./additional-charges";
@@ -163,7 +164,7 @@ export async function listProperties(me: string) {
     a
       .from("properties")
       .select(
-        "id, name, city, address, latitude, longitude, is_public_listing, myr_city, myr_address, myr_description, property_type, listing_details, current_terms_version, terms_summary, verification_status",
+        "id, name, city, address, latitude, longitude, location_details, is_public_listing, myr_city, myr_address, myr_description, property_type, listing_details, current_terms_version, terms_summary, verification_status",
       )
       .eq("owner_id", me)
       .order("created_at"),
@@ -197,10 +198,15 @@ export async function listProperties(me: string) {
 export async function saveProperty(me: string, body: Record<string, unknown>) {
   const a = await admin();
   const name = str(body.name, 120);
+  if (body.location_details !== undefined) {
+    const problem = addressIssue(body.location_details,body.city,body.address,body.latitude,body.longitude);
+    if(problem) throw new Error(problem);
+  }
   if (name.length < 2) throw new Error("Property ka naam likhein.");
   const payload: Record<string, unknown> = {
     name,
     ...(body.property_type !== undefined ? propertyPayload(body.property_type,body.listing_details) : {}),
+    ...(body.location_details !== undefined ? {location_details: addressParts(body.location_details)} : {}),
     city: str(body.city, 80) || null,
     address: str(body.address, 400) || null,
     ...(body.notes !== undefined ? {notes: str(body.notes,300) || null} : {}),
@@ -292,6 +298,7 @@ export async function saveRoom(me: string, body: Record<string, unknown>) {
   const room_number = str(body.room_number, 40);
   if (!room_number) throw new Error("Room number likhein.");
   const rent = num(body.rent_amount);
+  if (own.property_type==="pg" && !pgRent(Number(body.capacity),String(body.rent_amount))) throw new Error("Enter bed count and rent per bed.");
   if (rent == null || rent <= 0) throw new Error("Rent amount likhein.");
   const payload: Record<string, unknown> = {
     property_id,
@@ -577,6 +584,7 @@ export async function listingChecklist(me: string, roomId: string) {
     .or(`room_id.eq.${r.id},property_id.eq.${p.id}`);
   const items: Item[] = [
     { key: "p_name", label: "Property ka naam", done: !!p.name, fix: "property" },
+    { key: "p_location", label: "GPS and address details", done: !addressIssue(p.location_details,p.city,p.address,p.latitude,p.longitude), fix: "property" },
     { key: "p_city", label: "City", done: !!(p.city || p.myr_city), fix: "property" },
     {
       key: "p_addr",
@@ -920,7 +928,7 @@ export async function listTenants(me: string) {
   const { data } = await a
     .from("tenants")
     .select(
-      "id, name, phone, email, persons, move_in_date, rent_share, active, tenant_code, tenant_user_id, initial_reading, rooms(id, room_number, rent_amount, properties(name))",
+      "id, name, phone, email, persons, move_in_date, rent_share, active, tenant_code, tenant_user_id, initial_reading, rooms(id, room_number, rent_amount, properties(name,property_type))",
     )
     .eq("owner_id", me)
     .order("active", { ascending: false })
@@ -1126,13 +1134,13 @@ export async function billDraft(me: string, body: Record<string, unknown>) {
   const { data: t } = await a
     .from("tenants")
     .select(
-      "id, name, room_id, persons, move_in_date, rent_share, initial_reading, rooms(id, room_number, rent_amount, water_per_person, cleaning_amount, electricity_per_unit, additional_charges)",
+      "id, name, room_id, persons, move_in_date, rent_share, initial_reading, rooms(id, properties(property_type), room_number, rent_amount, water_per_person, cleaning_amount, electricity_per_unit, additional_charges)",
     )
     .eq("id", tid)
     .eq("owner_id", me)
     .maybeSingle();
   if (!t) throw new Error("Tenant not found.");
-  const [{ data: advanceRows, error: advanceError }, { data: reads, error: readError }, { data: roomTenants }] = await Promise.all([
+  const [{ data: advanceRows, error: advanceError }, { data: reads, error: readError }, { data: roomTenants, error: occupantsError }] = await Promise.all([
     a.from("bills").select("id,status,total_amount,amount_paid,bill_kind,advance_bill_id")
       .eq("owner_id",me).eq("tenant_id",tid).eq("room_id",t.room_id)
       .or("bill_kind.eq.rent_advance,advance_bill_id.not.is.null"),
@@ -1144,9 +1152,12 @@ export async function billDraft(me: string, body: Record<string, unknown>) {
       .order("reading_date", { ascending: false })
       .order("created_at",{ascending:false})
       .limit(2),
-    a.from("tenants").select("persons").eq("owner_id",me).eq("room_id", t.room_id).eq("active", true),
+    a.from("tenants").select("id,persons").eq("owner_id",me).eq("room_id", t.room_id).eq("active", true),
   ]);
-  if (advanceError || readError) throw new Error("Could not load billing details.");
+  const isPG = t.rooms?.properties?.property_type==="pg";
+  const beds = (roomTenants ?? []).map((x:any)=>String(x.id)).sort();
+  if(isPG && !beds.includes(tid)) throw new Error("Select an active PG tenant.");
+  if (occupantsError || advanceError || readError) throw new Error("Could not load billing details.");
   const advance = advanceRows?.find((b: any) => b.bill_kind === "rent_advance");
   const available = advance?.status === "paid" && Number(advance.amount_paid) === Number(advance.total_amount)
     && !advanceRows.some((b: any) => b.advance_bill_id === advance.id);
@@ -1156,6 +1167,10 @@ export async function billDraft(me: string, body: Record<string, unknown>) {
   const seedPrev = prev?.reading ?? t.initial_reading ?? 0;
   return {
     tenant: { id: t.id, name: t.name },
+    room_id: t.room_id,
+    is_pg: isPG,
+    meter_count: isPG ? beds.length : 1,
+    meter_index: isPG ? beds.indexOf(tid) : 0,
     room: t.rooms?.room_number,
     rent_period_start: d2(r.rentStart),
     rent_period_end: d2(r.rentEnd),
@@ -1169,7 +1184,7 @@ export async function billDraft(me: string, body: Record<string, unknown>) {
     curr_reading: Number(latest?.reading ?? seedPrev),
     additional_charges: t.rooms?.additional_charges ?? [],
     electricity_per_unit: Number(t.rooms?.electricity_per_unit ?? 0),
-    persons: (roomTenants ?? []).reduce((s: number, x: any) => s + Number(x.persons ?? 1), 0) || 1,
+    persons: isPG ? Number(t.persons ?? 1) : (roomTenants ?? []).reduce((s: number, x: any) => s + Number(x.persons ?? 1), 0) || 1,
     water_per_person: Number(t.rooms?.water_per_person ?? 0),
     cleaning_amount: Number(t.rooms?.cleaning_amount ?? 0),
     // Open bills stay payable independently, never roll their balance into a second bill.

@@ -1,3 +1,4 @@
+import { BrandWordmark } from "@/components/BrandWordmark";
 import { Link, useLocation, useNavigate, useParams } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { LayoutDashboard, Home as HomeIcon, Receipt, Wallet, Gauge, Wrench, FileText, Bell, UserCircle, LogOut, History, Users } from "lucide-react";
@@ -31,11 +32,7 @@ export function TenantShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen flex flex-col md:flex-row bg-background text-foreground">
       <aside className="hidden md:flex w-60 shrink-0 flex-col border-r border-border bg-card/40">
         <Link to="/tenant" className="px-5 py-5 flex items-center gap-2">
-          <div className="size-9 rounded-xl bg-primary text-primary-foreground grid place-items-center font-bold">T</div>
-          <div>
-            <div className="font-semibold leading-tight">Tenant Portal</div>
-            <div className="text-[10px] uppercase tracking-wide text-muted-foreground">My home</div>
-          </div>
+          <BrandWordmark role="Tenant"/>
         </Link>
         <nav className="px-3 py-2 space-y-1">
           {NAV.map(({ to, label, icon: Icon, exact }) => (
@@ -54,8 +51,7 @@ export function TenantShell({ children }: { children: React.ReactNode }) {
 
       <header className="md:hidden flex items-center justify-between px-4 py-3 border-b border-border bg-card/60">
         <Link to="/tenant" className="flex items-center gap-2">
-          <div className="size-8 rounded-lg bg-primary text-primary-foreground grid place-items-center font-bold text-sm">T</div>
-          <div className="font-semibold">Tenant</div>
+          <BrandWordmark role="Tenant"/>
         </Link>
         <Link to="/landlord/login" className="text-xs font-medium text-primary">Switch to landlord</Link>
       </header>

@@ -75,6 +75,7 @@ const completeProperty = (over: any = {}) => ({
   name: "Sharma PG",
   city: "Jaipur",
   address: "Plot 4, Jaipur",
+  location_details: {area:"Mansarovar", landmark:"Metro station", locality:"Sector 4", district:"Jaipur", state:"Rajasthan", pincode:"302020"},
   latitude: 26.9,
   longitude: 75.8,
   property_type: "pg",

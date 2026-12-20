@@ -1,3 +1,5 @@
+import { unitNumber } from "@/lib/property-types";
+import { bedSummary } from "@/lib/property-types";
 import {RoomFeedback,Nearby} from "@/components/StayReviews";
 import { nonResidential, propertySummary } from "@/lib/property-types";
 import React, { useCallback, useState } from "react";
@@ -40,7 +42,7 @@ export default function RoomScreen() {
       const { data, error } = await supabase
         .from("rooms")
         .select(
-          "id, room_number, rent_amount, additional_charges, myr_deposit, occupant_type, room_size, myr_amenities, myr_description, myr_photos, properties(name, property_type, listing_details, myr_city, city, myr_address, address, myr_cover_photos, terms_summary, myr_lat, myr_lng, latitude, longitude)",
+          "id, room_number, capacity, occupied_count, rent_amount, additional_charges, myr_deposit, occupant_type, room_size, myr_amenities, myr_description, myr_photos, properties(name, property_type, listing_details, myr_city, city, myr_address, address, myr_cover_photos, terms_summary, myr_lat, myr_lng, latitude, longitude)",
         )
         .eq("id", id)
         .maybeSingle();
@@ -130,20 +132,21 @@ export default function RoomScreen() {
       )}
       <View style={{ padding: 16, gap: 12 }}>
         <Text style={{ color: c.text, fontSize: 22, fontWeight: "800" }}>
-          {r.properties?.name} · {t(nonResidential(r.properties?.property_type) ? "Unit" : "Room")} {r.room_number}
+          {r.properties?.name} · {t(nonResidential(r.properties?.property_type) ? "Unit" : "Room")} {unitNumber(r.room_number)}
         </Text>
         <Text style={{ color: c.muted }}>
           {r.properties?.myr_address || r.properties?.address},{" "}
           {r.properties?.myr_city || r.properties?.city}
         </Text>
         <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+          {r.properties?.property_type==="pg" && <Pill t={bedSummary(r.capacity,r.occupied_count,t)} />}
           {!!r.properties?.property_type && <Pill t={propertySummary(r.properties.property_type,r.properties.listing_details,t)} />}
           {occ && <Pill t={`${t("For")} ${t(occ)}`} />}
           {size && <Pill t={t(size)} />}
         </View>
         <Card>
           <Text style={{ color: c.primary, fontSize: 28, fontWeight: "800" }}>
-            {inr(r.rent_amount)}
+            {inr(r.rent_amount)}{r.properties?.property_type==="pg" && " / "+t("bed")}
             <Text style={{ color: c.muted, fontSize: 14, fontWeight: "500" }}> / month</Text>
           </Text>
           {(r.additional_charges ?? []).map((charge: {label: string; amount: number}, i: number) => <Text key={i} style={{ color: c.text, marginTop: 6 }}>{charge.label}: {inr(charge.amount)} / month</Text>)}
@@ -228,7 +231,7 @@ export default function RoomScreen() {
             style={{ flex: 1 }}
             onPress={() =>
               Share.share({
-                message: `${r.properties?.name} Room ${r.room_number} — ${inr(r.rent_amount)}/month. ${WEB}/myr/room/${r.id}`,
+                message: `${r.properties?.name} Room ${unitNumber(r.room_number)} — ${inr(r.rent_amount)}/month. ${WEB}/myr/room/${r.id}`,
               })
             }
           />

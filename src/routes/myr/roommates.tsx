@@ -5,7 +5,7 @@ import { startRoommateChat } from "@/lib/roommate-chat.functions";
 import { supabase } from "@/integrations/supabase/client";
 import {
   saveRoommateProfile,
-  getRoommateMatches,
+  getRoommateMatches, inviteToRoom,
   stopLookingForRoommate,
 } from "@/lib/myr-roommate.functions";
 import {
@@ -26,6 +26,7 @@ export const Route = createFileRoute("/myr/roommates")({
 });
 
 type Match = {
+  can_invite?: boolean; invitation_sent?: boolean; invited_room_id?: string|null;
   user_id: string;
   display_name: string | null;
   age: number | null;
@@ -45,6 +46,7 @@ type Match = {
 function RoommatesPage() {
   const nav = useNavigate();
   const doSave = useServerFn(saveRoommateProfile);
+  const invite=useServerFn(inviteToRoom);
   const doGetMatches = useServerFn(getRoommateMatches);
   const doStop = useServerFn(stopLookingForRoommate);
 
@@ -352,6 +354,12 @@ function RoommatesPage() {
                         {m.sharedTraits.join(" · ")}
                       </div>
                     )}
+                    {m.can_invite && <button className="mt-3 min-h-11 rounded-xl border px-4 text-sm" onClick={async()=>{
+                      if(!window.confirm("Share your current room listing and terms with this match?"))return;
+                      try{await invite({data:{other:m.user_id}}); await loadMatches();}catch{alert("Check availability and refresh your matches.");}
+                    }}>Invite to my room</button>}
+                    {m.invitation_sent && <p className="mt-3 text-sm">Room invitation sent</p>}
+                    {m.invited_room_id && <a className="mt-3 block rounded-xl bg-primary p-3 text-center text-primary-foreground" href={"/myr/room/"+m.invited_room_id}>Review terms and request this room</a>}
                     <ChatButton userId={m.user_id} name={m.display_name} />
                   </div>
                 ))}

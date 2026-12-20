@@ -81,3 +81,28 @@ it("plays the signed preview from the first response without a second network ca
   expect(calls.url).not.toHaveBeenCalled();
   expect(container.querySelector("video")?.getAttribute("src")).toBe("/preview.mp4");
 });
+
+it("warms metadata near the viewport, releases distant previews and reuses recent lookups", async () => {
+  const signals: Array<(ratio: number) => void> = [];
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(cb: (args: { intersectionRatio: number; isIntersecting: boolean }[]) => void) {
+      signals.push(ratio => cb([{ intersectionRatio: ratio, isIntersecting: ratio > 0 }]));
+    }
+    observe() {}
+    disconnect() {}
+  });
+  await act(async () => root.render(<LiveFeedCover priority target={{ kind: "room", id: "one" }} fallback="/cover.jpg" />));
+  expect(calls.id).not.toHaveBeenCalled();
+  expect(container.querySelector("img")?.getAttribute("loading")).toBe("eager");
+  await act(async () => { signals[0](1); signals[1](0.12); });
+  expect(container.querySelector("video")?.getAttribute("preload")).toBe("metadata");
+  await act(async () => signals[1](0.6));
+  expect(container.querySelector("video")?.getAttribute("preload")).toBe("auto");
+  await act(async () => { signals[1](0); signals[0](0); });
+  expect(container.querySelector("video")).toBeNull();
+  expect(container.querySelector("img")?.getAttribute("src")).toBe("/poster.jpg");
+  await act(async () => signals[0](1));
+  expect(calls.id).toHaveBeenCalledTimes(1);
+  await act(async () => { window.dispatchEvent(new Event("room-video-updated")); });
+  expect(calls.id).toHaveBeenCalledTimes(2);
+});

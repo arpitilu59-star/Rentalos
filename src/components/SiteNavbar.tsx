@@ -1,13 +1,13 @@
+import { BrandWordmark } from "@/components/BrandWordmark";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Menu, X } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 const LINKS = [
-  { label: "Home", to: "/" },
-  { label: "Find a Rental", to: "/myr/browse" },
-  { label: "Find a Roommate", to: "/myr/roommates" },
-  { label: "RentalOS Partner", to: "/for-landlords" },
+  { label: "Find a room", to: "/myr/browse" },
+  { label: "Roommates", to: "/myr/roommates" },
+  { label: "For landlords", to: "/for-landlords" },
   { label: "How It Works", to: "/how-it-works" },
   { label: "Pricing", to: "/pricing" },
   { label: "About", to: "/about" },
@@ -63,8 +63,7 @@ export function SiteNavbar() {
       <header className="border-b border-border bg-card/80 backdrop-blur sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
           <Link to="/" className="flex items-center gap-2 shrink-0" aria-label="RentalOS home">
-            <img src="/brand/mark.webp" width="40" height="40" alt="" className="size-10 rounded-lg object-contain" />
-            <div className="font-semibold tracking-tight">RentalOS</div>
+            <BrandWordmark/>
           </Link>
 
           <nav className="hidden xl:flex items-center gap-0.5" aria-label="Main">

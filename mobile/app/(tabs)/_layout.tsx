@@ -51,7 +51,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="explore" options={{ title: t("Explore"), tabBarIcon: icon("search") }} />
       <Tabs.Screen
         name="verify"
-        options={{ title: t("Verify"), tabBarIcon: icon("shield-checkmark") }}
+        options={{ href: null }}
       />
       <Tabs.Screen
         name="roommates"

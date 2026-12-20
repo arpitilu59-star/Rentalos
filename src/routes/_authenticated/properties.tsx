@@ -1,3 +1,4 @@
+import { LOCATION_FIELDS, addressParts, addressIssue } from "@/lib/property-types";
 import { PropertyFields } from "@/components/PropertyFields";
 import { detailsFor, propertyIssue, propertySummary } from "@/lib/property-types";
 import { useLandlordOwner } from "@/lib/landlord-owner";
@@ -199,6 +200,7 @@ function PropertyForm({
   const [type,setType] = useState(initial?.property_type ?? "");
   const [details,setDetails] = useState(()=>detailsFor(type,initial?.listing_details));
   const [name, setName] = useState(initial?.name ?? "");
+  const [parts,setParts] = useState(() => addressParts((initial as {location_details?:unknown}|undefined)?.location_details));
   const [city, setCity] = useState(initial?.city ?? "");
   const [address, setAddress] = useState(initial?.address ?? "");
   const [notes, setNotes] = useState(initial?.notes ?? "");
@@ -226,12 +228,13 @@ function PropertyForm({
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const issue = propertyIssue(type,details);
+    const issue = propertyIssue(type,details) || addressIssue(parts,city,address,latitude,longitude);
     if (issue) return setFormError(issue);
     setSaving(true);
     const payload = {
       property_type: type,
       listing_details: detailsFor(type,details),
+      location_details: addressParts(parts),
       name: name.trim(),
       city: city || null,
       address: address || null,
@@ -280,8 +283,12 @@ function PropertyForm({
               className={input}
             />
           </Field>
-          <Field label="City">
-            <input value={city ?? ""} onChange={(e) => setCity(e.target.value)} className={input} />
+          {LOCATION_FIELDS.map(([k,label])=><Field key={k} label={label+" *"}>
+            <input required maxLength={k==="pincode"?6:100} inputMode={k==="pincode"?"numeric":"text"}
+              value={parts[k]} onChange={e=>setParts({...parts,[k]:e.target.value})} className={input}/>
+          </Field>)}
+          <Field label="City *">
+            <input required value={city ?? ""} onChange={(e) => setCity(e.target.value)} className={input} />
           </Field>
           <div>
             <div className="flex items-center justify-between mb-1">

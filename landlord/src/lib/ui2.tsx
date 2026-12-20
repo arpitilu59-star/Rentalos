@@ -15,6 +15,7 @@ export function Field({
   required,
   hint,
   maxLength,
+  editable,
 }: {
   label: string;
   value: string;
@@ -25,6 +26,7 @@ export function Field({
   required?: boolean;
   hint?: string;
   maxLength?: number;
+  editable?: boolean;
 }) {
   const c = useColors();
   return (
@@ -34,6 +36,7 @@ export function Field({
         {required ? <Text style={{ color: c.danger }}> *</Text> : null}
       </Text>
       <TextInput
+        editable={editable}
         value={value}
         onChangeText={onChange}
         placeholder={placeholder}

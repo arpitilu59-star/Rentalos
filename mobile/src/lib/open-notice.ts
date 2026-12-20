@@ -10,7 +10,7 @@ const bridge=requireOptionalNativeModule<{openForm:(url:string)=>Promise<void>}>
 export function openNotice(n:Notice,role:Portal,router:Router){
  const destination=notificationDestination(n,role);
  if(!destination){Alert.alert(n.title||"RentalOS",n.body||"");return}
- if(destination==="/app-update"){manualUpdate();return}
+ if(destination==="/app-update"){if(process.env.EXPO_PUBLIC_DISTRIBUTION!=="play")manualUpdate();return}
  const url=publicFormUrl(destination,activeLanguage()==="hi");
  if(!url){router.push(destination as never);return}
  const open=async()=>{

@@ -1,3 +1,4 @@
+import { locationSearch } from "./property-types";
 /** Pure helpers for the /myr/browse filters: URL parsing, PostgREST-safe patterns, counts. */
 import type { TermsFilters } from "@/lib/terms/match";
 import { OCCUPANT_TYPES, ROOM_SIZES, type OccupantType, type RoomSize } from "@/lib/room-profile";
@@ -102,13 +103,11 @@ export function likeContains(v: string): string {
 }
 
 export function cityOrFilter(city: string): string {
-  const p = likeContains(city);
-  return `myr_city.ilike.${p},city.ilike.${p}`;
+  return locationSearch(city,true);
 }
 
 export function textOrFilter(q: string): string {
-  const p = likeContains(q);
-  return `name.ilike.${p},myr_address.ilike.${p},address.ilike.${p},myr_city.ilike.${p},city.ilike.${p}`;
+  return locationSearch(q);
 }
 
 /** Number of distinct filters the user has set (each terms filter counts once). */

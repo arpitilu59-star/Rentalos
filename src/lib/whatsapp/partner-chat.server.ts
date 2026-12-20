@@ -1,3 +1,4 @@
+import { meterShare } from "../property-types";
 import {paymentReport,paymentCandidate} from "./tenant-payment";
 import {meterIntent,matchReading} from "./meter-intent";
 import { createHash } from "node:crypto";
@@ -19,14 +20,20 @@ const money = (n: number) => "₹" + Number(n).toLocaleString("en-IN", { maximum
 const today = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 const help =
-  "Kya karna hai? Aise likhein:\n• Khali rooms dikhao\n• Room 204 ka rent 7500 karo\n• Room 204 mein “WiFi” charge 300 add karo\n• Room 204 ki meter reading 1945 record karo\n• Ravi ka bill banao\n• Repair ka 500 kharcha add karo\n• Booking requests dikhao\n• Complaints dikhao\n• Monthly report dikhao";
+  "Kya karna hai? Aise likhein:\n• Khali rooms dikhao\n• Room 204 ka rent 7500 karo\n• Room 204 mein “WiFi” charge 300 add karo\n• Room 204 ki meter reading 1945 record karo\n• Ravi ka bill banao\n• Room 204 ke dono bill banao\n• Repair ka 500 kharcha add karo\n• Booking requests dikhao\n• Complaints dikhao\n• Monthly report dikhao";
 type Command =
   | PartnerChange
   | {kind:"tenant_proof";bill_id:string;amount:number;ref:string;description:string}
   | {kind:"meter_photo";id:string;reading:number;room_id:string;tenant_id:string}
   | {kind:"payment_decision";id:string;amount:number;decision:"verify"|"reject";bill_id:string}
   | { kind: "expense"; amount: number; category: string; note: string; spent_on: string }
+  | { kind: "pg_bills"; preview: SharedQuote }
   | { kind: "bill"; tenant_id: string; quote: string; mode?:BillMode };
+type SharedQuote = {
+  room: string; start: string; end: string; from: string; to: string; due: string;
+  prev: number; curr: number;
+  lines: Array<{id: string; name: string; rent: number; electricity: number; total: number}>;
+};
 type Reply = { text: string; actionId?: string;image?:string };
 type Draft = Awaited<ReturnType<typeof landlord.billDraft>>;
 function billingIssue(d:Draft,mode:BillMode) {
@@ -38,15 +45,16 @@ function billingIssue(d:Draft,mode:BillMode) {
 function billDetails(d: Draft,mode:BillMode="monthly") {
   if (mode==="rent_advance") return d.tenant.name+" · Room "+d.room+" · Rent advance "+
     money(d.rent_amount)+" · Due "+d.due_date+". Sirf rent ka bill banega. Payment receive hone par alag se verify karein.";
+  const share=meterShare(d.curr_reading-d.prev_reading,d.electricity_per_unit,d.meter_count,d.meter_index);
   const credit = mode==="final" ? d.rent_amount : 0;
   const total =
     d.rent_amount +
-    (d.curr_reading - d.prev_reading) * d.electricity_per_unit +
+    share.amount +
     d.persons * d.water_per_person +
     d.cleaning_amount +
     d.previous_dues +
     chargesTotal(d.additional_charges) - credit;
-  return (mode==="final" ? "Final month · Paid advance −"+money(credit)+"\n" : "")+`${d.tenant.name} · Room ${d.room}\n${d.rent_period_start} — ${d.rent_period_end}\nMeter ${d.prev_reading} → ${d.curr_reading} kWh · Electricity ${money((d.curr_reading-d.prev_reading)*d.electricity_per_unit)}\nRent ${money(d.rent_amount)} · Draft total ${money(total)} · Due ${d.due_date}`;
+  return (mode==="final" ? "Final month · Paid advance −"+money(credit)+"\n" : "")+`${d.tenant.name} · Room ${d.room}\n${d.rent_period_start} — ${d.rent_period_end}\nMeter ${d.prev_reading} → ${d.curr_reading} kWh · Electricity ${money(share.amount)}${d.meter_count>1 ? " ("+share.units+" units · "+d.meter_count+" occupants)" : ""}\nRent ${money(d.rent_amount)} · Draft total ${money(total)} · Due ${d.due_date}`;
 }
 const fingerprint = (draft: Draft) =>
   createHash("sha256").update(JSON.stringify(draft)).digest("hex");
@@ -119,7 +127,7 @@ export async function partnerChat(
     const selected = matches[0];
     if(tenantOnly && selected.command.kind!=="tenant_proof")return {text:"Tenant payment preview par reply karein."};
     if(intentFromPhoto==="review" && selected.command.kind!=="meter_photo")return {text:"Meter ki photo par reply karein."};
-    if(!contextId && !answer.reference && /^done/i.test(t) && selected.command.kind!=="bill")return {text:"Sahi preview par reply karein."};
+    if(!contextId && !answer.reference && /^done/i.test(t) && !["bill","pg_bills"].includes(selected.command.kind))return {text:"Sahi preview par reply karein."};
     const { data: claimed, error: claimError } = await db
       .from("partner_chat_actions")
       .update({ consumed_at: new Date().toISOString() })
@@ -160,6 +168,16 @@ export async function partnerChat(
     if (cmd.kind === "expense") {
       await landlord.addExpense(uid, { ...cmd });
       return { text: money(cmd.amount) + " ka kharcha record ho gaya." };
+    }
+    if (cmd.kind === "pg_bills") {
+      const p = cmd.preview;
+      const result = await db.rpc("pg_monthly_bills",{
+        _actor:uid, _room:p.room, _start:p.start, _end:p.end, _from:p.from, _to:p.to,
+        _due:p.due, _prev:p.prev, _curr:p.curr, _confirm:p,
+      });
+      if(result.error || result.data?.created !== p.lines.length)
+        return { text:"Bills confirm nahi huye. Pehle Partner mein current bills aur occupancy check karein." };
+      return { text:p.lines.length+" alag bills ban gaye. Due "+p.due+".\n"+p.lines.map(l=>l.name+" · "+money(l.total)).join("\n") };
     }
     if (cmd.kind === "bill") {
       const draft = await landlord.billDraft(uid, { tenant_id: cmd.tenant_id });
@@ -213,7 +231,7 @@ export async function partnerChat(
   if (intent === "tenants" || intent === "bill" || intent === "view_bill") {
     const { data, error } = await db
       .from("tenants")
-      .select("id,name,rooms(room_number)")
+      .select("id,name,room_id,rooms(room_number)")
       .eq("owner_id", uid)
       .eq("active", true)
       .order("name")
@@ -235,6 +253,26 @@ export async function partnerChat(
       return !room || normalize(String(apt ?? "")) === normalize(room);
     });
     const matches = roomOnlyBill(t) ? candidates : matchPerson(t, candidates);
+    if (intent==="bill" && roomOnlyBill(t) && matches.length>1 &&
+        new Set(matches.map(m=>m.room_id)).size===1 && billMode(t)==="monthly") {
+      const draft = await landlord.billDraft(uid,{tenant_id:matches[0].id});
+      if (!draft.is_pg || draft.meter_count !== matches.length)
+        return { text:"Tenant ka poora naam aur room number saath mein likhein." };
+      const result=await db.rpc("pg_monthly_bills",{
+        _actor:uid,_room:draft.room_id,_start:draft.rent_period_start,_end:draft.rent_period_end,
+        _from:draft.elec_period_start,_to:draft.elec_period_end,_due:draft.due_date,
+        _prev:draft.prev_reading,_curr:draft.curr_reading,
+      });
+      const p=result.data as SharedQuote;
+      if(result.error || !p?.lines?.length || p.lines.length!==matches.length)
+        return {text:"PG preview nahi bana. Partner app mein billing period aur pehle ke bills check karein."};
+      const summary=["Room "+draft.room+" · "+p.start+" – "+p.end+" · Due "+p.due,
+        "Meter "+p.prev+" → "+p.curr+" · "+p.lines.length+" tenants",
+        ...p.lines.map(l=>l.name+" · Rent "+money(l.rent)+" · Bijli "+money(l.electricity)+" · Total "+money(l.total)),
+        "Sabke alag bills banayein?"].join("\n");
+      if(summary.length>3700) return {text:"Poori list dekhne aur confirm karne ke liye Partner app mein Bills kholein."};
+      return propose({kind:"pg_bills",preview:p},summary);
+    }
     if (matches.length !== 1)
       return {
         text: (matches.length > 1 ? "Ek se zyada tenants mile. " : "Tenant pehchan nahi aaya. ") +

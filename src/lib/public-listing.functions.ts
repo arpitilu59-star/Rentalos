@@ -27,7 +27,7 @@ export const getPublicRoom = createServerFn({ method: "GET" })
     const { data: row } = await supabasePublic
       .from("rooms")
       .select(
-        "id, room_number, rent_amount, additional_charges, electricity_per_unit, water_per_person, cleaning_amount, occupant_type, room_size, myr_photos, myr_amenities, myr_description, myr_deposit, properties!inner(id, myr_description, listing_details, name, myr_city, city, myr_address, address, property_type, is_public_listing, verification_status)",
+        "id, room_number, capacity, occupied_count, rent_amount, additional_charges, electricity_per_unit, water_per_person, cleaning_amount, occupant_type, room_size, myr_photos, myr_amenities, myr_description, myr_deposit, properties!inner(id, myr_description, listing_details, name, myr_city, city, myr_address, address, property_type, is_public_listing, verification_status)",
       )
       .eq("id", data.id)
       .eq("is_public", true)

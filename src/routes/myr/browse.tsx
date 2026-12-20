@@ -1,3 +1,6 @@
+import { unitNumber } from "@/lib/property-types";
+import { BrandWordmark } from "@/components/BrandWordmark";
+import { bedSummary } from "@/lib/property-types";
 import { nonResidential, propertyName } from "@/lib/property-types";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -63,6 +66,8 @@ export const Route = createFileRoute("/myr/browse")({
 type PublicRoom = {
   id: string;
   room_number: string;
+  capacity: number;
+  occupied_count: number;
   rent_amount: number;
   occupant_type?: string | null;
   room_size?: string | null;
@@ -70,6 +75,7 @@ type PublicRoom = {
   myr_description: string | null;
   myr_photos: unknown;
   properties: {
+    verification_status: string | null;
     id: string;
     name: string;
     myr_city: string | null;
@@ -320,7 +326,7 @@ function BrowsePage() {
         let q = supabase
           .from("rooms")
           .select(
-            "id, room_number, rent_amount, occupant_type, room_size, myr_amenities, myr_description, myr_photos, properties!inner(id, name, myr_city, myr_address, city, address, property_type, listing_details, myr_cover_photos, is_public_listing, verification_status, terms_summary)",
+            "id, room_number, capacity, occupied_count, rent_amount, occupant_type, room_size, myr_amenities, myr_description, myr_photos, properties!inner(id, name, myr_city, myr_address, city, address, property_type, listing_details, myr_cover_photos, is_public_listing, verification_status, terms_summary)",
             { count: "exact" },
           )
           .eq("is_public", true)
@@ -402,10 +408,7 @@ function BrowsePage() {
       <header className="border-b border-border bg-card/60 backdrop-blur sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
-            <div className="size-8 rounded-xl bg-primary text-primary-foreground grid place-items-center font-bold">
-              M
-            </div>
-            <div className="font-semibold">RentalOS</div>
+            <BrandWordmark/>
           </Link>
           <div className="flex items-center gap-2 text-sm">
             <Link to="/tenant" className="px-3 py-1.5 rounded-md hover:bg-accent">
@@ -594,7 +597,7 @@ function BrowsePage() {
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {visible.map(({ room: r, terms, ev }) => {
-                const photos = Array.isArray(r.myr_photos)
+                const photos = Array.isArray(r.myr_photos) && r.myr_photos.length
                   ? (r.myr_photos as string[])
                   : Array.isArray(r.properties?.myr_cover_photos)
                     ? (r.properties!.myr_cover_photos as string[])
@@ -617,8 +620,7 @@ function BrowsePage() {
                       target={{ kind: "room", id: r.id }}
                       fallback={cover}
                       alt={r.properties?.name || undefined}
-                      aspectClass="aspect-[4/5]"
-                      showPendingState
+                      aspectClass="aspect-[4/3]"
                       expandOnClick={false}
                     />
                     <div className="relative">
@@ -627,9 +629,8 @@ function BrowsePage() {
                           {propertyName(r.properties.property_type)}
                         </div>
                       )}
-                      <div className="absolute -top-8 right-2 inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-background/90 backdrop-blur">
-                        <ShieldCheck className="size-3 text-primary" /> Verified
-                      </div>
+                      {r.properties?.verification_status==="verified" && <div className="absolute -top-8 right-2 inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-background/90 backdrop-blur">
+                        <ShieldCheck className="size-3 text-primary" /> Property verified</div>}
                     </div>
                     <div className="p-3">
                       {!nonResidential(r.properties?.property_type) && roomProfileLabel(r) && (
@@ -640,7 +641,7 @@ function BrowsePage() {
                       <div className="flex flex-col items-start gap-2">
                         <div className="min-w-0">
                           <div className="font-semibold [overflow-wrap:anywhere]">
-                            {r.properties?.name ?? "Property"} · {nonResidential(r.properties?.property_type) ? "Unit" : "Room"} {r.room_number}
+                            {r.properties?.name ?? "Property"} · {nonResidential(r.properties?.property_type) ? "Unit" : "Room"} {unitNumber(r.room_number)}
                           </div>
                           <div className="text-xs text-muted-foreground break-words">
                             <MapPin className="size-3 inline -mt-0.5" /> {location}
@@ -650,10 +651,11 @@ function BrowsePage() {
                           <div className="font-semibold tabular-nums [overflow-wrap:anywhere]">
                             {formatINR(Number(r.rent_amount))}
                           </div>
-                          <div className="text-[10px] text-muted-foreground">/ month</div>
+                          <div className="text-[10px] text-muted-foreground">{r.properties?.property_type==="pg" ? "/ bed / month" : "/ month"}</div>
                         </div>
                       </div>
                       <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        {r.properties?.property_type==="pg" && <span className="text-xs font-medium text-primary">{bedSummary(r.capacity,r.occupied_count)}</span>}
                         <CompletenessBadge terms={terms} />
                         {ev.score !== null && (
                           <span className="text-[11px] rounded-full bg-primary/10 text-primary px-2 py-0.5">
@@ -679,6 +681,7 @@ function BrowsePage() {
                           ))}
                         </ul>
                       )}
+                      <div className="mt-3 text-sm font-semibold text-primary">View room &amp; costs →</div>
                     </div>
                   </Link>
                 );
