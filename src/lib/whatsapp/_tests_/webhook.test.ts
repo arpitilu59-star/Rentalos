@@ -106,6 +106,21 @@ describe("events", () => {
     expect(state.inserts).toHaveLength(0);
     expect(sendText).not.toHaveBeenCalled();
   });
+  it("sends one public getting-started reply for a signed greeting without disclosing account data", async () => {
+    const original = state.link;
+    try {
+      state.link = null;
+      const message = (body:string) => req(payload({id:"onboarding",from:"919000000111",type:"text",text:{body}}));
+      await handleWebhookEvent(message("mera rent kitna hai"));
+      expect(sendText).not.toHaveBeenCalled();
+      await handleWebhookEvent(message("Hi"));
+      expect(sendText).toHaveBeenCalledWith("+919000000111", expect.stringContaining("Connect WhatsApp"));
+      expect(state.inserts).toEqual([expect.objectContaining({event_type:"inbound:onboarding"})]);
+      state.dupe=true;
+      await handleWebhookEvent(message("Hi"));
+      expect(sendText).toHaveBeenCalledTimes(1);
+    } finally { state.link = original; }
+  });
   it("duplicate delivery is replied to only once", async () => {
     state.dupe = true;
     await handleWebhookEvent(

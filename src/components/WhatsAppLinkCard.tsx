@@ -6,6 +6,7 @@ import { Loader2, MessageCircle } from "lucide-react";
 import {
   getMyWhatsAppLink,
   startWhatsAppLink,
+  pairWhatsAppChat,
   confirmWhatsAppLink,
   setWhatsAppOptIn,
   unlinkWhatsApp,
@@ -22,6 +23,8 @@ export function WhatsAppLinkCard() {
 function WhatsAppLinkCardForm({ userId }: { userId: string }) {
   const qc = useQueryClient();
   const getLink = useServerFn(getMyWhatsAppLink);
+  const pair = useServerFn(pairWhatsAppChat);
+  const [pairUrl,setPairUrl] = useState<string | null>(null);
   const start = useServerFn(startWhatsAppLink);
   const confirm = useServerFn(confirmWhatsAppLink);
   const optIn = useServerFn(setWhatsAppOptIn);
@@ -72,18 +75,34 @@ function WhatsAppLinkCardForm({ userId }: { userId: string }) {
         </p>
       )}
 
-      {q.data && !verified && !q.data.verificationAvailable && <p className="mt-3 text-sm">WhatsApp verification opens here when RentalOS activates its OTP number.</p>}
-      {q.data?.verificationAvailable && !verified && (
+      {q.data && !verified && !q.data.verificationAvailable && !q.data.chatUrl && <p className="mt-3 text-sm">WhatsApp verification opens here when RentalOS activates its OTP number.</p>}
+      {q.data?.chatUrl && !verified && (
+        <div className="mt-4 space-y-3">
+          <label className="block text-sm font-medium">
+            Your WhatsApp number
+            <input type="tel" autoComplete="tel" value={phone} onChange={e => {setPhone(e.target.value); setPairUrl(null); setChallenge(null);}}
+              className="mt-1 block h-11 w-full rounded-lg border bg-background px-3" placeholder="+91 mobile number" />
+          </label>
+          {pairUrl ? <>
+            <p className="text-sm">Send the prepared message from your own phone within 10 minutes. Tap Link my number, then send START. Never forward the link.</p>
+            <a className="inline-block rounded-lg bg-primary px-4 py-3 text-sm text-primary-foreground" href={pairUrl} target="_blank" rel="noopener noreferrer">Open WhatsApp</a>
+            <button type="button" className="ml-3 text-sm underline" onClick={() => void q.refetch()}>Check status</button>
+            <button type="button" className="block text-sm underline" onClick={() => setPairUrl(null)}>Start again</button>
+          </> : <button type="button" disabled={!phone || busy} className="rounded-lg bg-primary px-4 py-3 text-sm text-primary-foreground disabled:opacity-50"
+            onClick={() => run(async () => {const r = await pair({data:{phone}}); setPairUrl(r.url); setChallenge(null);})}>Connect WhatsApp</button>}
+        </div>
+      )}
+      {q.data?.verificationAvailable && !verified && !pairUrl && (
         <div className="mt-4 space-y-3">
           <div className="flex gap-2">
-            <input
-              className="h-10 flex-1 rounded-md border bg-background px-3 text-sm"
+            {!q.data.chatUrl && <input
+              className="h-10 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm"
               placeholder="+919876543210"
               inputMode="tel"
               value={phone}
               aria-label="WhatsApp number with country code"
               onChange={(e) => { setPhone(e.target.value); setChallenge(null); }}
-            />
+            />}
             <button
               disabled={busy || !phone}
               className="h-10 rounded-md bg-primary px-4 text-sm text-primary-foreground disabled:opacity-50"
@@ -133,6 +152,7 @@ function WhatsAppLinkCardForm({ userId }: { userId: string }) {
           <p>
             Linked: <span className="font-medium">{link.phone_e164}</span>
           </p>
+          {q.data?.chatUrl && link.opted_in && <a className="block font-medium underline" href={q.data.chatUrl + "?text=help"} target="_blank" rel="noopener noreferrer">Open RentalOS chat</a>}
           <label className="flex items-center gap-2">
             <input
               type="checkbox"
@@ -152,6 +172,7 @@ function WhatsAppLinkCardForm({ userId }: { userId: string }) {
             onClick={() =>
               run(async () => {
                 await unlink();
+                setPairUrl(null);
                 return "WhatsApp unlinked.";
               })
             }

@@ -46,6 +46,9 @@ export async function sendWhatsAppNotification(input: {
 }): Promise<DispatchOutcome> {
   // A dry run must not consume the idempotency slot of a real notification.
   if (!isMetaConfigured()) return { status: "skipped", reason: "not_configured" };
+  // A chat credential is not proof of utility template approval.
+  const allowed = (process.env.META_APPROVED_UTILITY_TEMPLATES ?? "").split(",").map(t => t.trim());
+  if (!allowed.includes(templateFor(input.event))) return { status: "skipped", reason: "not_configured" };
   const job = `whatsapp:${input.event}`;
   let slotClaimed = false;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

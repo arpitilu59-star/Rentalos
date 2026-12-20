@@ -39,17 +39,17 @@
   },
   {
     "name": "rentalos_new_bill",
-    "language": "en_US",
+    "language": "en",
     "category": "UTILITY",
     "components": [
       {
         "type": "BODY",
-        "text": "Rentalos new bill update: {{1}}\n\n{{2}}\n\nOpen your Rentalos account to review the details. You can turn off WhatsApp updates in Settings.",
+        "text": "Your new RentalOS rent bill is ready.\n\nBill: {{1}}\nDetails: {{2}}\n\nOpen RentalOS and select Bills to review your balance and due date.",
         "example": {
           "body_text": [
             [
-              "Your bill is ready",
-              "A new rent bill is available. Open Rentalos to review it."
+              "January rent",
+              "Amount due ₹6,000 by 5 January."
             ]
           ]
         }

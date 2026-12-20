@@ -93,6 +93,15 @@ export function requestedOperation(body: string): Operation | undefined {
   return { kind: rent ? "rent" : "reading", room: room[1], amount };
 }
 
+// Only omit a name for an unambiguous, room-only request. A misspelled name
+// must never silently select the other person in the room.
+export function roomOnlyBill(text: string) {
+  const clean = normalize(digits(text).replace(roomToken, " "));
+  return !!roomInMessage(text) && !!clean && clean.split(/\s+/).every(word =>
+    /^(?:please|plz|ka|ki|ke|liye|mujhe|muje|kar|kr|do|de|dena|karo|bill|invoice|monthly|generate|create|prepare|make|bana\w*|bna\w*|show|dikha\w*|bata\w*|dekhn\w*|latest|last|view|status|kaisa|kitna|का|की|के|लिए|बिल|बनाओ|बना|दो|दिखाओ|मुझे|बताओ|मासिक|कितना)[.]?$/iu.test(word)
+  );
+}
+
 export function matchPerson<T extends { name: string }>(text: string, rows: T[]): T[] {
   const full = rows.filter((r) => normalize(r.name).includes(" ") && containsName(text, r.name));
   if (full.length) return full;

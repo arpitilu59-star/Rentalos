@@ -21,6 +21,7 @@ export type MetaMessage = {
   type: string;
   text?: { body?: string };
   context?: { id?: string };
+  interactive?: { type?: string; button_reply?: { id?: string } };
 };
 export type MetaStatus = {
   id: string;
@@ -124,9 +125,17 @@ const HELP_TEXT =
   "Rentalos here. You can ask:\n• When is my rent due?\n• What is my rent?\n• Payment status\n• Maintenance status\n• Dashboard link";
 
 export async function handleIncomingMessage(msg: MetaMessage, trusted = false): Promise<void> {
-  if (!msg?.id || !msg.from) return;
+  if (!trusted || !msg?.id || !msg.from) return;
   const supabaseAdmin = await getAdmin();
-  const phone = `+${msg.from.replace(/[^\d]/g, "")}`;
+  if (!/^[1-9]\d{7,14}$/.test(msg.from)) return;
+  const phone = "+" + msg.from;
+  const body = msg.type === "text" ? (msg.text?.body?.trim() ?? "") : "";
+  const button = msg.type === "interactive" && msg.interactive?.type === "button_reply"
+    ? msg.interactive.button_reply?.id ?? "" : "";
+  if (trusted && (body.startsWith("Link my own RentalOS account: ") || button.startsWith("rentalos:"))) {
+    const { handlePairing } = await import("./pairing.server");
+    if (await handlePairing(phone, body, button)) return;
+  }
 
   const { data: link, error: linkErr } = await supabaseAdmin
     .from("whatsapp_links")
@@ -134,8 +143,19 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
     .eq("phone_e164", phone)
     .maybeSingle();
   if (linkErr) throw new Error(`link lookup: ${linkErr.message}`);
-  // Unknown / unverified numbers get no data and no reply.
-  if (!link || !link.verified) return;
+  // Public onboarding only, never look up a lease or execute a command by number.
+  if (!link?.verified) {
+    if (!trusted || link || !/^(hi+|hello|hey|start|help|namaste|नमस्ते|हेलो|मदद)[.! ]*$/iu.test(body)) return;
+    const { error } = await supabaseAdmin.from("whatsapp_messages").insert({
+      direction: "inbound", event_type: "inbound:onboarding", provider_message_id: msg.id, status: "received",
+    });
+    if (error) return;
+    const welcome = /[\u0900-\u097f]/.test(body)
+      ? "नमस्ते! अपना खाता जोड़ने के लिए RentalOS में साइन इन करें। प्रोफ़ाइल में WhatsApp चुनें। अपना अनुरोध भेजें और इसी चैट में पुष्टि करें। अपना पासवर्ड या कोड किसी से साझा न करें।"
+      : "Welcome to RentalOS! Sign in, open WhatsApp in your profile and tap Connect WhatsApp. Send the prepared message, then confirm in this chat. Never share a password or code.";
+    await sendTextMessage(phone, welcome + "\n" + siteUrl() + "/login");
+    return;
+  }
 
   // Idempotency: Meta redelivers; the unique index rejects the second insert.
   const intent: Intent = msg.type === "text" ? detectIntent(msg.text?.body ?? "") : "UNKNOWN";
@@ -151,7 +171,6 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
     throw new Error(`inbound log: ${logErr.message}`);
   }
 
-  const body = msg.type === "text" ? (msg.text?.body?.trim() ?? "") : "";
   if (trusted && /^(start|stop|chalu karo|band karo)$/i.test(body)) {
     const optedIn = /^(start|chalu karo)$/i.test(body);
     const { error } = await supabaseAdmin
@@ -181,7 +200,11 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
       const owner =
         trusted &&
         (await (await import("../mobile-landlord.server")).isLandlord(supabaseAdmin, link.user_id));
-      if (owner || (trusted && (paymentReport(body) || actionConfirmation(body)))) {
+      const tenantQuestion = /^(?:my |mera |meri |mere |as a tenant |tenant |मेरा |मेरी |मेरे |किरायेदार )/iu.test(body)
+        && ["GET_CURRENT_RENT", "GET_RENT_DUE_DATE", "GET_PAYMENT_STATUS", "GET_MAINTENANCE_STATUS"].includes(intent);
+      if (owner && tenantQuestion && !paymentReport(body)) {
+        reply = await resolveIntent(intent, link.user_id, true);
+      } else if (owner || (trusted && (paymentReport(body) || actionConfirmation(body)))) {
         const { partnerChat } = await import("./partner-chat.server");
         const result = await partnerChat(link.user_id, phone, msg.id, body, msg.context?.id, !owner);
         reply = result.text;
@@ -207,9 +230,9 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
 }
 
 const siteUrl = () => (process.env.SITE_URL || "https://www.rentalos.in").replace(/\/$/, "");
-const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+const inr = (n: number) => "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
-export async function resolveIntent(intent: Intent, userId: string): Promise<string> {
+export async function resolveIntent(intent: Intent, userId: string, tenantOnly = false): Promise<string> {
   if (intent === "HELP") return HELP_TEXT;
   if (intent === "OPEN_DASHBOARD") return `Open your dashboard: ${siteUrl()}/login`;
   if (intent === "UNKNOWN") return `I didn't understand that. ${HELP_TEXT}`;
@@ -225,19 +248,21 @@ export async function resolveIntent(intent: Intent, userId: string): Promise<str
   if (tErr) throw new Error(tErr.message);
   const tenantIds = (tenants ?? []).map((t) => t.id);
   const isTenant = tenantIds.length > 0;
+  if (tenantOnly && !isTenant) return "You have no active tenancy linked to your profile.";
 
   if (intent === "GET_RENT_DUE_DATE" || intent === "GET_CURRENT_RENT") {
     if (isTenant) {
       const { data: bills, error } = await supabaseAdmin
         .from("bills")
-        .select("due_date, total_amount")
+        .select("due_date, total_amount, amount_paid")
+        .eq("archived",false)
         .in("tenant_id", tenantIds)
-        .eq("status", "pending")
+        .in("status",["pending","partial"])
         .order("due_date", { ascending: true })
         .limit(1);
       if (error) throw new Error(error.message);
       const b = bills?.[0];
-      if (b) return `Your next bill of ${inr(Number(b.total_amount))} is due on ${b.due_date}.`;
+      if (b) return `Your next bill of ${inr(Math.max(0, Number(b.total_amount) - Number(b.amount_paid ?? 0)))} is due on ${b.due_date}.`;
       const t = tenants![0];
       let rent = t.rent_share != null ? Number(t.rent_share) : null;
       if (rent == null) {
@@ -256,7 +281,8 @@ export async function resolveIntent(intent: Intent, userId: string): Promise<str
       .from("bills")
       .select("id, rooms!inner(owner_id)")
       .eq("rooms.owner_id", userId)
-      .eq("status", "pending");
+      .eq("archived", false)
+      .in("status", ["pending","partial"]);
     if (error) throw new Error(error.message);
     return `You have ${bills?.length ?? 0} pending bill(s) across your rooms.`;
   }
@@ -265,11 +291,12 @@ export async function resolveIntent(intent: Intent, userId: string): Promise<str
     const q = supabaseAdmin
       .from("bills")
       .select("status, total_amount, due_date")
+      .eq("archived", false)
       .order("due_date", { ascending: false })
       .limit(1);
     const { data, error } = isTenant
       ? await q.in("tenant_id", tenantIds)
-      : await q.eq("rooms.owner_id", userId);
+      : await q.eq("owner_id", userId);
     if (error) throw new Error(error.message);
     const b = data?.[0];
     return b

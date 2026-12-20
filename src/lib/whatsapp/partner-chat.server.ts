@@ -11,6 +11,7 @@ import {
   matchPerson,
   requestedOperation,
   roomInMessage,
+  roomOnlyBill,
 } from "./partner-operations";
 import { applyOperation, previewOperation, type PartnerChange } from "./partner-operations.server";
 
@@ -233,10 +234,10 @@ export async function partnerChat(
       const apt = (r.rooms as unknown as { room_number?: string } | null)?.room_number;
       return !room || normalize(String(apt ?? "")) === normalize(room);
     });
-    const matches = matchPerson(t, candidates);
+    const matches = roomOnlyBill(t) ? candidates : matchPerson(t, candidates);
     if (matches.length !== 1)
       return {
-        text: (matches.length > 1 ? "Is naam ke kai tenants mile. " : "Tenant pehchan nahi aaya. ") +
+        text: (matches.length > 1 ? "Ek se zyada tenants mile. " : "Tenant pehchan nahi aaya. ") +
           "Poora naam aur room number likhein. Jaise: Ravi Sharma room 204 ka bill " + (intent === "view_bill" ? "dikhao." : "banao."),
       };
     const tenant = matches[0];

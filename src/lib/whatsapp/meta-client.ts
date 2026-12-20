@@ -109,7 +109,7 @@ export async function sendTemplateMessage(
   toE164: string,
   template: string,
   params: string[] = [],
-  language = process.env.META_TEMPLATE_LANGUAGE || "en_US",
+  language = process.env["META_TEMPLATE_LANGUAGE_" + template.toUpperCase()] || process.env.META_TEMPLATE_LANGUAGE || "en_US",
 ): Promise<SendResult> {
   const to = toMetaPhone(toE164);
   if (!to) return { ok: false, error: "Invalid phone number", retryable: false };
@@ -150,7 +150,7 @@ export async function sendVerificationCode(toE164: string, code: string): Promis
       type: "template",
       template: {
         name: template,
-        language: { code: process.env.META_TEMPLATE_LANGUAGE || "en_US" },
+        language: { code: process.env.META_OTP_LANGUAGE || process.env.META_TEMPLATE_LANGUAGE || "en_US" },
         components: [
           { type: "body", parameters: [{ type: "text", text: code }] },
           {
@@ -183,4 +183,21 @@ export async function sendMeterPhoto(phone:string,link:string,caption:string):Pr
  if(!to||url.protocol!=="https:"||url.origin!==new URL(process.env.SUPABASE_URL!).origin||!url.pathname.startsWith("/storage/v1/object/sign/meter-photos/"))
    return {ok:false,error:"Invalid photo reference",retryable:false};
  return post({to,type:"image",image:{link,caption:caption.slice(0,1000)}},"meter photo");
+}
+
+/** Customer-initiated account linking. No OTP or outgoing template is sent here. */
+export async function sendPairingQuestion(phone: string, challenge: string, nonce: string) {
+  const to = toMetaPhone(phone);
+  if (!to) throw new Error("Invalid WhatsApp number.");
+  return post({
+    to, type: "interactive",
+    interactive: {
+      type: "button",
+      body: { text: "Did you just request a link from your own signed-in RentalOS profile? Only tap Link if you started this yourself. If someone sent you a link, choose Cancel. This does not sign you in or enable updates." },
+      action: { buttons: [
+        { type: "reply", reply: { id: "rentalos:link:" + challenge + ":" + nonce, title: "Link my number" } },
+        { type: "reply", reply: { id: "rentalos:cancel:" + challenge + ":" + nonce, title: "Cancel" } },
+      ] },
+    },
+  }, "profile linking");
 }

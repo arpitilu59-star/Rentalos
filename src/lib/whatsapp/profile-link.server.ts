@@ -1,4 +1,5 @@
 import { createHash, randomInt, randomUUID } from "node:crypto";
+import { chatURL } from "./pairing.server";
 import { getAdmin } from "./db";
 import { isMetaConfigured, isVerificationConfigured, sendVerificationCode } from "./meta-client";
 
@@ -11,7 +12,7 @@ export async function profileLinkStatus(userId: string) {
   const { data, error } = await db.from("whatsapp_links").select("phone_e164,verified,opted_in")
     .eq("user_id", userId).maybeSingle();
   if (error) throw new Error("Could not load WhatsApp preferences.");
-  return { link: data, verificationAvailable: isVerificationConfigured(), liveDelivery: isMetaConfigured() };
+  return { link: data, chatUrl: chatURL(), verificationAvailable: isVerificationConfigured(), liveDelivery: isMetaConfigured() };
 }
 
 export async function startProfileLink(userId: string, rawPhone: unknown) {

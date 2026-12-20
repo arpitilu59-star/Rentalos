@@ -13,6 +13,9 @@ Use `.env.example` for variable names. Store actual secrets in the ignored local
 | --- | --- |
 | `META_WHATSAPP_ACCESS_TOKEN` | Token with WhatsApp messaging access to the sender account |
 | `META_WHATSAPP_PHONE_NUMBER_ID` | The sender's Phone Number ID, not its phone digits |
+| `META_WHATSAPP_CHAT_NUMBER` | International business digits for wa.me links in signed-in profiles |
+| `META_OTP_LANGUAGE` | Exact approved locale for the authentication template |
+| `META_APPROVED_UTILITY_TEMPLATES` | Comma-separated list of approved utility template names. Empty disables scheduled sends without reserving any notification slots |
 | `META_OTP_PHONE_NUMBER_ID` | Meta's registered Phone Number ID for the verified login sender |
 | `META_OTP_ACCESS_TOKEN` | Messaging token authorized for the OTP sender |
 | `META_GRAPH_API_VERSION` | `v25.0` (the version shown by this app's Meta testing screen) |
@@ -70,3 +73,22 @@ sender and suitable system-user token for ongoing automation.
 Existing scheduled notifications cover bills, payments, maintenance, bookings,
 lease expiry, verification and subscriptions. No automatic bulk send is needed
 to test connectivity.
+
+## Connect a signed-in profile from an incoming WhatsApp chat
+
+A signed-in customer can enter their own number and choose Connect WhatsApp. The prepared
+message expires after ten minutes. The webhook checks the Meta signature, business phone
+ID and customer number before asking the sender to link or cancel. Only the matching reply
+button can consume this invitation. A forwarded URL alone cannot link a different number.
+Confirmation never creates a login session or enables messages. Send START separately to
+enable commands, or STOP to disable them. An unknown number receives only public instructions
+when it sends a greeting. Never put a real invitation URL in logs or tickets.
+
+Phone sign-in remains independent. Enable the Supabase send-SMS hook at
+/api/auth/whatsapp/send and WHATSAPP_PHONE_LOGIN_ENABLED only with an approved authentication
+template, billing and a verified delivery test. Leave email sign-in available.
+
+Configure META_TEMPLATE_LANGUAGE_RENTALOS_NEW_BILL=en for the English bill template.
+Only add rentalos_new_bill to META_APPROVED_UTILITY_TEMPLATES after Meta confirms it is active
+as Utility and the business has authorized charges. Receiving a user-initiated message
+does not put that customer on the reminder list.
