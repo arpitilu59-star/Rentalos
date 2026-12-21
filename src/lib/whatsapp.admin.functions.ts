@@ -77,7 +77,7 @@ export const getMyAutomationStatus = createServerFn({ method: "GET" })
     const [link, msgs] = await Promise.all([
       admin
         .from("whatsapp_links")
-        .select("verified, opted_in")
+        .select("verified, opted_in, phone_e164, chat_started_at, chat_role")
         .eq("user_id", context.userId)
         .maybeSingle(),
       admin
@@ -89,9 +89,14 @@ export const getMyAutomationStatus = createServerFn({ method: "GET" })
         .limit(5),
     ]);
     if (link.error || msgs.error) throw new Error("Couldn't load automation status.");
+    const activated = link.data?.verified && link.data.phone_e164
+      ? await (await import("./whatsapp/profile-link.server")).chatRoles(context.userId, link.data.phone_e164)
+      : [];
     return {
       live: isMetaConfigured(),
-      linked: Boolean(link.data?.verified),
+      linked: activated.includes("landlord"),
+      active: !!link.data?.chat_started_at,
+      current: link.data?.chat_role === "landlord",
       optedIn: Boolean(link.data?.opted_in),
       recent: (msgs.data ?? []) as { event_type: string; status: string; created_at: string }[],
     };

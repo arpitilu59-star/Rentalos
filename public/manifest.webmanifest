@@ -1,7 +1,7 @@
 {
-  "name": "RentalOS",
-  "short_name": "RentalOS",
-  "description": "Manage rooms, tenants, meters, and WhatsApp rent reminders.",
+  "name": "RentalOS Web",
+  "short_name": "RentalOS Web",
+  "description": "RentalOS website shortcut. For the native Android apps, use the Tenant or Partner APK download.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

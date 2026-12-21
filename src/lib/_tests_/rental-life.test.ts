@@ -11,7 +11,7 @@ it("preserves every public city destination in the homepage directory", () => {
   expect(links.sort()).toEqual(KNOWN_CITIES.map(slugifyCity).sort());
 });
 it("ships the local editorial images and fonts referenced by the landing page", () => {
-  const files =
+  const files: string[] =
     ["Hero.tsx", "AppShowcase.tsx", "Sections.tsx", "preview.css", "fonts.css"]
       .map(source)
       .join("\n")

@@ -206,13 +206,13 @@ export function AppShowcase() {
           </div>
         </div>
         <div className="downloads">
-          <a href="/downloads/tenant.apk">
+          <a href="/downloads/tenant.apk" download type="application/vnd.android.package-archive">
             <img alt="" height="46" src="/rental-life/rentalos.webp" width="46" />
             <span>
               RentalOS<small>Download tenant APK</small>
             </span>
           </a>
-          <a href="/downloads/landlord.apk">
+          <a href="/downloads/landlord.apk" download type="application/vnd.android.package-archive">
             <img alt="" height="46" src="/rental-life/partner.webp" width="46" />
             <span>
               RentalOS Partner<small>Download landlord APK</small>

@@ -7,7 +7,6 @@ import { AppShell } from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { formatINR, type Bill, type Tenant } from "@/lib/db";
 import { WhatsAppAutomationPanel } from "@/components/WhatsAppAutomationPanel";
-import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { DoorOpen, Users, Wallet, CheckCircle2, Clock, Search, Receipt } from "lucide-react";
@@ -89,9 +88,15 @@ function Dashboard() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <PageHeader title="Namaste 👋" subtitle="Aapke property ka quick overview." />
+        <section className="portal-hero">
+          <div className="portal-tag">RentalOS Partner</div>
+          <h1>Your properties, <em>at a glance.</em></h1>
+          <div className="portal-actions">
+            <Link to="/rooms" className="portal-link"><DoorOpen size={17}/> Manage rooms</Link>
+            <Link to="/bills" className="portal-link"><Receipt size={17}/> Rent &amp; bills</Link>
+          </div>
+        </section>
 
-        <RoomInsightsCard />
         {error && (
           <p
             role="alert"
@@ -104,16 +109,16 @@ function Dashboard() {
           <section className="space-y-3">
             <h2 className="text-lg font-semibold">Action required</h2>
             {[
-              [stats.overdue > 0, `${formatINR(stats.overdue)} rent overdue hai`, "/bills", true],
+              [stats.overdue > 0, `${formatINR(stats.overdue)} in overdue rent`, "/bills", true],
               [
                 stats.pendingPayments > 0,
-                `${stats.pendingPayments} payment proof verify karne hain`,
+                `${stats.pendingPayments} payment submissions to verify`,
                 "/payment-verify",
                 false,
               ],
               [
                 stats.pendingBookings > 0,
-                `${stats.pendingBookings} naye booking requests`,
+                `${stats.pendingBookings} new booking requests`,
                 "/bookings",
                 false,
               ],
@@ -148,18 +153,19 @@ function Dashboard() {
           />
           <StatCard
             label="Pending dues"
-            value={formatINR(stats?.pendingAmount ?? 0)}
+            value={stats ? formatINR(stats.pendingAmount) : "—"}
             icon={Clock}
             accent="text-warning"
           />
           <StatCard
-            label="This month income"
-            value={formatINR(stats?.monthIncome ?? 0)}
+            label="Collected this month"
+            value={stats ? formatINR(stats.monthIncome) : "—"}
             icon={Wallet}
             accent="text-success"
           />
         </div>
 
+        <RoomInsightsCard />
         <div className="grid xl:grid-cols-2 gap-4">
           <div className="min-w-0 rounded-2xl bg-card border border-border p-4 sm:p-5 shadow-card">
             <div className="flex items-center justify-between mb-3">
@@ -169,7 +175,7 @@ function Dashboard() {
               </Link>
             </div>
             {bills.length === 0 ? (
-              <EmptyState icon={Receipt} title="Abhi koi bills nahi." />
+              <EmptyState icon={Receipt} title="No bills have been created yet." />
             ) : (
               <ul className="divide-y divide-border text-sm">
                 {bills.slice(0, 6).map((b) => (

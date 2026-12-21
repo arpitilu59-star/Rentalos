@@ -1,3 +1,4 @@
+import "./rental-life/portal.css";
 import { BrandWordmark } from "@/components/BrandWordmark";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -15,8 +16,6 @@ import {
   LayoutDashboard,
   Plus,
   Crown,
-  Star,
-  BarChart3,
   Settings,
   Users,
 } from "lucide-react";
@@ -63,17 +62,16 @@ export function MyrShell({
   ] as const;
 
   const landlordExtras = [
-    { to: "/myr/profile", label: "Reviews", icon: Star },
-    { to: "/myr/landlord", label: "Analytics", icon: BarChart3 },
+    { to: "/rentdesk", label: "RentalOS Partner", icon: LayoutDashboard },
     { to: "/subscription", label: "Subscription", icon: Crown },
-    { to: "/myr/profile", label: "Settings", icon: Settings },
+    { to: "/settings", label: "Settings", icon: Settings },
   ] as const;
 
   const NAV = variant === "landlord" ? landlordNav : tenantNav;
-  const isActive = (to: string) => pathname === to || pathname.startsWith(to + "/");
+  const isActive = (to: string) => pathname === to || (to !== "/myr/landlord" && pathname.startsWith(to + "/"));
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-background text-foreground">
+    <div className="rental-portal min-h-screen flex flex-col md:flex-row bg-background text-foreground">
       <aside className="hidden md:flex w-60 shrink-0 flex-col border-r border-border bg-card/40">
         <Link to="/" className="px-5 py-5 flex items-center gap-2">
           <BrandWordmark/>
@@ -95,6 +93,7 @@ export function MyrShell({
             <Link
               key={to + label}
               to={to as never}
+              aria-current={isActive(to) ? "page" : undefined}
               className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${isActive(to) ? "bg-primary text-primary-foreground font-medium" : "hover:bg-accent text-foreground"}`}
             >
               <Icon className="size-4" /> {label}
@@ -109,6 +108,7 @@ export function MyrShell({
                 <Link
                   key={to + label}
                   to={to as never}
+                  aria-current={isActive(to) ? "page" : undefined}
                   className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-accent text-foreground"
                 >
                   <Icon className="size-4" /> {label}
@@ -135,10 +135,10 @@ export function MyrShell({
             </Link>
           )}
           <Link
-            to="/myr/profile"
+            to={variant === "tenant" ? "/myr/profile" : "/settings"}
             className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-accent"
           >
-            <UserCircle className="size-4" /> {name || "Profile"}
+            <UserCircle className="size-4" /> <span className="truncate">{name || "Profile"}</span>
           </Link>
           <button
             onClick={logout}
@@ -154,7 +154,9 @@ export function MyrShell({
         <Link to="/" className="flex items-center gap-2">
           <BrandWordmark/>
         </Link>
-        <div className="text-xs text-muted-foreground capitalize">{variant}</div>
+        <Link to={variant === "tenant" ? "/myr/profile" : "/settings"} className="inline-flex items-center gap-2 px-2 min-h-11 text-sm font-semibold">
+          <UserCircle size={18}/> {variant === "tenant" ? "Profile" : "Settings"}
+        </Link>
       </header>
 
       {/* Mobile bottom nav */}
@@ -163,6 +165,7 @@ export function MyrShell({
           <Link
             key={to + label}
             to={to as never}
+            aria-current={isActive(to) ? "page" : undefined}
             className={`flex flex-col items-center gap-0.5 px-3 py-1.5 text-[10px] rounded-md shrink-0 ${isActive(to) ? "text-primary" : "text-muted-foreground"}`}
           >
             <Icon className="size-5" /> {label}

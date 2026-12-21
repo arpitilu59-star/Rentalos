@@ -16,7 +16,7 @@ export function StatCard({
   accent?: string;
 }) {
   return (
-    <div className="min-w-0 rounded-2xl bg-card border border-border p-3 sm:p-4 shadow-card">
+    <div className="portal-metric min-w-0 rounded-2xl bg-card border border-border p-3 sm:p-4 shadow-card">
       <div className="flex items-start justify-between gap-2 text-xs text-muted-foreground">
         <span className="min-w-0 break-words">{label}</span>
         <span aria-hidden="true" className="shrink-0">

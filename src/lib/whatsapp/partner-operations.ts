@@ -1,4 +1,4 @@
-import { containsName, expenseAmount, normalize } from "./partner-intents";
+import { containsName, expenseAmount, lookupCues, normalize } from "./partner-intents";
 
 const digits = (text: string) =>
   text.normalize("NFKC").replace(/[०-९]/g, (n) => String(n.charCodeAt(0) - 0x966));
@@ -102,6 +102,17 @@ export function roomOnlyBill(text: string) {
   );
 }
 
+// A read can use an unambiguous room reference even in a long sentence.
+// Preserve leading zeroes. Never reuse the relaxed lookup for a write.
+export function lookupRoom(text: string) {
+  const raw = digits(text);
+  const labeled = /(?:\b(?:room|rum|kamra|kamre|unit|flat)|कमरा|कमरे|रूम)(?![\p{L}\p{M}])\s*(?:number|num|no\.?|नंबर)?\s*[:#-]?\s*([a-z]?(?:[-/])?\d{1,6}(?:[-/][a-z\d]+|[a-z])?)(?![\p{L}\d])/giu;
+  const numbers = Array.from(raw.matchAll(labeled), m=>m[1].toLowerCase());
+  if (numbers.length) return new Set(numbers).size===1 && !/\d/.test(raw.replace(labeled," ")) ? numbers[0] : null;
+  const short = /(?:^|\s)(\d{1,6}[a-z]?)(?=\s+(?:ka|kaa|ke|ki|me|mein|mai|wale|wala|room|bill|का|की|के|में|वाले)(?:\s|$))/iu.exec(raw);
+  return short && !/\d/.test(raw.replace(short[0]," ")) ? short[1] : undefined;
+}
+
 export function matchPerson<T extends { name: string }>(text: string, rows: T[]): T[] {
   const full = rows.filter((r) => normalize(r.name).includes(" ") && containsName(text, r.name));
   if (full.length) return full;
@@ -127,5 +138,13 @@ export function roomInMessage(text: string) {
   return roomToken.exec(digits(text))?.[1];
 }
 export function isVacancyRequest(text: string) {
-  return /vacan|khaali|khali|available|availability|खाली|उपलब्ध/iu.test(normalize(text));
+  return lookupCues(text).vacant;
+}
+
+// Pronouns may refer to one recent, still active tenant for a private read.
+// A write or an explicitly named person never inherits this selection.
+export function previousBillRequest(text: string) {
+  const s=normalize(text).replace(/\./g," ").trim();
+  return /\b(?:uska|uski|unka|unki|iska|inki|his|her|their)\b|उसका|उनका|इसका/.test(s) &&
+    s.split(/\s+/).every(w=>/^(?:uska|uski|unka|unki|iska|inki|his|her|their|bill|invoice|latest|last|copy|ka|bhi|aur|pls|please|send|me|mujhe|muje|mujko|bhej\w*|bej\w*|share|show|view|dikha\w*|do|de|chahiye|उसका|उनका|इसका|बिल|मुझे|भेजो|भेज|दो|दिखाओ|भी)$/iu.test(w));
 }

@@ -21,11 +21,15 @@ function Page() {
       : error ? <div className="text-sm text-destructive">{(error as Error).message}</div>
       : data && (
         <div className="space-y-6">
-          {data.tenant.active && data.tenant.move_in_date<=new Date(Date.now()+19800000).toISOString().slice(0,10) && <StayForm roomId={data.tenant.room_id} room={data.room?.room_number??""}/>}
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Hi, {data.tenant.name}</h1>
-            <p className="text-sm text-muted-foreground">{data.room?.properties?.name} · Room {data.room?.room_number}</p>
-          </div>
+          <section className="portal-hero">
+            <div className="portal-tag">Tenant portal</div>
+            <h1>Welcome, <em>{data.tenant.name}</em></h1>
+            <p className="mt-3">{data.room?.properties?.name} · Room {data.room?.room_number}</p>
+            <div className="portal-actions">
+              <Link to="/tenant/$tenantId/rent" params={{tenantId}} className="portal-link"><Receipt size={17}/> Rent &amp; bills</Link>
+              <Link to="/tenant/$tenantId/meter" params={{tenantId}} className="portal-link"><Gauge size={17}/> Meter reading</Link>
+            </div>
+          </section>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <Stat icon={Wallet} label="Outstanding" value={inr(data.outstanding)} tone={data.outstanding > 0 ? "warn" : "ok"} />
@@ -60,6 +64,7 @@ function Page() {
               </div>
             </Link>
           </div>
+          {data.tenant.active && data.tenant.move_in_date<=new Date(Date.now()+19800000).toISOString().slice(0,10) && <StayForm roomId={data.tenant.room_id} room={data.room?.room_number??""}/>}
         </div>
       )}
     </TenantShell>

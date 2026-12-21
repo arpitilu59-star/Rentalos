@@ -1,5 +1,5 @@
 import { WhatsAppLinkCard } from "@/components/WhatsAppLinkCard";
-import {ProfileEmail} from "@/components/ProfileEmail";
+import { TenantContact } from "@/components/TenantContact";
 import { Link, createFileRoute, useParams } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -19,25 +19,30 @@ function Page() {
   return (
     <TenantShell>
       <div className="flex items-center gap-2 mb-4"><UserCircle className="size-5" /><h1 className="text-2xl font-semibold tracking-tight">My Profile</h1></div>
+      <div className="portal-profile">
+        <div className="grid gap-5">
+        <TenantContact />
       {isLoading ? <div className="py-20 grid place-items-center"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
       : !t ? null : (
         <div className="rounded-2xl bg-card border border-border p-5 max-w-xl space-y-2 text-sm">
+          <h2>Tenancy record</h2>
           <Row label="Name" value={t.name} />
           <Row label="Phone" value={t.phone} />
           <Row label="Email" value={t.email ?? "—"} />
           <Row label="Move-in" value={new Date(t.move_in_date).toLocaleDateString("en-IN")} />
           <Row label="Persons" value={t.persons} />
-          <div className="mt-3 text-xs text-muted-foreground">Tenancy details change karne ke liye landlord se request karein.</div>
+          <div className="mt-3 text-xs text-muted-foreground">Contact your landlord to change your tenancy record.</div>
         </div>
       )}
-      <div className="max-w-xl">
+      </div>
+      <div className="grid gap-5">
         <nav className="my-3 flex flex-wrap gap-4 text-sm text-primary underline">
           <Link to="/tenant/$tenantId/documents" params={{tenantId}}>Verify identity with a document</Link>
           <Link to="/myr/bookings">My booking requests</Link>
         </nav>
         <WhatsAppLinkCard role="tenant" />
-      <ProfileEmail />
         <AccountSettings onSignedOutTo="/tenant/login" />
+      </div>
       </div>
     </TenantShell>
   );

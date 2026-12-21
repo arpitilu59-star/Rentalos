@@ -16,7 +16,8 @@ export const proofSchema = z.object({
 });
 export const ownNumber = (v:unknown) => {
   const raw = String(v ?? "").replace(/[ ()-]/g,"");
-  const number = /^[6-9]\d{9}$/.test(raw) ? "+91"+raw : raw;
+  const number = /^[6-9]\d{9}$/.test(raw) ? "+91" + raw
+    : /^91[6-9]\d{9}$/.test(raw) ? "+" + raw : raw;
   if (!/^\+[1-9]\d{7,14}$/.test(number) || number.slice(1) === process.env.META_WHATSAPP_CHAT_NUMBER)
     throw Error("Enter your own WhatsApp number with country code.");
   return number;
@@ -98,7 +99,7 @@ export async function verifyDevice(input:unknown, role:Portal) {
   const packages=children(app[0]),signers=children(app[1]);
   check(packages.length===1 && signers.length===1);
   const [name, version]=children(packages[0]);
-  check(octets(name).toString()===apps[role].name && [14,15].includes(integer(version)));
+  check(octets(name).toString()===apps[role].name && [14,15,16].includes(integer(version)));
   check(octets(signers[0]).toString("hex")===apps[role].signer);
   check(leaf.publicKey.asymmetricKeyType==="ec" &&
     verify("sha256",challenge,leaf.publicKey,Buffer.from(proof.signature,"base64")));
@@ -110,7 +111,19 @@ export async function activationChallenge(user:string,body:Record<string,unknown
   const nonce=randomBytes(32).toString("hex");
   const db=await getAdmin();
   const {data,error}=await db.rpc("wa_begin_activation",{_user:user,_role:role,_phone:phone,_nonce:hash(nonce)});
-  if(error||!data)throw Error("Check that you signed in to the correct app and wait a minute before retrying.");
+  if (error) {
+    console.error("[whatsapp] activation check failed", error.code);
+    throw Error("WhatsApp connection is temporarily unavailable. Please retry shortly.");
+  }
+  if (!data) {
+    const { data: member, error: lookup } = await db.rpc("wa_role_ok", {_user:user, _role:role});
+    if (lookup) throw Error("WhatsApp connection is temporarily unavailable. Please retry shortly.");
+    if (!member) throw Error("Verify your sign-in email or phone, then reopen this app to connect WhatsApp.");
+    const {data: existing, error:readError} = await db.from("whatsapp_links").select("phone_e164").eq("user_id",user).eq("verified",true).maybeSingle();
+    if (readError) throw Error("Could not check your WhatsApp number. Try again.");
+    if (existing && existing.phone_e164 !== phone) throw Error("Use your already linked WhatsApp number, or unlink it in your other profile first.");
+    throw Error("Wait 30 seconds before requesting another connection.");
+  }
   return {nonce};
 }
 export async function consumeActivation(user:string, body:Record<string,unknown>) {

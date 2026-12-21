@@ -1,3 +1,4 @@
+import { WhatsAppLinkCard } from "@/components/WhatsAppLinkCard";
 import { BrandWordmark } from "@/components/BrandWordmark";
 import { usePortalMembership } from "@/lib/use-portal-membership";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -38,8 +39,8 @@ function SignedOut() {
         </div>
       </header>
       <section className="max-w-3xl mx-auto px-4 pt-16 pb-10 text-center">
-        <h1 className="text-3xl md:text-4xl font-semibold tracking-tight">Aapka <span className="text-primary">tenant dashboard</span></h1>
-        <p className="mt-3 text-sm md:text-base text-muted-foreground">Rent bills, deposit, meter readings, maintenance tickets aur documents — sab ek jagah. Sign in karein with the email your landlord registered.</p>
+        <h1 className="text-3xl md:text-4xl font-semibold tracking-tight">Your <em className="text-primary">tenant portal.</em></h1>
+        <p className="mt-3 text-sm md:text-base text-muted-foreground">Use the email you shared with your landlord to check rent, meter readings, maintenance requests and documents.</p>
         <Link to="/tenant/login" className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:opacity-90">Sign in <ArrowRight className="size-4" /></Link>
       </section>
     </div>
@@ -62,10 +63,15 @@ function ChooseTenant({ userId }: { userId: string }) {
 
   return (
     <TenantShell>
-      <div className="max-w-xl">
-        <h1 className="text-2xl font-semibold tracking-tight">Welcome</h1>
-        <p className="text-sm text-muted-foreground mt-1">Aapki tenancies aur booking requests.</p>
-        <Link to="/myr/bookings" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-semibold">My booking requests <ArrowRight className="size-4" /></Link>
+      <div>
+        <section className="portal-hero">
+          <div className="portal-tag">Tenant portal</div>
+          <h1>Your rental, <em>in one place.</em></h1>
+          <div className="portal-actions">
+            <Link to="/myr/browse" className="portal-link">Explore rooms <ArrowRight className="size-4" /></Link>
+            <Link to="/myr/bookings" className="portal-link">My booking requests</Link>
+          </div>
+        </section>
         {isLoading ? (
           <div className="mt-10 grid place-items-center"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
         ) : error ? (
@@ -115,7 +121,7 @@ function ChooseTenant({ userId }: { userId: string }) {
 
             <Link to="/myr/roommates" className="block rounded-2xl bg-card border border-border p-4 hover:bg-accent/50">
               <div className="font-medium">Find a roommate</div>
-              <div className="text-xs text-muted-foreground">Compatible roommate dhoondhein — chat aur video call app ke andar.</div>
+              <div className="text-xs text-muted-foreground">Find compatible roommates and connect by chat or video call.</div>
             </Link>
 
             {tenants.length === 0 && pendings.length === 0 && (
@@ -123,6 +129,7 @@ function ChooseTenant({ userId }: { userId: string }) {
                 Already live in a room your landlord added? Verify the same email and phone in your profile. Your room appears here after your landlord confirms. You can also <Link to="/myr/browse" className="text-primary underline">browse rooms</Link> to send a booking request.
               </div>
             )}
+            <WhatsAppLinkCard role="tenant" />
           </div>
         )}
       </div>

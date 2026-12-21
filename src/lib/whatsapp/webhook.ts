@@ -158,7 +158,9 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
     await replyTo("Please send the complete link message from Connect WhatsApp without editing it.");return;
   }
 
-  const start=/^(start|chalu karo|शुरू करो)[.! ]*$/iu.test(body);
+  const start=/^(?:start|start chat|chat start karo|chalu karo|शुरू करो|चैट शुरू करें)[.! ।]*$/iu.test(body);
+  const needsHuman=/^(?:human|support|helpdesk|customer (?:care|support)|talk to (?:a )?(?:person|human|agent)|support se baat (?:karni hai|karao)|सहायता|ग्राहक सेवा)[.!? ।]*$/iu.test(body);
+  const humanHelp = "RentalOS support · " + siteUrl() + "/contact\nEmail support@rentalos.in · +91 9252199283. Never share a password, PIN or code.";
   if (start && sentAt){
     const {data:outcome,error}=await supabaseAdmin.rpc("wa_start_from_chat",{_phone:phone,_sent:sentAt,_message:msg.id});
     if(error)throw Error("Could not start secure chat");
@@ -187,6 +189,7 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
     });
     if (error?.code==="23505") return;
     if (error) throw Error("Onboarding unavailable");
+    if (needsHuman) { await replyTo(humanHelp); return; }
     if(start) {
       await replyTo("Link pending hai. Aap jis WhatsApp se message bhej rahe hain uske last digits "+phone.slice(-2)+" hain. App mein isi personal number se Connect WhatsApp karein, prepared message bhejein, phir START likhein. Link 10 minute tak valid hai.");
       return;
@@ -195,7 +198,7 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
     const partner=/partner|landlord|owner|मालिक/i.test(body);
     const greeting=/[\u0900-\u097f]/.test(body)
       ? "नमस्ते! किरायेदार या मकान मालिक? सही ऐप में साइन इन करें। प्रोफ़ाइल में WhatsApp जोड़ें। अपना नंबर डालें और इसी चैट में पुष्टि के बाद START भेजें। कोड या पासवर्ड साझा न करें।"
-      : "Welcome to RentalOS! Tenant or Partner? Sign in to the correct Android app. In Profile choose Connect WhatsApp. Enter the number sending this message, send the prepared message and reply START. Never share your password or code.";
+      : "Welcome to RentalOS! In RentalOS open Profile, or in Partner open Settings → Profile. Tap Connect WhatsApp using your number ending in "+phone.slice(-2)+". Send the prepared message here, check the role and reply START within 10 minutes. Never share your password or code.";
     await replyTo([greeting,!partner&&"Tenant "+siteUrl()+"/downloads/tenant.apk",!tenant&&"Partner "+siteUrl()+"/downloads/landlord.apk","Support · support@rentalos.in"].filter(Boolean).join("\n"));
     return;
   }
@@ -226,9 +229,7 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
     await replyTo("Chat and notifications are paused. Send START to resume chat.",uid);
     return;
   }
-  if (/^(human|support|helpdesk|सहायता)$/iu.test(body)){
-    await replyTo("RentalOS support · support@rentalos.in · +91 9252199283. Never send a password, PIN or code.",uid);return;
-  }
+  if (needsHuman) { await replyTo(humanHelp,uid); return; }
   if (!start && !link.chat_started_at) return;
   const {chatRoles}=await import("./profile-link.server");
   const roles=await chatRoles(uid,phone);
@@ -244,7 +245,19 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
       (roles.length>1?" Send Tenant or Partner to switch roles.":"")+" Send HUMAN for support or STOP to pause. Alerts are optional in Profile.",uid);
     return;
   }
-  await setLink({});
+  const previousTenant = role==="landlord" && link.chat_context?.kind==="tenant_lookup" &&
+    link.context_at && Date.now()-Date.parse(link.context_at)<600000
+    ? link.chat_context.tenant : undefined;
+  await setLink(previousTenant ? {chat_context:null,context_at:null} : {});
+  if (/^(?:hi|hello|hey|help|menu|namaste|kya kya kar sakte ho|how (?:does this work|can you help)|मदद|नमस्ते|क्या कर सकते हो)[.!? ।]*$/iu.test(body)) {
+    const examples = role === "landlord"
+      ? "Partner · Try these messages\n• Khali rooms dikhao\n• Room 204 ka kitna baaki hai?\n• Room 204 ka bill banao"
+      : "Tenant · Try these messages\n• Mera kitna baaki hai?\n• Payment status\n• Maintenance status";
+    await replyTo(examples + (roles.length>1 ? "\nSend Partner or Tenant to switch." : "") +
+      "\nHUMAN for support · STOP to pause.",uid);
+    return;
+  }
+  let focusTenant: string | undefined;
   let reply: string;
   let image: string | undefined;
   let actionId: string | undefined;
@@ -264,7 +277,8 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
       if (marketplace || balance || search) reply=marketplace||balance||search!;
       else if (owner || paymentReport(body) || actionConfirmation(body)) {
         const { partnerChat } = await import("./partner-chat.server");
-        const result = await partnerChat(link.user_id, phone, msg.id, body, msg.context?.id, !owner);
+        const result = await partnerChat(link.user_id, phone, msg.id, body, msg.context?.id, !owner, previousTenant);
+        focusTenant = result.focusTenant;
         reply = result.text;
         actionId = result.actionId;
         image = result.image;
@@ -276,6 +290,9 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
     }
   }
   const sent = await replyTo(reply,uid,image);
+  if (focusTenant && sent.ok && role==="landlord") {
+    await setLink({chat_context:{kind:"tenant_lookup",tenant:focusTenant},context_at:new Date().toISOString()});
+  }
   if (actionId && sent.ok && !sent.mocked) {
     const { error } = await supabaseAdmin
       .from("partner_chat_actions")

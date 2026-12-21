@@ -140,7 +140,7 @@ function RoomsPage() {
         <p role="alert">Could not load your units. <button onClick={()=>void load()} className="underline">Try again</button></p>
       ) : properties.length === 0 ? (
         <EmptyState
-          title="Pehle ek property add karein."
+          title="Add a property first to start creating rooms or units."
           action={
             <Link to="/properties" className="text-primary font-medium text-sm hover:underline">
               Property add karein →

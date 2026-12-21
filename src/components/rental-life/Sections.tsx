@@ -473,8 +473,8 @@ export function Footer() {
           <a href="/contact">Contact</a>
         </div>
         <div className="footerrow extra-links">
-          <a href="/downloads/tenant.apk">Tenant APK</a>
-          <a href="/downloads/landlord.apk">Partner APK</a>
+          <a href="/downloads/tenant.apk" download type="application/vnd.android.package-archive">Tenant APK</a>
+          <a href="/downloads/landlord.apk" download type="application/vnd.android.package-archive">Partner APK</a>
           <a
             href="https://www.linkedin.com/company/smartpg/"
             rel="noopener noreferrer"

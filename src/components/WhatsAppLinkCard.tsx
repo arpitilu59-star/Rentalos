@@ -77,7 +77,7 @@ export function WhatsAppLinkCard({ role }: { role: Role }) {
               <ol className="list-decimal space-y-2 pl-5 leading-relaxed">
                 <li>
                   Sign in to <strong>{app}</strong> on Android. Open{" "}
-                  <strong>Profile → WhatsApp</strong>.
+                  <strong>{role === "tenant" ? "Profile → WhatsApp" : "Settings → Profile → WhatsApp"}</strong>.
                 </li>
                 <li>
                   Enter {link?.verified ? "the verified number above" : "your own WhatsApp number"}{" "}
@@ -93,7 +93,7 @@ export function WhatsAppLinkCard({ role }: { role: Role }) {
                 connection message.
               </p>
               <Button asChild className="min-h-11">
-                <a href={download}>
+                <a href={download} download type="application/vnd.android.package-archive">
                   <Download aria-hidden />
                   Download {app}
                 </a>

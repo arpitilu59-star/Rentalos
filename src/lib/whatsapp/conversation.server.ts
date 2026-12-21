@@ -15,9 +15,11 @@ export function question(raw:string, memory?:Memory|null) {
   if (/नहीं|मत |(?:^|\s)(?:mat|nahi|not|don't|never|refund|approve|generate|bana\w*|add|paid|utr|verify|remind\w*)(?:\s|$)/iu.test(s))return null;
   const r = roomInMessage(s) ?? /(?:^|\s)(\d{1,6}[a-z]?)(?=\s+(?:ka|kaa|ki|ke|mein|में|का|की|के)\b|[?!.]*$)/i.exec(s)?.[1]
     ?? /^(\d+)\s+(?:का|की|के)/u.exec(s)?.[1];
+  // A fresh question must not inherit the previous balance or collection intent.
+  const topicChanged = /\b(?:bills?|invoice|tenant\w*|tenent\w*|kira\w*dar|kha+li|bhar[ae]|occupied|vacant|meter|repair|maintenance|booking|complaints?|payment|expense|rent|rented|naam|who|kon|kaun)\b|बिल|किरायेदार|खाली|भरे|कौन|मीटर/u.test(s);
   const kind = /collection|collect hua|collected|वसूली|कलेक्शन/.test(s) ? "collection"
     : /(?:ba+a?k[iy]|bakaya|baq[iy]|dues|outstanding|pending rent|overdue|बकाया|बाकी)/.test(s) ? "dues"
-    : memory && (all.test(s)||prev.test(s)||r||memory.choices) ? memory.kind : null;
+    : !topicChanged && memory && (all.test(s)||prev.test(s)||r||memory.choices) ? memory.kind : null;
   if(!kind)return null;
   return {kind, room:r, previous:prev.test(s), all:all.test(s), overdue:/overdue|past due|अतिदेय/.test(s),
     hindi:/[\u0900-\u097f]/.test(s), month:/month|mahin|mahine|महीन|माह/.test(s)};
@@ -30,7 +32,7 @@ export function monthStart(previous:boolean, now=new Date()){
 export async function moneyQuestion(link:Link, raw:string) {
   const uid=link.user_id,role=link.chat_role;
   const mem=link.context_at && Date.now()-Date.parse(link.context_at)<600000 ? link.chat_context:null;
-  const q=question(raw,mem);
+  const q=question(raw,mem?.kind==="dues" || mem?.kind==="collection" ? mem : null);
   if(!q || !role) return null;
   const db=await getAdmin();
   const remember=async(ctx:Memory)=>{

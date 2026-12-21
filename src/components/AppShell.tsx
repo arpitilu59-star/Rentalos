@@ -1,3 +1,4 @@
+import "./rental-life/portal.css";
 import { BrandWordmark } from "@/components/BrandWordmark";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import {
@@ -54,7 +55,7 @@ const NAV = [
   { to: "/bills", label: "Bills", icon: Receipt },
   { to: "/rental-terms", label: "Rental terms", icon: ScrollText },
   { to: "/subscription", label: "Subscription", icon: CreditCard },
-  { to: "/settings", label: "Rent & utility rates", icon: Settings },
+  { to: "/settings", label: "Settings", icon: Settings },
   { to: "/feedback", label: "Product feedback", icon: Inbox },
   { to: "/contact", label: "Help & support", icon: Inbox },
 ] as const;
@@ -119,11 +120,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-background text-foreground">
+    <div className="rental-portal min-h-screen flex flex-col md:flex-row bg-background text-foreground">
       <aside className="hidden md:flex w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
-        <div className="px-6 py-5 flex items-center gap-2">
+        <Link to="/" aria-label="RentalOS home" className="px-6 py-5 flex items-center gap-2">
           <BrandWordmark role="Partner"/>
-        </div>
+        </Link>
         <nav aria-label="RentalOS Partner" className="px-3 py-2 space-y-1">
           {GROUPS.map((group) => (
             <section key={group.label} className="pb-3">
@@ -183,9 +184,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <header className="md:hidden flex items-center justify-between px-4 py-3 border-b border-border bg-sidebar relative">
-        <div className="flex items-center gap-2">
+        <Link to="/" aria-label="RentalOS home" className="flex items-center gap-2">
           <BrandWordmark role="Partner"/>
-        </div>
+        </Link>
         <div className="flex items-center gap-1">
           <button
             aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}

@@ -20,7 +20,7 @@ export function RoomInsightsCard() {
       aria-label="Room visit insights"
       className="overflow-hidden rounded-3xl border border-border shadow-card"
     >
-      <div className="bg-brand-navy px-5 py-6 text-white sm:p-7">
+      <div className="room-insights bg-brand-navy px-5 py-6 text-white sm:p-7">
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs font-semibold uppercase tracking-[.18em] text-brand-gold-light">
             YOUR ROOMS · LAST 7 DAYS

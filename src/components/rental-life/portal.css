@@ -1,0 +1,136 @@
+/* The controls and charts keep their own status colours. */
+.rental-portal {
+  --portal-line: color-mix(in srgb, var(--primary) 12%, var(--card));
+  --portal-shadow: 0 2px 3px #37141103, 0 8px 26px #4e230910;
+  background: color-mix(in srgb, var(--background) 82%, var(--accent));
+}
+.rental-portal > aside {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  background: var(--card);
+  border-color:var(--portal-line);
+  overflow-y:auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.rental-portal > aside > :first-child {
+  position:sticky;
+  top:0;
+  background:var(--card);
+  z-index:2;
+  min-height:80px;
+  border-bottom:1px solid var(--portal-line);
+}
+.rental-portal > aside nav { padding: 16px 12px; }
+.rental-portal > aside nav a {
+  min-height:44px;
+  padding:10px 14px;
+  border-radius:12px;
+  letter-spacing:-.012em;
+  font-size:.92rem;
+}
+.rental-portal > aside nav h2 {font-weight:700;letter-spacing:.15em;}
+.rental-portal > aside nav a[aria-current="page"] {
+  background:var(--primary);
+  color:var(--primary-foreground);
+  font-weight:700;
+}
+.rental-portal > aside nav a[aria-current="page"] svg {color:inherit}
+.rental-portal > aside > :last-child {border-top:1px solid var(--portal-line)}
+.rental-portal > main { min-width:0; }
+.rental-portal > main > div {width:100%;max-width:1240px}
+.rental-portal > main h1 {
+  font:400 clamp(2rem,3.35vw,3.25rem)/1.12 Lora,Georgia,serif;
+  letter-spacing:-.048em;
+  overflow-wrap:anywhere;
+  text-wrap:balance;
+}
+.rental-portal > main h2 { font-weight:400; letter-spacing:-.03em }
+.rental-portal > main :where(.bg-card.rounded-2xl,.bg-card.rounded-3xl) {
+  border-color:var(--portal-line);
+  box-shadow: var(--portal-shadow);
+}
+.rental-portal > main :where(.bg-card.rounded-2xl){border-radius:20px}
+.rental-portal > main :where(button,a).bg-primary:not([aria-label],[role="switch"],[data-slot]) {
+  padding-block:.74rem;
+  padding-inline:1.12rem;
+  border-radius:12px;
+  font-weight:700;
+  min-height:44px;
+}
+.rental-portal > main :where(input[type=text],input[type=email],input[type=tel],input[type=number],select,textarea) {
+  border-radius: 12px;
+  min-width:0;
+}
+.rental-portal > main :where(input,select,textarea):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset:2px;
+}
+.rental-portal > header {background:var(--card);min-height:66px}
+.rental-portal > nav {
+  background:var(--card);
+  padding-bottom:max(.4rem,env(safe-area-inset-bottom));
+  box-shadow:0 -4px 18px #36180908;
+  scrollbar-width:none;
+}
+.rental-portal > nav a[aria-current="page"] {
+  color:var(--primary);background:var(--accent);font-weight:700;border-radius:12px;
+}
+.rental-portal .portal-hero {
+  isolation:isolate;
+  position:relative;
+  overflow:hidden;
+  background:#3d1915;
+  color:#fffdf9;
+  border-radius:24px;
+  padding:clamp(24px,3vw,42px);
+}
+.rental-portal .portal-hero::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(90deg,rgba(36,12,10,.93),rgba(49,17,15,.75) 48%,rgba(36,12,10,.22)), url("/rental-life/home.webp") center 56% / cover;
+}
+.rental-portal .portal-hero h1 {max-width:18ch;color:white}
+.rental-portal .portal-hero em {color:#ffdbbb}
+.rental-portal .portal-hero p {text-wrap:pretty;max-width:44ch;line-height:1.55;color:#fff7ed}
+.rental-portal .portal-tag {color:#ffd8b7;font-size:.7rem;text-transform:uppercase;letter-spacing:.16em;font-weight:700;margin-bottom:12px}
+.rental-portal .portal-link {
+  display:inline-flex;align-items:center;justify-content:center;gap:12px;
+  border-radius:12px;min-height:44px;padding:11px 18px;
+  background:#fffaf4;color:#76253b;font-size:.9rem;font-weight:700;
+}
+.rental-portal .portal-actions {display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.rental-portal .portal-actions .portal-link + .portal-link {background:#29151461;color:white;border:1px solid #ffffff96}
+.rental-portal .room-insights {background:linear-gradient(110deg,#441a26,#76293d);color:white}
+.rental-portal .room-insights .text-slate-300 {color:#f4dedb}
+.rental-portal .room-insights .text-brand-gold-light {color:#ffdbb5}
+.rental-portal .room-insights h2 {font-size:clamp(1.55rem,2.1vw,2.25rem);line-height:1.2}
+.rental-portal .portal-metric {padding:clamp(14px,1.6vw,22px)}
+.rental-portal .portal-metric span[aria-hidden="true"] {background:var(--accent);border-radius:9px;padding:8px}
+.rental-portal .portal-metric > div:first-child {align-items:center;font-weight:600;font-size:.82rem;}
+.rental-portal .portal-metric > div:last-child {font-size:clamp(1.2rem,2vw,1.8rem);letter-spacing:-.035em}
+@media (max-width:767px){
+  .rental-portal > main {padding-bottom:calc(5.25rem + env(safe-area-inset-bottom))}
+  .rental-portal > main :where(input,select,textarea):not([type=checkbox],[type=radio]) {font-size:16px}
+  .rental-portal .portal-hero::before {background:linear-gradient(90deg,#230f0deb,#39181196),url("/rental-life/home.webp") 65% center / cover}
+  .rental-portal .portal-hero {border-radius:20px}
+  .rental-portal .portal-metric span[aria-hidden="true"] {padding:4px}
+  .rental-portal .portal-hero .portal-link {padding:10px 14px}
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .rental-portal :is(a,button) {transition:color .15s,background-color .15s,box-shadow .15s}
+  .rental-portal .portal-link:hover {box-shadow:0 0 0 3px #fff7;}
+}
+
+.rental-portal .portal-heading {padding-bottom:1.25rem;border-bottom:1px solid var(--portal-line)}
+.rental-portal main [role="tablist"] {scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.rental-portal main [role="tab"][aria-selected=true] {font-weight:700}
+.rental-portal :is(nav,a,button):focus-visible {outline:2px solid var(--ring);outline-offset:2px}
+.rental-portal > main .portal-hero h1 {color:inherit}
+.rental-portal main .portal-profile {display:grid;gap:20px;align-items:start}
+.rental-portal .portal-profile > * {min-width:0}
+.rental-portal .portal-profile h2 {font-size:1.38rem;line-height:1.25}
+.rental-portal .portal-profile :where(label,input) {max-width:100%}
+@media (min-width:1100px) {
+  .rental-portal main .portal-profile {grid-template-columns: minmax(0,1fr) minmax(0,1fr)}
+}

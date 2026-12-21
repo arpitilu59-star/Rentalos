@@ -23,7 +23,11 @@ export async function startChatPairing(userId: string, body: Record<string,unkno
   const { data, error } = await db.rpc("wa_pair_device_version", {
     _user:userId,_phone:phone,_id:challenge,_role:role,_key:key,_version:version,
   });
-  if (error || !data) throw new Error("Check your role and linked number. Wait a minute between attempts.");
+  if (error) {
+    console.error("[whatsapp] pairing unavailable", error.code);
+    throw new Error("Could not prepare your WhatsApp message. Please try again.");
+  }
+  if (!data) throw new Error("Wait one minute before connecting again. You can request up to five links per hour.");
   return {url:base+"?text="+encodeURIComponent("Link my own RentalOS account: "+challenge)};
 }
 
@@ -60,8 +64,12 @@ export async function handlePairing(phone: string, text: string, button: string,
     const nonce = randomUUID();
     const hash = digest(nonce);
     if (!await replace("awaiting-chat", hash)) return true;
-    const {data:activation}=await db.from("wa_mobile_activations").select("role")
+    const {data:activation,error:lookupError}=await db.from("wa_mobile_activations").select("role")
       .eq("user_id",row.user_id).eq("challenge_id",challenge).maybeSingle();
+    if (lookupError) {
+      await replace(hash,"awaiting-chat");
+      throw Error("Could not read app activation.");
+    }
     if (!activation) {
       await replace(hash,null);
       await sendTextMessage(phone,"Start a new connection from the latest signed RentalOS app.");

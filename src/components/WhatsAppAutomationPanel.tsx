@@ -9,7 +9,7 @@ export function WhatsAppAutomationPanel() {
   const q = useQuery({ queryKey: ["my-automation"], queryFn: () => fn(), retry: false });
   if (q.isLoading || q.isError || !q.data) return null;
   const d = q.data;
-  const state = !d.linked ? "Not linked" : d.optedIn ? "On" : "Paused";
+  const state = !d.linked ? "Not linked" : !d.active ? "Paused" : d.current ? "Active" : "Tenant mode";
   return (
     <div className="rounded-xl border bg-card p-4">
       <div className="flex items-center justify-between">
@@ -22,8 +22,8 @@ export function WhatsAppAutomationPanel() {
       {!d.linked ? (
         <p className="mt-2 text-sm text-muted-foreground">
           Link your number in{" "}
-          <Link to="/settings" className="underline">
-            Settings
+          <Link to="/settings" hash="whatsapp" className="underline">
+            Settings → WhatsApp
           </Link>{" "}
           to get rent and payment updates on WhatsApp.
         </p>
@@ -42,6 +42,12 @@ export function WhatsAppAutomationPanel() {
             </li>
           ))}
         </ul>
+      )}
+      {d.linked && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span>Optional alerts {d.optedIn ? "on" : "off"}</span>
+          <Link to="/settings" hash="whatsapp" className="font-semibold underline">Manage WhatsApp</Link>
+        </div>
       )}
     </div>
   );

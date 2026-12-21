@@ -1,26 +1,33 @@
 import {ProfileEmail} from "@/components/ProfileEmail";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { AccountSettings } from "@/components/AccountSettings";
 import { WhatsAppLinkCard } from "@/components/WhatsAppLinkCard";
 import { supabase } from "@/integrations/supabase/client";
 import { getOwnerId, type Profile } from "@/lib/db";
-import { UserRound, Landmark, BadgeCheck, LifeBuoy, Settings2 } from "lucide-react";
+import { UserRound, Landmark, BadgeCheck, LifeBuoy, MessageCircle, Settings2 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/settings")({ component: SettingsPage });
 const tabs = [
   ["profile", "Profile", UserRound],
+  ["whatsapp", "WhatsApp", MessageCircle],
   ["help", "Help & feedback", LifeBuoy],
   ["verification", "Document verification", BadgeCheck],
   ["bank", "Bank details", Landmark],
-  ["account", "Account & connections", Settings2],
+  ["account", "Account", Settings2],
 ] as const;
 const input =
   "mt-2 w-full rounded-xl border border-input bg-background px-3 py-3 outline-none focus:ring-2 focus:ring-ring";
 
 export function SettingsPage() {
+  const hash = useLocation({ select: location => location.hash });
   const [tab, setTab] = useState<string>("profile");
+  useEffect(() => {
+    const selected = tabs.find(([key]) => key === hash);
+    setTab(selected?.[0] ?? "profile");
+  }, [hash]);
+  const navigate = Route.useNavigate();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -118,6 +125,7 @@ export function SettingsPage() {
               aria-controls="settings-panel"
               onClick={() => {
                 setTab(key);
+                void navigate({ hash: key, replace: true, resetScroll: false });
                 setSaved(false);
                 setError("");
               }}
@@ -227,9 +235,9 @@ export function SettingsPage() {
               </Link>
             </div>
           )}
+          {tab === "whatsapp" && <WhatsAppLinkCard role="landlord" />}
           {tab === "account" && (
             <>
-              <WhatsAppLinkCard role="landlord" />
               <AccountSettings onSignedOutTo="/landlord/login" />
             </>
           )}
