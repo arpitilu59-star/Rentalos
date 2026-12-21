@@ -58,7 +58,7 @@ function ProfilePage() {
       <div className="mt-5 max-w-lg space-y-5">
         <Link to="/myr/bookings" className="inline-flex min-h-11 items-center text-primary underline">My booking requests</Link>
         <TenantIdentity />
-        <WhatsAppLinkCard />
+        <WhatsAppLinkCard role="tenant" />
       </div>
     </MyrShell>
   );

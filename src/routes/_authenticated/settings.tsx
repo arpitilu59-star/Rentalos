@@ -229,7 +229,7 @@ export function SettingsPage() {
           )}
           {tab === "account" && (
             <>
-              <WhatsAppLinkCard />
+              <WhatsAppLinkCard role="landlord" />
               <AccountSettings onSignedOutTo="/landlord/login" />
             </>
           )}

@@ -1,5 +1,5 @@
 import { describe,expect,it } from "vitest";
-import { pgFields,selection } from "../marketplace.server";
+import { draftCommand,pgFields,selection } from "../marketplace.server";
 import { proofSchema,verifyDevice } from "../device.server";
 import { question,monthStart } from "../conversation.server";
 
@@ -9,6 +9,14 @@ describe("chat activation and money filters",()=>{
       expect(proofSchema.safeParse(claim).success).toBe(false);
       await expect(verifyDevice(claim,"tenant")).rejects.toThrow();
     }
+  });
+  it("keeps dues, vacancy and bill requests out of a PG draft",()=>{
+    for (const text of ["Room 204 ka kitna baaki hai?", "Khali rooms list karo", "Room 204 ka bill banao", "Room 205 ka?", "Room 304 ki reading dikhao", "कमरा २०४ का बकाया"]) {
+      expect(draftCommand(text)).toBeNull();
+    }
+    expect(draftCommand("Jaipur mein Sunrise PG ka room 204 list karo. Do beds hain, ₹6,500 per bed, deposit ₹3,000.")).toBe("begin");
+    expect(draftCommand("Room 205")).toBe("edit");
+    expect(draftCommand("Rent 6500 per bed")).toBe("edit");
   });
   it("preserves room numbers in questions, follows up without repeating the intent and resets to all",()=>{
     for (const s of ["Room 204 ka kitna baaki hai?","204 ka kitna baki h?","कमरा २०४ का कितना बाकी है?","outstanding for room 204"]) {

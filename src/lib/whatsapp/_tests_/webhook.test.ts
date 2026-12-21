@@ -176,6 +176,10 @@ it("accepts START after the app link, and explains mismatches without a second w
     expect(sendText).toHaveBeenCalledWith("+919000000013",expect.stringContaining("last digits 13"));
     expect(sendText).not.toHaveBeenCalledWith(expect.anything(),expect.stringContaining("Welcome"));
     sendText.mockClear();
+    state.link={user_id:"unverified",verified:false};
+    await handleWebhookEvent(start("incomplete"));
+    expect(sendText).toHaveBeenCalledWith("+919000000013",expect.stringContaining("last digits 13"));
+    sendText.mockClear();
     state.pairResult="landlord";
     await handleWebhookEvent(start("matching"));
     expect(sendText).toHaveBeenCalledWith("+919000000013",expect.stringContaining("Partner chat chalu"));

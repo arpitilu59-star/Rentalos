@@ -9,7 +9,7 @@ function digest(userId: string, challenge: string, code: string) {
 
 export async function profileLinkStatus(userId: string) {
   const db = await getAdmin();
-  const { data, error } = await db.from("whatsapp_links").select("phone_e164,verified,opted_in")
+  const { data, error } = await db.from("whatsapp_links").select("phone_e164,verified,opted_in,chat_role,chat_started_at")
     .eq("user_id", userId).maybeSingle();
   if (error) throw new Error("Could not load WhatsApp preferences.");
   const activeRoles=data?.verified ? await chatRoles(userId,data.phone_e164):[];

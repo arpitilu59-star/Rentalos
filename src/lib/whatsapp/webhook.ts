@@ -181,7 +181,7 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
   if (linkErr) throw new Error(`link lookup: ${linkErr.message}`);
   // Public onboarding only, never look up a lease or execute a command by number.
   if (!link?.verified) {
-    if (link || !body) return;
+    if (!body || (link && !start)) return;
     const { error } = await supabaseAdmin.from("whatsapp_messages").insert({
       direction: "inbound", event_type: "inbound:onboarding", provider_message_id: msg.id, status: "received",
     });

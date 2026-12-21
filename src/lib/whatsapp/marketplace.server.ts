@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { getAdmin } from "./db";
-import { roomInMessage } from "./partner-operations";
+import { isVacancyRequest, roomInMessage } from "./partner-operations";
 import type { Role } from "./conversation.server";
 
 type DB = Awaited<ReturnType<typeof getAdmin>>;
@@ -169,11 +169,24 @@ export function pgFields(text:string,previous:PgDraft={}) {
   return d;
 }
 
+// A pending draft must not turn an unrelated account query into a room edit.
+export function draftCommand(body:string) {
+  if (isVacancyRequest(body) || /\b(?:bills?|paid|payment|balance|collection|due[s]?|overdue|baaki|baki|bakaya|meter|reading|total collection|pending|maintenance|rent status)\b|बिल|बाकी|बकाया|मीटर|भुगतान/iu.test(body)) return null;
+  if (/\b(?:pause|publish|republish|hide)\b/i.test(body)) return null;
+  if (/\b(?:add room|list room|new pg|new listing|create listing|start listing|nayi listing|listing banao|listing bana do)\b|नई लिस्टिंग|लिस्टिंग बनाओ/iu.test(body) ||
+    (/\b(?:listing|list karo)\b|लिस्टिंग/iu.test(body) && (/\bpg\b|पीजी/iu.test(body) || roomInMessage(body))) ||
+    /^(?:listing|listing draft|लिस्टिंग)$/iu.test(body)) return "begin";
+  if (/^(?:property\s*[:=]|rent|per bed|whole room|total rent|boys|girls|anyone|deposit|bijli|electricity|wifi|do beds|[1-9]\d? beds|किराया|प्रति बेड)/iu.test(body) ||
+    /^(?:room|कमरा)\s*[\d०-९][\w-]*(?:\s*$|[,.]|\s+(?:rent|boys|girls|anyone|with|\d+\s*beds))/iu.test(body)) return "edit";
+  return null;
+}
+
 export async function pgDraft(user:string,body:string,pin?:PgDraft["pin"]) {
   if(/\b(?:nahi|mat|never|not|except|dont|agar|if)\b|नहीं|मत\s/iu.test(body))return null;
-  const begin=/\b(?:listing|list karo|add room|list room|new pg)\b|लिस्टिंग/iu.test(body) && !/\b(?:pause|publish|republish|hide)\b/i.test(body);
+  const command=draftCommand(body);
+  const begin=command==="begin";
   const confirm=/^(SAVE ROOM|CANCEL DRAFT) ([\da-f]{8})$/i.exec(body);
-  if(!begin&&!confirm&&!pin&&!/^(?:property\s*[:=]|rent|per bed|rooms? \d|whole room|total rent|boys|girls|anyone|deposit|bijli|electricity|wifi|do beds|[1-9]\d? beds|किराया|प्रति बेड)/iu.test(body))return null;
+  if(!command&&!confirm&&!pin)return null;
   const db=await getAdmin(),f=flows(db,user,"landlord");
   const old=await f.read<PgDraft>("draft");
   if(!old&&!begin&&!confirm)return null;

@@ -35,7 +35,7 @@ function Page() {
           <Link to="/tenant/$tenantId/documents" params={{tenantId}}>Verify identity with a document</Link>
           <Link to="/myr/bookings">My booking requests</Link>
         </nav>
-        <WhatsAppLinkCard />
+        <WhatsAppLinkCard role="tenant" />
       <ProfileEmail />
         <AccountSettings onSignedOutTo="/tenant/login" />
       </div>
