@@ -7,12 +7,12 @@
   "redirects": [
     {
       "source": "/downloads/tenant.apk",
-      "destination": "https://github.com/arpitilu59-star/Rentalos/releases/download/android-1.5.5/RentalOS-1.5.5.apk",
+      "destination": "https://github.com/arpitilu59-star/Rentalos/releases/download/android-1.5.6/RentalOS-1.5.6.apk",
       "permanent": false
     },
     {
       "source": "/downloads/landlord.apk",
-      "destination": "https://github.com/arpitilu59-star/Rentalos/releases/download/android-1.5.5/RentalOS-Partner-1.5.5.apk",
+      "destination": "https://github.com/arpitilu59-star/Rentalos/releases/download/android-1.5.6/RentalOS-Partner-1.5.6.apk",
       "permanent": false
     }
   ],

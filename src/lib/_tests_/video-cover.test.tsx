@@ -125,3 +125,25 @@ it("respects data saver when a card requests preloading", async () => {
   expect(calls.id).not.toHaveBeenCalled();
   expect(container.querySelector("video")).toBeNull();
 });
+
+it("shows a verified room photo when no video is available", async () => {
+  calls.id.mockResolvedValueOnce({id:null, assets:{url:null,previewUrl:null,posterUrl:"/verified.jpg"}});
+  await act(async () => root.render(<LiveFeedCover target={{kind:"room",id:"photo"}}/>));
+  expect(container.querySelector("img")?.getAttribute("src")).toBe("/verified.jpg");
+  expect(container.querySelector("video")).toBeNull();
+  expect(calls.url).not.toHaveBeenCalled();
+});
+it("presents an explicit placeholder for an empty listing without showing other properties", async () => {
+  calls.id.mockResolvedValueOnce({id:null});
+  await act(async () => root.render(<LiveFeedCover target={{kind:"room",id:"empty"}}/>));
+  expect(container.textContent).toContain("No room photos yet");
+  expect(container.querySelector("video,img")).toBeNull();
+});
+it("gets a full walkthrough and its verification date together", async () => {
+  const verified=vi.fn();
+  calls.id.mockResolvedValueOnce({id:"vid",verifiedAt:"2026-12-01",assets:{url:"/full.mp4",previewUrl:"/clip.mp4",posterUrl:null}});
+  await act(async () => root.render(<LiveFeedCover mode="full" target={{kind:"room",id:"verified"}} onVerification={verified}/>));
+  expect(verified).toHaveBeenCalledWith("2026-12-01");
+  expect(calls.id).toHaveBeenCalledTimes(1);
+  expect(calls.url).not.toHaveBeenCalled();
+});

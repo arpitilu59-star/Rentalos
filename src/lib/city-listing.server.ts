@@ -3,6 +3,7 @@
  * purpose (not service-role): row-level security decides what is public, exactly as in browse.
  * Never selects landlord or tenant personal data.
  */
+import { nonResidential, unitNumber } from "./property-types";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { cityFromSlug, groupCities, isKnownCity, slugifyCity } from "@/lib/cities";
@@ -69,6 +70,7 @@ export async function loadCityPage(slugInput: string): Promise<CityPageData | nu
     )
     .eq("is_public", true)
     .eq("myr_available", true)
+    .eq("properties.is_public_listing", true)
     .or(`myr_city.ilike.${pattern},city.ilike.${pattern}`, { foreignTable: "properties" })
     .order("rent_amount", { ascending: true })
     .limit(200);
@@ -83,6 +85,7 @@ export async function loadCityPage(slugInput: string): Promise<CityPageData | nu
     .select("properties!inner(myr_city, city)")
     .eq("is_public", true)
     .eq("myr_available", true)
+    .eq("properties.is_public_listing", true)
     .limit(2000);
   const otherCities = groupCities(
     ((all ?? []) as unknown as Array<{ properties: { myr_city: string | null; city: string | null } | null }>).map(
@@ -115,7 +118,7 @@ export async function loadCityPage(slugInput: string): Promise<CityPageData | nu
     localities,
     rooms: rows.slice(0, 24).map((r) => ({
       id: r.id,
-      title: `${r.properties?.name ?? "Room"} · Room ${r.room_number}`,
+      title: `${r.properties?.name ?? "Property"} · ${nonResidential(r.properties?.property_type) ? "Unit" : "Room"} ${unitNumber(r.room_number)}`,
       rent: Number(r.rent_amount),
       type: r.properties?.property_type ?? null,
       locality: (r.properties?.myr_address || r.properties?.address || "").split(",")[0].trim() || null,
@@ -133,6 +136,7 @@ export async function loadSitemapData() {
     .select("id, updated_at, properties!inner(myr_city, city)")
     .eq("is_public", true)
     .eq("myr_available", true)
+    .eq("properties.is_public_listing", true)
     .order("updated_at", { ascending: false })
     .limit(5000);
   const rows = (data ?? []) as unknown as Array<{

@@ -1,4 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { KNOWN_CITIES, slugifyCity } from "@/lib/cities";
+import photos from "@/lib/city-photos.json";
+import { getAvailableRentalCities } from "@/lib/city-listing.functions";
 import { supportWhatsAppUrl } from "@/lib/support";
 export function Symbols({ subpage = false }: { subpage?: boolean }) {
   return (
@@ -91,84 +95,7 @@ export function Stories() {
           </a>
         </div>
       </section>
-      <section className="wrap block city reveal" id="cities">
-        <div className="heading">
-          <h2>
-            Explore <em>cities.</em>
-          </h2>
-          <a
-            className="text"
-            href="#directory"
-            onClick={() => {
-              const el = document.querySelector<HTMLDetailsElement>("#directory details");
-              if (el) el.open = true;
-            }}
-          >
-            All cities
-          </a>
-        </div>
-        <div className="cityrow">
-          <a className="citybox" href="/rooms-in/jaipur">
-            <img alt="Hawa Mahal" loading="lazy" src="/rental-life/jaipur.webp" />
-            <span>
-              <b>Jaipur</b>
-              <small>Browse rooms</small>
-            </span>
-          </a>
-          <a className="citybox" href="/rooms-in/delhi">
-            <img alt="India Gate" loading="lazy" src="/rental-life/delhi.webp" />
-            <span>
-              <b>Delhi</b>
-              <small>Upcoming</small>
-            </span>
-          </a>
-          <a className="citybox" href="/rooms-in/mumbai">
-            <img alt="Gateway of India" loading="lazy" src="/rental-life/mumbai.webp" />
-            <span>
-              <b>Mumbai</b>
-              <small>Upcoming</small>
-            </span>
-          </a>
-          <a className="citybox" href="/rooms-in/bengaluru">
-            <img alt="Vidhana Soudha" loading="lazy" src="/rental-life/bengaluru.webp" />
-            <span>
-              <b>Bengaluru</b>
-              <small>Upcoming</small>
-            </span>
-          </a>
-        </div>
-        <details className="credits">
-          <summary>Landmark photo credits</summary>
-          <p>
-            <a href="https://commons.wikimedia.org/wiki/File:East_facade_Hawa_Mahal_Jaipur_from_ground_level_(July_2022)_-_img_01.jpg">
-              Hawa Mahal
-            </a>{" "}
-            · Chainwit. · <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>{" "}
-            · cropped for display
-          </p>
-          <p>
-            <a href="https://commons.wikimedia.org/wiki/File:India_Gate_front.jpg">India Gate</a> ·
-            AKS.9955 · <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a> ·
-            cropped for display
-          </p>
-          <p>
-            <a href="https://commons.wikimedia.org/wiki/File:Gateway_of_India_,_Mumbai,_India.jpg">
-              Gateway of India
-            </a>{" "}
-            · Sachinyadav99990 ·{" "}
-            <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a> · cropped for
-            display
-          </p>
-          <p>
-            <a href="https://commons.wikimedia.org/wiki/File:Lighting_of_Vidhana_Soudha.jpg">
-              Vidhana Soudha
-            </a>{" "}
-            · Yashaswi.jayakumar ·{" "}
-            <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a> · cropped for
-            display
-          </p>
-        </details>
-      </section>
+      <CityRail />
     </>
   );
 }
@@ -673,6 +600,127 @@ export function Journey() {
           </a>
         </div>
       </div>
+    </section>
+  );
+}
+
+const featuredCities = KNOWN_CITIES.slice(0, 10).map((city) => ({
+  city,
+  slug: slugifyCity(city),
+  photo: photos.find((p) => p.city === city),
+}));
+function CityRail() {
+  const rail = useRef<HTMLDivElement>(null);
+  const { data: available } = useQuery({
+    queryKey: ["public-rental-cities"],
+    queryFn: () => getAvailableRentalCities(),
+    staleTime: 300000,
+    retry: 1,
+  });
+  function slide(direction: number) {
+    const row = rail.current;
+    if (!row || !row.firstElementChild) return;
+    const step =
+      row.firstElementChild.getBoundingClientRect().width +
+      parseFloat(getComputedStyle(row).columnGap);
+    row.scrollBy({
+      left: direction * step * Math.max(1, Math.round(row.clientWidth / step)),
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  }
+  return (
+    <section className="wrap block city reveal" id="cities">
+      <div className="heading">
+        <h2>
+          Explore <em>cities.</em>
+        </h2>
+        <div className="controls">
+          <button
+            type="button"
+            className="outline"
+            aria-label="Previous cities"
+            onClick={() => slide(-1)}
+          >
+            ←
+          </button>
+          <button
+            type="button"
+            className="outline"
+            aria-label="Next cities"
+            onClick={() => slide(1)}
+          >
+            →
+          </button>
+          <a
+            className="text"
+            href="#directory"
+            onClick={() => {
+              const el = document.querySelector<HTMLDetailsElement>("#directory details");
+              if (el) el.open = true;
+            }}
+          >
+            All cities
+          </a>
+        </div>
+      </div>
+      <div className="cityrow" ref={rail}>
+        {featuredCities.map(({ city, slug, photo }, index) => (
+          <a className="citybox" key={slug} href={"/rooms-in/" + slug}>
+            <img
+              alt={photo?.landmark ?? city}
+              loading="lazy"
+              decoding="async"
+              src={(index < 4 ? "/rental-life/" : "/cities/") + slug + ".webp"}
+            />
+            <span>
+              <b>{city}</b>
+              <small>{available && !available.includes(slug) ? "Upcoming" : "Browse rooms"}</small>
+            </span>
+          </a>
+        ))}
+      </div>
+      <details className="credits">
+        <summary>Landmark photo credits</summary>
+        <p>
+          <a href="https://commons.wikimedia.org/wiki/File:East_facade_Hawa_Mahal_Jaipur_from_ground_level_(July_2022)_-_img_01.jpg">
+            Hawa Mahal
+          </a>{" "}
+          · Chainwit. · <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a> ·
+          cropped for display
+        </p>
+        <p>
+          <a href="https://commons.wikimedia.org/wiki/File:India_Gate_front.jpg">India Gate</a> ·
+          AKS.9955 · <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a> ·
+          cropped for display
+        </p>
+        <p>
+          <a href="https://commons.wikimedia.org/wiki/File:Gateway_of_India_,_Mumbai,_India.jpg">
+            Gateway of India
+          </a>{" "}
+          · Sachinyadav99990 ·{" "}
+          <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a> · cropped for
+          display
+        </p>
+        <p>
+          <a href="https://commons.wikimedia.org/wiki/File:Lighting_of_Vidhana_Soudha.jpg">
+            Vidhana Soudha
+          </a>{" "}
+          · Yashaswi.jayakumar ·{" "}
+          <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a> · cropped for
+          display
+        </p>
+        {featuredCities.slice(4).map(
+          ({ city, photo }) =>
+            photo && (
+              <p key={city}>
+                <a href={photo.source}>{photo.landmark}</a> · {photo.artist || "Wikimedia Commons"}{" "}
+                ·{" "}
+                {photo.licenseUrl ? <a href={photo.licenseUrl}>{photo.license}</a> : photo.license}{" "}
+                · cropped for display
+              </p>
+            ),
+        )}
+      </details>
     </section>
   );
 }

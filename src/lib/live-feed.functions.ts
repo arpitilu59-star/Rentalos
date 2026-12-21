@@ -254,6 +254,9 @@ export const getCoverVideoId = createServerFn({ method: "GET" })
         import("@/integrations/supabase/client.server"), import("./video-processing.server"),
       ]);
       assets = await signVideoAssets(supabaseAdmin,row);
+    } else if (!row && data.withAssets && data.target.kind === "room") {
+      const { verifiedPhotoCover } = await import("./room-cover.server");
+      assets = await verifiedPhotoCover(data.target.id, supabasePublic);
     }
     return {
       assets,

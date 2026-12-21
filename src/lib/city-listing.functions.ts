@@ -27,6 +27,7 @@ export const getAvailableRentalCities = createServerFn({ method: "GET" }).handle
       .select("properties!inner(myr_city,city)")
       .eq("is_public", true)
       .eq("myr_available", true)
+      .eq("properties.is_public_listing", true)
       .order("id")
       .range(from, from + pageSize - 1);
     if (error) throw new Error("City availability could not be loaded.");

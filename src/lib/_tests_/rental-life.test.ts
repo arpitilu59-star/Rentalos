@@ -16,6 +16,12 @@ it("ships the local editorial images and fonts referenced by the landing page", 
       .map(source)
       .join("\n")
       .match(/\/rental-life\/[A-Za-z_0-9-]+\.(webp|woff)/g) ?? [];
+  // The rail builds its public URLs from city slugs at runtime.
+  for (const [index, city] of KNOWN_CITIES.entries()) {
+    const name = slugifyCity(city) + ".webp";
+    expect(existsSync("public/cities/" + name), name).toBe(true);
+    if (index < 4) files.push("/rental-life/" + name);
+  }
   expect(new Set(files).size).toBeGreaterThan(10);
   for (const file of files) expect(existsSync("public" + file), file).toBe(true);
 });

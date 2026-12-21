@@ -444,10 +444,11 @@ export async function roomVideo(roomId: string) {
   const a = await admin();
   const { data: room } = await a
     .from("rooms")
-    .select("id, is_public, myr_available")
+    .select("id, is_public, myr_available, properties!inner(is_public_listing)")
+    .eq("properties.is_public_listing",true)
     .eq("id", roomId)
     .maybeSingle();
-  if (!room || !room.is_public) return { url: null as string | null };
+  if (!room || !room.is_public || !room.myr_available) return { url: null as string | null };
   const { data: row } = await a
     .from("live_feed_videos")
     .select("playback_path, preview_path, poster_path, processing_status, expires_at")
@@ -458,7 +459,10 @@ export async function roomVideo(roomId: string) {
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (!row) return { url: null as string | null };
+  if (!row) {
+    const { verifiedPhotoCover } = await import("./room-cover.server");
+    return verifiedPhotoCover(roomId);
+  }
   const { signVideoAssets } = await import("./video-processing.server");
   return signVideoAssets(a, row);
 }

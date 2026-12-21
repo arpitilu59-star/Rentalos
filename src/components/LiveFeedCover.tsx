@@ -1,3 +1,4 @@
+import { RoomMediaPlaceholder } from "./RoomMediaPlaceholder";
 import { recordRoomEvent } from "@/lib/room-engagement";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -21,6 +22,7 @@ type Props = {
   priority?: boolean;
   /** Warm a short public preview on first arrival, before the first scroll. */
   preloadPreview?: boolean;
+  onVerification?: (at: string | null) => void;
   expandOnClick?: boolean;
 };
 
@@ -33,13 +35,14 @@ export function LiveFeedCover({
   mode = "preview",
   priority = false,
   preloadPreview = false,
+  onVerification,
   expandOnClick = true,
 }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const getId = useServerFn(getCoverVideoId),
     getUrl = useServerFn(getVerifiedVideoUrl);
-  const api = useRef({ getId, getUrl });
-  api.current = { getId, getUrl };
+  const api = useRef({ getId, getUrl, onVerification });
+  api.current = { getId, getUrl, onVerification };
   const [preparing, setPreparing] = useState(false);
   useEffect(() => {
     if (!preloadPreview || mode !== "preview" || window.scrollY > window.innerHeight) return;
@@ -143,14 +146,18 @@ export function LiveFeedCover({
         return;
       const serial = ++request;
       try {
-        const { id, assets: signed } = await api.current.getId({
+        const {
+          id,
+          assets: signed,
+          verifiedAt,
+        } = await api.current.getId({
           data: { target: { kind: target.kind, id: target.id }, withAssets: true },
         });
-        const assets = id
-          ? (signed ?? (await api.current.getUrl({ data: { id } })))
-          : { ...EMPTY_VIDEO_ASSETS };
+        const assets =
+          signed ?? (id ? await api.current.getUrl({ data: { id } }) : { ...EMPTY_VIDEO_ASSETS });
         if (cancelled || serial !== request) return;
-        resolved.current = { key, at: id && assets.url ? Date.now() : 0, retry };
+        api.current.onVerification?.(id && assets.url ? (verifiedAt ?? null) : null);
+        resolved.current = { key, at: assets.url || assets.posterUrl ? Date.now() : 0, retry };
         setState((old) => ({
           key,
           id,
@@ -253,7 +260,10 @@ export function LiveFeedCover({
             </div>
           </div>
         ) : (
-          !poster && (
+          !poster &&
+          (target.kind === "room" ? (
+            <RoomMediaPlaceholder loading={!current.loaded} />
+          ) : (
             <div className="absolute inset-0 grid place-items-center text-muted-foreground text-xs p-3">
               {!current.loaded && near ? (
                 <span role="status">Loading video...</span>
@@ -264,7 +274,7 @@ export function LiveFeedCover({
                 </span>
               )}
             </div>
-          )
+          ))
         )}
         {source && (
           <div className="pointer-events-none absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-black/70 text-white text-[10px]">

@@ -1,4 +1,6 @@
-import { BrandWordmark } from "@/components/BrandWordmark";
+import { SiteNavbar } from "@/components/SiteNavbar";
+import { LiveFeedCover } from "@/components/LiveFeedCover";
+import photos from "@/lib/city-photos.json";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { MapPin } from "lucide-react";
 import { getCityPage } from "@/lib/city-listing.functions";
@@ -71,10 +73,11 @@ export const Route = createFileRoute("/rooms-in/$city")({
 function CityPage() {
   const d = Route.useLoaderData();
   const about = cityAbout(d.city);
+  const place = photos.find((p) => slugifyCity(p.city) === slugifyCity(d.city));
   const faq: Array<[string, string]> = [
     [
       `How do I find a room for rent in ${d.city}?`,
-      `Browse the ${d.city} listings on this page, open a room to see photos, rent, deposit, amenities and the owner's rental terms, then send a booking request. You deal directly with the owner.`,
+      `Browse the ${d.city} listings on this page, open a room to see photos, rent, additional charges, amenities and the owner's rental terms, then send a booking request. You deal directly with the owner.`,
     ],
     [
       "Is there any brokerage on Rentalos?",
@@ -87,24 +90,17 @@ function CityPage() {
   ];
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-card/60 backdrop-blur sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2">
-            <BrandWordmark/>
-          </Link>
-          <Link to="/myr/browse" className="px-3 py-1.5 rounded-md text-sm hover:bg-accent">
-            All rooms
-          </Link>
-        </div>
-      </header>
+      <SiteNavbar />
 
       <main className="max-w-6xl mx-auto px-4 py-8">
         <nav aria-label="Breadcrumb" className="text-xs text-muted-foreground mb-3">
           <Link to="/" className="hover:underline">Home</Link> /{" "}
           <Link to="/myr/browse" className="hover:underline">Browse</Link> / {d.city}
         </nav>
-        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">
-          Rooms &amp; PGs for rent in {d.city}
+        <section className="grid gap-5 items-center sm:grid-cols-[1.1fr_1fr] mb-7">
+        <div>
+        <h1 className="text-4xl sm:text-5xl tracking-tight">
+          Rooms &amp; PGs for rent in <em className="text-primary">{d.city}</em>
         </h1>
         <p className="text-sm text-muted-foreground mt-2 max-w-2xl">
           {d.total > 0 ? (
@@ -118,7 +114,7 @@ function CityPage() {
               . Talk directly to owners — no brokerage.
             </>
           ) : (
-            <>No rooms are live in {d.city} right now. Owners publish new rooms every day — check back soon.</>
+            <>No rooms are live in {d.city} right now. Check back for new listings.</>
           )}
         </p>
 
@@ -126,20 +122,25 @@ function CityPage() {
           <p className="text-xs text-muted-foreground mt-2">Areas: {d.localities.join(" · ")}</p>
         )}
 
+        </div>
+        {place && <figure>
+          <img src={"/cities/"+slugifyCity(d.city)+".webp"} alt={place.landmark} className="rounded-2xl w-full aspect-[2/1] object-cover"/>
+          <figcaption className="mt-2 text-xs text-muted-foreground">
+            <a className="underline" href={place.source}>{place.landmark}</a> · {place.artist || "Wikimedia Commons"} · {place.licenseUrl?<a className="underline" href={place.licenseUrl}>{place.license}</a>:place.license} · cropped
+          </figcaption>
+        </figure>}
+        </section>
         {d.rooms.length > 0 ? (
           <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {d.rooms.map((r) => (
+            {d.rooms.map((r,i) => (
               <Link
                 key={r.id}
                 to="/myr/room/$id"
                 params={{ id: r.id }}
                 className="rounded-2xl bg-card border border-border overflow-hidden hover:shadow-elevated transition"
               >
-                {r.cover ? (
-                  <img src={r.cover} alt={r.title} loading="lazy" className="aspect-[4/3] w-full object-cover" />
-                ) : (
-                  <div className="aspect-[4/3] w-full bg-muted grid place-items-center text-xs text-muted-foreground">No photo</div>
-                )}
+                <LiveFeedCover target={{kind:"room",id:r.id}} alt={r.title} fallback={r.cover}
+                  priority={i<2} preloadPreview={i<2} expandOnClick={false} aspectClass="aspect-[4/3]" />
                 <div className="p-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -150,7 +151,7 @@ function CityPage() {
                     </div>
                     <div className="text-right shrink-0">
                       <div className="font-semibold">{inr(r.rent)}</div>
-                      <div className="text-[10px] text-muted-foreground">/ month</div>
+                      <div className="text-[10px] text-muted-foreground">{r.type==="pg"?"per bed / month":"/ month"}</div>
                     </div>
                   </div>
                   {(r.type || r.amenities.length > 0) && (

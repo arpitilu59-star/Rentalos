@@ -289,6 +289,7 @@ function BrowsePage() {
         .select("properties!inner(myr_city, city)")
         .eq("is_public", true)
         .eq("myr_available", true)
+        .eq("properties.is_public_listing", true)
         .limit(1000);
       setAllCities(
         groupCities(
@@ -330,7 +331,8 @@ function BrowsePage() {
             { count: "exact" },
           )
           .eq("is_public", true)
-          .eq("myr_available", true);
+          .eq("myr_available", true)
+          .eq("properties.is_public_listing", true);
         if (search.city) q = q.or(cityOrFilter(search.city), { foreignTable: "properties" });
         if (search.q) q = q.or(textOrFilter(search.q), { foreignTable: "properties" });
         if (search.type) q = q.eq("properties.property_type", search.type);

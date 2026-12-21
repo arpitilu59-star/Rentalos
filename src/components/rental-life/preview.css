@@ -194,7 +194,7 @@ body:has(.rental-life dialog[open]) {
 }
 .rental-life .logo span {
   position: relative;
-  top: .2em;
+  top: 0.2em;
   margin-left: -3px;
   display: inline-block;
   animation: rl-word 0.76s var(--ease) both;
@@ -2618,11 +2618,9 @@ body:has(.rental-life dialog[open]) {
   width: 100%;
   height: 100%;
 }
-.rental-life .card .scene:has([data-missing="true"]) {
-  aspect-ratio: auto;
-  min-height: 74px;
+.rental-life .listing-cover [role="status"] p {
+  color: inherit;
 }
-.rental-life .listing-cover [role="status"] p { color: inherit; }
 .rental-life .listing-cover svg {
   width: 15px;
   height: 15px;
@@ -2725,5 +2723,40 @@ body:has(.rental-life dialog[open]) {
 @media (prefers-reduced-motion: reduce) {
   html:has(.rental-life) {
     scroll-behavior: auto;
+  }
+}
+
+.rental-life .city .cityrow {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 4px 0 10px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.rental-life .city .citybox {
+  flex: 0 0 calc((100% - 54px) / 4);
+  scroll-snap-align: start;
+}
+.rental-life .city .heading {
+  flex-wrap: wrap;
+  row-gap: 12px;
+}
+.rental-life .city .controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+@media (max-width: 940px) {
+  .rental-life .city .citybox {
+    flex-basis: 38%;
+  }
+}
+@media (max-width: 650px) {
+  .rental-life .city .citybox {
+    flex-basis: 68%;
+  }
+  .rental-life .city .controls button {
+    display: none;
   }
 }

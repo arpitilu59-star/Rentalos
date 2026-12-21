@@ -4,7 +4,6 @@ import { bedSummary } from "@/lib/property-types";
 import {Places} from "@/components/Places";
 import {RentalCost} from "@/components/RentalCost";
 import { nonResidential, propertySummary } from "@/lib/property-types";
-import { recordRoomEvent } from "@/lib/room-engagement";
 import { RoomSaveButton } from "@/components/RoomSaveButton";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -15,7 +14,6 @@ import { getPublicTerms } from "@/lib/terms.functions";
 import { TermsGate, type GateValue } from "@/components/terms/TermsGate";
 import { PublicTermsSection } from "@/components/terms/PublicTermsSection";
 import type { Terms } from "@/lib/terms/schema";
-import { getCoverVideoId } from "@/lib/live-feed.functions";
 import { reportMismatch, listRoomReviews } from "@/lib/trust.functions";
 import {
   ArrowLeft,
@@ -164,7 +162,6 @@ const formatDate = (iso: string) =>
 function RoomDetail() {
   const { id } = Route.useParams();
   const nav = useNavigate();
-  const getVideoMeta = useServerFn(getCoverVideoId);
   const doReport = useServerFn(reportMismatch);
 
   const doListReviews = useServerFn(listRoomReviews);
@@ -174,23 +171,7 @@ function RoomDetail() {
   const [verifiedAt, setVerifiedAt] = useState<string | null>(null);
   const [showReport, setShowReport] = useState(false);
 
-  useEffect(() => {
-    let active=true;
-    setVerifiedAt(null);
-    void getVideoMeta({data:{target:{kind:"room",id}}}).then(meta=>{
-      if(active && meta.id)setVerifiedAt(meta.verifiedAt);
-    }).catch(()=>{});
-    return ()=>{active=false};
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
-
-  useEffect(() => {
-    if (!r) return;
-    const timer = setTimeout(() => {
-      if (!document.hidden) void recordRoomEvent(id, "view");
-    }, 3000);
-    return () => clearTimeout(timer);
-  }, [id, r]);
+  useEffect(() => setVerifiedAt(null),[id]);
 
   const onBook = async () => {
     const {
@@ -217,7 +198,7 @@ function RoomDetail() {
       </div>
     );
 
-  const photos = Array.isArray(r.myr_photos) ? (r.myr_photos as string[]) : [];
+  const photos = Array.isArray(r.myr_photos) ? r.myr_photos.filter((p):p is string=>typeof p==="string" && /^https:\/\//i.test(p)) : [];
   const location =
     r.properties?.myr_address ||
     r.properties?.address ||
@@ -243,39 +224,43 @@ function RoomDetail() {
       </header>
 
       <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
-        <div className="grid grid-cols-4 gap-2 rounded-2xl overflow-hidden">
-          <div className="col-span-4 md:col-span-2 row-span-2 rounded-xl overflow-hidden">
+        <div className="grid md:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] gap-6 md:gap-10 items-start">
+          <div className="min-w-0 space-y-3">
             <LiveFeedCover
+              key={r.id}
               target={{ kind: "room", id: r.id }}
               fallback={photos[0] || null}
               alt={r.properties?.name || undefined}
-              aspectClass="aspect-[4/5]"
+              aspectClass="aspect-[4/5] max-h-[68dvh] w-full"
+              className="rounded-3xl data-[missing=true]:aspect-[1.5]"
               mode="full"
+              priority
+              onVerification={setVerifiedAt}
             />
+            {photos.length>0 && <div className="flex gap-2 overflow-x-auto snap-x">
+              {photos.map((p,i) => (
+                <a href={p} target="_blank" rel="noreferrer" key={i} className="shrink-0 snap-start w-32 aspect-[4/3] bg-muted overflow-hidden rounded-xl">
+                  <img src={p} alt={"Room photo "+(i+1)} loading="lazy" className="w-full h-full object-cover" />
+                </a>
+              ))}
+            </div>}
+            <LivePhotoStrip key={r.id} roomId={r.id} />
           </div>
-          {photos.slice(1, 5).map((p, i) => (
-            <div key={i} className="aspect-square bg-muted hidden md:block">
-              <img src={p} alt="" className="w-full h-full object-cover" />
-            </div>
-          ))}
-        </div>
-
-        <LivePhotoStrip roomId={r.id} />
-
+          <div className="space-y-5 min-w-0">
         {roomProfileLabel(r) && (
           <div className="inline-flex items-center rounded-full bg-primary/10 text-primary text-sm font-medium px-3 py-1">
             {roomProfileLabel(r)}
           </div>
         )}
 
-        <div className="flex items-start justify-between gap-3">
+        <div className="space-y-4">
           <div>
             {r.properties?.property_type && (
               <div className="text-xs uppercase tracking-wide text-primary font-medium">
                 {propertySummary(r.properties.property_type,r.properties.listing_details)}
               </div>
             )}
-            <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">
+            <h1 className="text-3xl md:text-4xl mt-1 break-words">
               {r.properties?.name} · {nonResidential(r.properties?.property_type) ? "Unit" : "Room"} {unitNumber(r.room_number)}
             </h1>
             {location && (
@@ -284,7 +269,7 @@ function RoomDetail() {
               </div>
             )}
           </div>
-          <div className="text-right shrink-0">
+          <div className="space-y-1">
             <div className="text-2xl font-semibold">{formatINR(Number(r.rent_amount))}{r.properties?.property_type==="pg" && " per bed"}</div>
             {r.properties?.property_type==="pg" && <p className="text-sm">{bedSummary(r.capacity,r.occupied_count)} · {formatINR(r.capacity*r.rent_amount)} for all beds</p>}
             <div className="text-xs text-muted-foreground">per month</div>
@@ -292,8 +277,7 @@ function RoomDetail() {
             {verifiedAt ? (
               <>
                 <div className="mt-2 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-accent text-xs">
-                  <ShieldCheck className="size-3 text-primary" /> Verified — watch the full room
-                  video above
+                  <ShieldCheck className="size-3 text-primary" /> Verified room video
                 </div>
                 <div className="text-[10px] text-muted-foreground mt-1">
                   Last verified on {formatDate(verifiedAt)}
@@ -308,6 +292,8 @@ function RoomDetail() {
         </div>
 
         <RentalCost room={r}/>
+          </div>
+        </div>
         {/* #9 — money-back guarantee, policy text only */}
         <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 flex items-start gap-2.5 text-xs">
           <Wallet className="size-4 text-primary shrink-0 mt-0.5" />

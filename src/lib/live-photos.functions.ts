@@ -145,6 +145,7 @@ export const listRoomLivePhotos = createServerFn({ method: "GET" })
       .select("id, storage_path, created_at")
       .eq("room_id", data.roomId)
       .eq("verification_status", "verified")
+      .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: true })
       .limit(12);
     return (rows ?? []).map((r: { id: string; storage_path: string; created_at: string }) => ({
