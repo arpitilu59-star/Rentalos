@@ -8,7 +8,7 @@ let row:Pending | null = null;
 const { ask, reply, rpc, db } = vi.hoisted(()=>({
   ask:vi.fn(),reply:vi.fn(),rpc:vi.fn(),db:vi.fn(),
 }));
-vi.mock("../device.server",()=>({consumeActivation:async(_:string,b:{phone:string})=>({role:"tenant",key:"fixture",phone:b.phone})}));
+vi.mock("../device.server",()=>({consumeActivation:async(_:string,b:{phone:string})=>({role:"tenant",key:"fixture",version:15,phone:b.phone})}));
 vi.mock("../db",()=>({getAdmin:db}));
 vi.mock("../meta-client",()=>({
   isMetaConfigured:()=>true,sendPairingQuestion:ask,sendTextMessage:reply
@@ -21,7 +21,7 @@ beforeEach(()=>{
   vi.resetAllMocks();
   ask.mockResolvedValue({ok:true,mocked:false});
   rpc.mockImplementation((name,args)=>{
-    if(name==="wa_pair_device"){
+    if(name==="wa_pair_device_version" && args._version===15){
       row={user_id:args._user,phone:args._phone,challenge_id:args._id,code_hash:"awaiting-chat",
         attempts:0,sent_at:new Date().toISOString()};
       return {data:true};

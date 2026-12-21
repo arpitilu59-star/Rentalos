@@ -1,5 +1,5 @@
 import { unitNumber } from "@/lib/property-types";
-import { locationSearch, bedSummary } from "@/lib/property-types";
+import { bedSummary } from "@/lib/property-types";
 import { nonResidential, PROPERTY_TYPES, propertyName } from "@/lib/property-types";
 import React, { useEffect, useMemo, useState, useRef } from "react";
 import { ActivityIndicator, AppState, FlatList, Pressable, ScrollView, View } from "react-native";
@@ -7,12 +7,12 @@ import { Text, TextInput } from "@/components/Text";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { SkeletonList } from "@/components/Skeleton";
 import { useIsFocused, useRouter } from "expo-router";
-import { supabase } from "@/lib/supabase";
+import { publicRooms } from "@/lib/public-rooms";
 import { Card, Chip, Empty, ErrorText } from "@/components/ui";
 import { useColors, inr, R } from "@/theme";
 import * as Location from "expo-location";
 import { useT } from "@/lib/i18n";
-import { RoomVideoCover, warmRoomCover } from "@/components/RoomVideo";
+import { RoomVideoCover, warmRoomCover, PreloadPreview } from "@/components/RoomVideo";
 import { Heart } from "@/components/Heart";
 
 const km = (a: number, b: number, c: number, d: number) => {
@@ -37,7 +37,7 @@ export default function Explore() {
     return () => listener.remove();
   }, []);
   const [visibleRooms, setVisibleRooms] = useState<Set<string>>(new Set());
-  const viewability = useRef({ itemVisiblePercentThreshold: 60, minimumViewTime: 180 }).current;
+  const viewability = useRef({ itemVisiblePercentThreshold: 60, minimumViewTime: 50 }).current;
   const viewableChanged = useRef(
     ({ viewableItems }: { viewableItems: Array<{ item: RoomRow }> }) => {
       setVisibleRooms(new Set(viewableItems.map(({ item }) => item.id)));
@@ -45,6 +45,7 @@ export default function Explore() {
   ).current;
   const [city, setCity] = useState("");
   const [applied, setApplied] = useState("");
+  const [filtersOpen,setFiltersOpen] = useState(false);
   const [type,setType] = useState<string|null>(null);
   const [occ, setOcc] = useState<string | null>(null);
   const [size, setSize] = useState<string | null>(null);
@@ -78,35 +79,7 @@ export default function Explore() {
     return () => clearTimeout(t);
   }, [city]);
 
-  const PAGE = 20;
-  const q = useInfiniteQuery({
-    queryKey: ["rooms", applied, occ, size,type],
-    initialPageParam: 0,
-    getNextPageParam: (last: RoomRow[], all) =>
-      last.length === PAGE ? all.length * PAGE : undefined,
-    queryFn: async ({ pageParam, signal }) => {
-      let s = supabase
-        .from("rooms")
-        .select(
-          "id, room_number, capacity, occupied_count, rent_amount, occupant_type, room_size, myr_photos, properties!inner(name, property_type, myr_city, city, myr_cover_photos, verification_status, myr_lat, myr_lng, latitude, longitude)",
-        )
-        .eq("is_public", true)
-        .eq("myr_available", true)
-        .eq("properties.is_public_listing",true)
-        .order("rent_amount", { ascending: true })
-        .order("id")
-        .range(pageParam, pageParam + PAGE - 1);
-      if (applied) {
-        s = s.or(locationSearch(applied), { foreignTable: "properties" });
-      }
-      if (type) s = s.eq("properties.property_type",type);
-      if (occ) s = s.in("occupant_type", [occ, "anyone"]);
-      if (size) s = s.eq("room_size", size);
-      const { data, error } = await s.abortSignal(signal);
-      if (error) throw new Error(error.message);
-      return (data ?? []) as unknown as RoomRow[];
-    },
-  });
+  const q = useInfiniteQuery(publicRooms(applied,occ,size,type));
 
   const { rooms, distances } = useMemo(() => {
     const rooms = q.data?.pages.flat() ?? [];
@@ -123,6 +96,11 @@ export default function Explore() {
     return { rooms, distances };
   }, [q.data, me]);
   const cache = useQueryClient();
+  const nextIndex = useMemo(() => {
+    if (!visibleRooms.size) return 0;
+    for (let i = rooms.length - 1; i >= 0; --i) if (visibleRooms.has(rooms[i].id)) return i + 1;
+    return 0;
+  }, [rooms,visibleRooms]);
   useEffect(() => {
     if (!focused || !foreground || !visibleRooms.size) return;
     let last = -1;
@@ -131,13 +109,21 @@ export default function Explore() {
     const next = rooms.slice(last + 1, last + 3);
     const timer = setTimeout(() => {
       for (const r of next) void warmRoomCover(cache, r.id, cover(r));
-    }, 220);
+    }, 90);
     return () => clearTimeout(timer);
   }, [cache, focused, foreground, rooms, visibleRooms]);
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ padding: 16, paddingBottom: 6, gap: 10 }}>
+      {focused && foreground && rooms[nextIndex] && <PreloadPreview roomId={rooms[nextIndex].id} />}
+      <View style={{ paddingHorizontal: 16, paddingTop:8, paddingBottom: 4, gap: 10 }}>
+        <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8}}>
+          <Text editorial numberOfLines={1} style={{flex:1,color:c.text,fontSize:26,letterSpacing:-1}}>{t("Explore")}{applied ? " " + applied : ""}</Text>
+          <Pressable accessibilityRole="button" accessibilityState={{expanded:filtersOpen}} onPress={()=>setFiltersOpen(!filtersOpen)}
+            style={{minHeight:44,paddingHorizontal:10,justifyContent:"center"}}>
+            <Text style={{fontWeight:"700",color:c.primary}}>{t("Filters")} {filtersOpen ? "−" : "+"}{[type,occ,size].filter(Boolean).length || ""}</Text>
+          </Pressable>
+        </View>
         <TextInput
           value={city}
           onChangeText={setCity}
@@ -152,6 +138,7 @@ export default function Explore() {
             color: c.text,
           }}
         />
+        {filtersOpen && <>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           <Chip label={me ? "📍 Near me ✓" : "📍 Near me"} active={!!me} onPress={nearMe} />
           {PROPERTY_TYPES.map(key=><Chip key={key} label={propertyName(key)} active={type===key}
@@ -175,6 +162,7 @@ export default function Explore() {
             />
           ))}
         </ScrollView>}
+        </>}
       </View>
       <ErrorText error={q.error ?? (locErr ? new Error(locErr) : null)} />
       <FlatList
@@ -222,15 +210,15 @@ export default function Explore() {
                   <Heart roomId={r.id} style={{ position: "absolute", right: 10, top: 10 }} />
                 </View>
                 <View style={{ padding: 14 }}>
-                  <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
+                  <View style={{backgroundColor:c.hero, paddingHorizontal:16,paddingVertical:14,borderRadius:14,gap:5,marginBottom:9}}>
                     <Text
-                      style={{ color: c.text, fontWeight: "700", fontSize: 16, flex: 1 }}
+                      style={{ color: c.heroText, fontWeight: "500", fontSize: 15 }}
                       numberOfLines={1}
                     >
                       {r.properties?.name} · {t(propertyName(r.properties?.property_type)||"Room")} {unitNumber(r.room_number)}
                     </Text>
-                    <Text style={{ color: c.primary, fontWeight: "800", fontSize: 16 }}>
-                      {inr(r.rent_amount)}{r.properties?.property_type==="pg" && " / "+t("bed")}
+                    <Text style={{ color: c.heroText, fontWeight: "800", fontSize: 23 }}>
+                      {inr(r.rent_amount)} / {t("month")}{r.properties?.property_type==="pg" && " · "+t("Per bed")}
                     </Text>
                   </View>
                   {r.properties?.property_type==="pg" && <Text style={{color:c.primary}}>{bedSummary(r.capacity,r.occupied_count,t)}</Text>}

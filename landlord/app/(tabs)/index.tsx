@@ -122,7 +122,7 @@ export default function HomeTab() {
     >
       <View>
         <Text style={{ color: c.muted }}>Namaste</Text>
-        <Text style={{ color: c.text, fontSize: 30, fontWeight: "800", letterSpacing: -0.8 }}>
+        <Text editorial style={{ color: c.text, fontSize: 30, fontWeight: "800", letterSpacing: -0.8 }}>
           {me.data?.name ?? "Landlord"}
         </Text>
       </View>
@@ -131,6 +131,25 @@ export default function HomeTab() {
         <SkeletonList n={3} height={80} />
       ) : (
         <>
+          <Pressable accessibilityRole="button" onPress={() => router.push("/money" as never)} style={{backgroundColor:c.hero, borderRadius:18, padding:20, gap:6}}>
+            <Text style={{color:c.heroMuted, fontSize:15}}>Is mahine collect hua</Text>
+            <Text style={{color:c.heroText, fontSize:32, fontWeight:"700",letterSpacing:-1}}>{inr(d.collected)}</Text>
+          </Pressable>
+          <View style={{marginBottom:8}}>
+            {([
+              ["Bhare / khali beds",d.filled+" / "+d.vacant,"/tenants"],
+              ["Booking requests",String(d.pending.bookings),"/requests"],
+              ["Verify payments",String(d.pending.payments),"/money"],
+              ["Maintenance",String(d.pending.tickets),"/requests"],
+            ] as const).map(([label,value,dest])=>(
+              <Pressable key={label} accessibilityRole="button" onPress={()=>router.push(dest as never)}
+                style={{flexDirection:"row",alignItems:"center",gap:12,minHeight:52,paddingVertical:10,borderBottomWidth:1,borderBottomColor:c.border}}>
+                <Text style={{flex:1,fontSize:16,color:c.text}}>{label}</Text>
+                <Text style={{fontWeight:"700",fontSize:16,color:c.text}}>{value}</Text>
+                <Ionicons name="chevron-forward" size={15} color={c.muted}/>
+              </Pressable>
+            ))}
+          </View>
           {d.properties === 0 || d.rooms === 0 ? (
             <Card>
               <Text style={{ color: c.text, fontWeight: "800" }}>Shuru karne ke steps</Text>
@@ -163,8 +182,6 @@ export default function HomeTab() {
           )}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
             {stat("Rooms / beds", `${d.rooms} / ${d.beds}`, "/rooms")}
-            {stat("Bhare / khali beds", `${d.filled} / ${d.vacant}`, "/tenants")}
-            {stat("Is mahine collect hua", inr(d.collected), "/money", c.ok)}
             {stat("Baaki rent", inr(d.due), "/money", d.due ? c.warn : c.text)}
           </View>
           {d.upcoming.length ? (

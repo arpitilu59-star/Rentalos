@@ -2,16 +2,16 @@ import React, { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, AppState, Easing, Image, StyleSheet, Text, View } from "react-native";
 import { useColors } from "@/theme";
 
-const mark = require("../../assets/adaptive-icon.png");
+const mark = require("../../assets/editorial/r.webp");
 const partner = true;
 
-export function Brand() {
+export function Brand({ compact = false }: { compact?: boolean }) {
   const c = useColors();
   return (
     <View accessible accessibilityLabel={partner ? "RentalOS Partner" : "RentalOS"} style={styles.row}>
-      <Image source={mark} style={styles.mark} resizeMode="contain" />
-      <Text allowFontScaling={false} style={[styles.suffix, { color: c.primary }]}>entalos</Text>
-      {partner && <Text style={[styles.tag, { color: "#362409", backgroundColor: c.goldLight }]}>Partner</Text>}
+      <Image source={mark} style={[styles.mark, compact && {width: 29, height: 29}]} resizeMode="contain" />
+      <Text allowFontScaling={false} style={[styles.suffix, {color:c.primary}, compact && {top: 3,fontSize:22,letterSpacing:-1.05}]}>entalos</Text>
+      {partner && <Text style={[styles.tag, compact && {fontSize:11,marginLeft:6}, { color: "#362409", backgroundColor: c.goldLight }]}>Partner</Text>}
     </View>
   );
 }
@@ -42,7 +42,7 @@ export function BrandIntro() {
   return (
     <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
       style={[StyleSheet.absoluteFill, styles.row, { opacity, backgroundColor: c.bg, zIndex: 1000 }]}>
-      <Animated.View style={{ width: 68, height: 68, transform: [{ translateX: slide([0, -52, -52, 0]) }] }}>
+      <Animated.View style={{ width: 46, height: 46, transform: [{ translateX: slide([0, -52, -52, 0]) }] }}>
         <View style={styles.clip}>
           <Animated.Text allowFontScaling={false} style={[styles.suffix, { color: c.primary,
             opacity: slide([0, 1, 1, 0]), transform: [{ translateX: slide([-8, 0, 0, -8]) }] }]}>entalos</Animated.Text>
@@ -55,8 +55,8 @@ export function BrandIntro() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", justifyContent: "center" },
-  mark: { height: 68, width: 68, borderRadius: 16 },
-  suffix: { fontWeight: "800", fontSize: 31, letterSpacing: -1.3 },
-  clip: { position: "absolute", left: 68, width: 128, height: 68, overflow: "hidden", justifyContent: "center" },
+  mark: { height: 46, width: 46, borderRadius: 5 },
+  suffix: { top: 6, fontWeight: "800", fontSize: 31, letterSpacing: -1.3 },
+  clip: { position: "absolute", left: 46, width: 128, height: 46, overflow: "hidden", justifyContent: "center" },
   tag: { marginLeft: 10, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, fontWeight: "700" },
 });

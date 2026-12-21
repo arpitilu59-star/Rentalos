@@ -19,6 +19,8 @@ type Props = {
   className?: string;
   mode?: "preview" | "full";
   priority?: boolean;
+  /** Warm a short public preview on first arrival, before the first scroll. */
+  preloadPreview?: boolean;
   expandOnClick?: boolean;
 };
 
@@ -30,6 +32,7 @@ export function LiveFeedCover({
   className = "",
   mode = "preview",
   priority = false,
+  preloadPreview = false,
   expandOnClick = true,
 }: Props) {
   const root = useRef<HTMLDivElement>(null);
@@ -37,10 +40,23 @@ export function LiveFeedCover({
     getUrl = useServerFn(getVerifiedVideoUrl);
   const api = useRef({ getId, getUrl });
   api.current = { getId, getUrl };
+  const [preparing, setPreparing] = useState(false);
+  useEffect(() => {
+    if (!preloadPreview || mode !== "preview" || window.scrollY > window.innerHeight) return;
+    setPreparing(true);
+    const stop = () => setPreparing(false);
+    const timer = window.setTimeout(stop, 12000);
+    window.addEventListener("scroll", stop, { passive: true, once: true });
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("scroll", stop);
+    };
+  }, [preloadPreview, mode]);
   const [near, setNear] = useState(false),
     [inView, setInView] = useState(false);
-  const [reduced, setReduced] = useState(false),
+  const [reduced, setReduced] = useState(true),
     [visible, setVisible] = useState(true);
+  const warm = preloadPreview && mode === "preview" && (preparing || near) && !reduced && visible;
   const [expanded, setExpanded] = useState(false),
     [retry, setRetry] = useState(0);
   const [state, setState] = useState<{
@@ -77,7 +93,8 @@ export function LiveFeedCover({
   useEffect(() => {
     const el = root.current;
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const network = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean } }).connection;
+    const network = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean } })
+      .connection;
     const motion = () => setReduced(mq.matches || network?.saveData === true);
     network?.addEventListener("change", motion);
     const visibility = () => setVisible(!document.hidden);
@@ -95,7 +112,7 @@ export function LiveFeedCover({
         (entries) => {
           setNear(entries[0]?.isIntersecting ?? false);
         },
-        { rootMargin: "260px 240px" },
+        { rootMargin: "600px 320px" },
       );
       viewObserver = new IntersectionObserver(
         (entries) => setInView((entries[0]?.intersectionRatio ?? 0) >= 0.4),
@@ -117,32 +134,33 @@ export function LiveFeedCover({
   // Cache successful lookups briefly on this card only. Always honor upload events.
   // Do not cache a missing video for the entire browser session.
   useEffect(() => {
-    if (!near || !visible) return;
+    if ((!near && !warm) || !visible) return;
     let cancelled = false;
     let request = 0;
     const load = async (force = false) => {
       const last = resolved.current;
-      if (!force && last.key === key && last.retry === retry && Date.now() - last.at < 30000) return;
+      if (!force && last.key === key && last.retry === retry && Date.now() - last.at < 30000)
+        return;
       const serial = ++request;
       try {
         const { id, assets: signed } = await api.current.getId({
-          data: { target: { kind: target.kind, id: target.id }, withAssets:true },
+          data: { target: { kind: target.kind, id: target.id }, withAssets: true },
         });
-        const assets = id ? signed ?? await api.current.getUrl({ data: { id } }) : { ...EMPTY_VIDEO_ASSETS };
+        const assets = id
+          ? (signed ?? (await api.current.getUrl({ data: { id } })))
+          : { ...EMPTY_VIDEO_ASSETS };
         if (cancelled || serial !== request) return;
         resolved.current = { key, at: id && assets.url ? Date.now() : 0, retry };
         setState((old) => ({
-            key,
-            id,
-            // A newly signed URL for the same recording must not remount/reset the player.
-            // Expired URL retries are handled by ResilientVideo; a changed ID replaces media.
-            assets:
-              old.key === key && old.id === id && old.assets.url && assets.url
-                ? old.assets
-                : assets,
-            error: !!id && !assets.url,
-            loaded: true,
-          }));
+          key,
+          id,
+          // A newly signed URL for the same recording must not remount/reset the player.
+          // Expired URL retries are handled by ResilientVideo; a changed ID replaces media.
+          assets:
+            old.key === key && old.id === id && old.assets.url && assets.url ? old.assets : assets,
+          error: !!id && !assets.url,
+          loaded: true,
+        }));
       } catch {
         if (!cancelled && serial === request)
           setState((old) => ({
@@ -166,7 +184,7 @@ export function LiveFeedCover({
       window.removeEventListener("focus", refresh);
       window.removeEventListener("room-video-updated", uploaded);
     };
-  }, [near, visible, key, target.id, target.kind, retry]);
+  }, [near, warm, visible, key, target.id, target.kind, retry]);
 
   const fresh = useCallback(
     async (preview: boolean) => {
@@ -181,7 +199,11 @@ export function LiveFeedCover({
 
   return (
     <>
-      <div ref={root} className={`relative overflow-hidden bg-muted ${aspectClass} ${className}`}>
+      <div
+        ref={root}
+        data-missing={current.loaded && !poster && !source}
+        className={`relative overflow-hidden bg-muted ${aspectClass} ${className}`}
+      >
         {poster && (
           <img
             src={poster}
@@ -192,20 +214,23 @@ export function LiveFeedCover({
             className="absolute inset-0 w-full h-full object-cover"
           />
         )}
-        {source ? (isFull || (near && visible && !reduced)) && (
-          <ResilientVideo
-            key={`${key}:${mode}`}
-            src={source}
-            getFreshUrl={() => fresh(!isFull)}
-            poster={poster}
-            muted={!isFull}
-            loop={!isFull}
-            controls={isFull}
-            onComplete={isFull ? completed : undefined}
-            playing={isFull ? undefined : inView && visible && !reduced && !expanded}
-            ariaLabel={alt ? `Video of ${alt}` : "Room video"}
-            className={`absolute inset-0 w-full h-full ${isFull ? "object-contain bg-black" : "object-cover"}`}
-          />
+        {source ? (
+          (isFull || ((near || warm) && visible && !reduced)) && (
+            <ResilientVideo
+              key={`${key}:${mode}`}
+              src={source}
+              warm={warm}
+              getFreshUrl={() => fresh(!isFull)}
+              poster={poster}
+              muted={!isFull}
+              loop={!isFull}
+              controls={isFull}
+              onComplete={isFull ? completed : undefined}
+              playing={isFull ? undefined : inView && visible && !reduced && !expanded}
+              ariaLabel={alt ? `Video of ${alt}` : "Room video"}
+              className={`absolute inset-0 w-full h-full ${isFull ? "object-contain bg-black" : "object-cover"}`}
+            />
+          )
         ) : current.error ? (
           <div
             className="absolute inset-0 grid place-items-center bg-black/60 text-white text-center p-3"
@@ -257,7 +282,6 @@ export function LiveFeedCover({
             <Play className="size-5" />
           </button>
         )}
-
       </div>
       <Dialog open={expanded} onOpenChange={setExpanded}>
         <DialogContent className="max-w-xl bg-black text-white border-white/20">

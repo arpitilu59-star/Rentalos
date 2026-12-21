@@ -11,8 +11,14 @@ export function SurveyInvitation() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     if (location.hash) return;
-    const timer = setTimeout(() => setReady(true), 900);
-    return () => clearTimeout(timer);
+    // Let visitors see the landing screen and use its search first.
+    const invite = () => {
+      if (window.scrollY < window.innerHeight * 0.6 || location.hash) return;
+      window.removeEventListener("scroll", invite);
+      setReady(true);
+    };
+    window.addEventListener("scroll", invite, { passive: true });
+    return () => window.removeEventListener("scroll", invite);
   }, []);
   const survey = useSurvey();
   const form = survey.data?.form;
@@ -73,7 +79,7 @@ function Invitation({ form }: { form: SurveyForm }) {
   );
 }
 
-export function Community() {
+export function Community({editorial=false}:{editorial?:boolean}={}) {
   const anchor = useRef<HTMLElement>(null);
   const rail = useRef<HTMLDivElement>(null);
   function scroll(direction: number) {
@@ -134,6 +140,31 @@ export function Community() {
   const survey = useSurvey(undefined, near);
   const count = survey.data?.count;
   const form = survey.data?.form;
+  if(editorial)return (
+    <section id="reviews" ref={anchor} className="wrap block reviews reveal">
+      <div className="heading"><h2>RentalOS <em>reviews.</em></h2>
+        <div className="controls">
+          {rows.length>1 && !all && <>
+            <button className="outline" aria-label="Previous reviews" onClick={()=>scroll(-1)}>←</button>
+            <button className="outline" aria-label="Next reviews" onClick={()=>scroll(1)}>→</button>
+          </>}
+          {rows.length>3 && <button className="text" disabled={q.isPlaceholderData} aria-expanded={all} aria-controls="review-rail" onClick={()=>expand(!all)}>{all?"Show fewer reviews":"Read all reviews"}</button>}
+          {q.data?.googleUrl && <a className="text" href={q.data.googleUrl} target="_blank" rel="noreferrer">Review on Google</a>}
+        </div>
+      </div>
+      <div ref={rail} id="review-rail" role="region" aria-label="All RentalOS reviews" tabIndex={0} className={"trio"+(all?" expanded":"")}>
+        {q.isError ? <button className="text" onClick={()=>void q.refetch()}>Retry reviews</button>:q.isPending?<p>Loading reviews…</p>:!rows.length?<p>Share your experience with RentalOS.</p>:rows.map((r,i)=><figure key={i}>
+          <span aria-label={r.stars+" out of 5 stars"}>{"★".repeat(r.stars)}</span>
+          <blockquote>“{r.body}”</blockquote>
+          <figcaption>{r.display_name} · <time dateTime={r.consented_at}>{new Date(r.consented_at).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"short",year:"numeric"})}</time></figcaption>
+        </figure>)}
+      </div>
+      <div className="feedback">
+        <p>{form?"What would make you trust a rental?":"How was your experience?"} {typeof count==="number"&&form&&<small> · {count} {count===1?"survey response":"survey responses"}</small>}</p>
+        {form&&<><a className="text" href="/survey?source=landing">Take the survey</a><a className="text" href="/survey?lang=hi&source=landing" lang="hi">हिन्दी</a></>}
+        <a className="text" href="/review">Write a review</a>
+      </div>
+    </section>);
   return (
     <section
       ref={anchor}

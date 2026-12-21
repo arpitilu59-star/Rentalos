@@ -83,7 +83,7 @@ export function pgRent(beds: number, value: string, mode: "bed"|"room"="bed") {
   return {bed:bed/100,room:bed*beds/100};
 }
 export function bedSummary(beds: number, taken: number, t:(s:string)=>string=s=>s) {
-  return [beds+" "+t("beds"),taken+" "+t("occupied"), Math.max(0,beds-taken)+" "+t("available")].join(" · ");
+  return [beds+" "+t(beds===1 ? "bed" : "beds"),taken+" "+t("occupied"), Math.max(0,beds-taken)+" "+t("available")].join(" · ");
 }
 // Allocate any residual paise in stable tenant ID order, so all shares sum to the room cost.
 export function meterShare(delta:number,rate:number,count=1,index=0) {

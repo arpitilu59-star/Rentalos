@@ -106,3 +106,22 @@ it("warms metadata near the viewport, releases distant previews and reuses recen
   await act(async () => { window.dispatchEvent(new Event("room-video-updated")); });
   expect(calls.id).toHaveBeenCalledTimes(2);
 });
+
+it("only primes a short clip on explicit request and releases it beyond the feed", async () => {
+  vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} });
+  await act(async () => root.render(<LiveFeedCover priority preloadPreview target={{ kind: "room", id: "first" }} />));
+  const player = container.querySelector("video");
+  expect(player?.getAttribute("src")).toBe("/preview.mp4");
+  expect(player?.getAttribute("preload")).toBe("auto");
+  expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+  await act(async () => window.dispatchEvent(new Event("scroll")));
+  expect(container.querySelector("video")).toBeNull();
+  expect(container.querySelector("img")?.getAttribute("src")).toBe("/poster.jpg");
+});
+it("respects data saver when a card requests preloading", async () => {
+  vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} });
+  vi.stubGlobal("navigator", {connection:new class extends EventTarget { saveData=true; }()});
+  await act(async () => root.render(<LiveFeedCover priority preloadPreview target={{ kind: "room", id: "first" }} />));
+  expect(calls.id).not.toHaveBeenCalled();
+  expect(container.querySelector("video")).toBeNull();
+});

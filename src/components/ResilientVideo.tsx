@@ -8,6 +8,7 @@ type Props = {
   controls?: boolean;
   muted?: boolean;
   autoPlay?: boolean;
+  warm?: boolean;
   loop?: boolean;
   /** Controlled playback for viewport-aware card previews. */
   playing?: boolean;
@@ -26,6 +27,7 @@ export function ResilientVideo({
   controls,
   muted,
   autoPlay,
+  warm,
   loop,
   playing,
   className = "",
@@ -138,7 +140,7 @@ export function ResilientVideo({
         controls={controls}
         playsInline
         loop={loop}
-        preload={playing || autoPlay ? "auto" : "metadata"}
+        preload={warm || playing || autoPlay ? "auto" : "metadata"}
         aria-label={ariaLabel}
         className={className}
         onLoadedMetadata={(e) => {

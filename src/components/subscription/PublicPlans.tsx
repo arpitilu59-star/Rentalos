@@ -7,7 +7,8 @@ import { PlanComparison } from "./PlanComparison";
 import type { EntRow, FeatureRow, PlanRow } from "./plan-view";
 
 /** Public pricing grid, rendered from the same database matrix the app enforces. */
-export function PublicPlans() {
+import { planLines } from "./plan-view";
+export function PublicPlans({ editorial = false }: { editorial?: boolean } = {}) {
   const fetchPlans = useServerFn(getPublicPlans);
   const q = useQuery({
     queryKey: ["public-plans"],
@@ -29,6 +30,90 @@ export function PublicPlans() {
           Try again
         </button>
       </p>
+    );
+  }
+  if (editorial) {
+    const features = q.data.features as FeatureRow[];
+    const plans = (q.data.plans as PlanRow[]).map((p) => ({
+      ...p,
+      lines: planLines(p, features, q.data.entitlements as EntRow[]),
+    }));
+    return (
+      <>
+        <div className="trio plans">
+          {plans.map((p) => {
+            const free = Number(p.price_inr) === 0;
+            const properties = p.lines.find((l) => l.key === "max_properties")?.text;
+            const rooms = p.lines.find((l) => l.key === "max_rooms")?.text;
+            return (
+              <article className={"plan" + (p.code === "RENTDESK" ? " primary" : "")} key={p.id}>
+                <h3>{p.name}</h3>
+                <p className="price">
+                  ₹{Number(p.price_inr).toLocaleString("en-IN")}
+                  {!free && (
+                    <small>
+                      {" "}
+                      / {p.billing_months > 1 ? p.billing_months + " months" : "month"}
+                    </small>
+                  )}
+                </p>
+                <strong>
+                  {properties} {properties === "1" ? "property" : "properties"} · {rooms}{" "}
+                  {rooms === "1" ? "room" : "rooms"}
+                </strong>
+                <ul>
+                  {p.lines
+                    .filter((l) => l.text === "Included")
+                    .slice(0, 3)
+                    .map((l) => (
+                      <li key={l.key}>{l.label}</li>
+                    ))}
+                </ul>
+                <a
+                  className={p.code === "RENTDESK" ? "cta" : "outline"}
+                  href={free ? "/landlord/login" : "/pricing"}
+                >
+                  {free ? "Start free" : "Explore " + p.name}
+                </a>
+              </article>
+            );
+          })}
+        </div>
+        <div className="priceline">
+          <p>Review the features and billing period before subscribing.</p>
+          <a href="/pricing" className="text">
+            Compare all plans
+          </a>
+        </div>
+        <details className="compare">
+          <summary>
+            Compare features here
+            <svg>
+              <use href="#plus" />
+            </svg>
+          </summary>
+          <table>
+            <thead>
+              <tr>
+                <th>Feature</th>
+                {plans.map((p) => (
+                  <th key={p.id}>{p.name}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {features.map((f, i) => (
+                <tr key={f.feature_key}>
+                  <th scope="row">{f.label}</th>
+                  {plans.map((p) => (
+                    <td key={p.id}>{p.lines[i]?.text}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      </>
     );
   }
   return (

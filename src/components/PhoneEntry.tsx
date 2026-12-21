@@ -1,3 +1,4 @@
+import { PortalShell } from "./PortalShell";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -57,7 +58,7 @@ export function PhoneEntry({
       live = false;
     };
   }, []); // Initial session also handles a returning verification or OAuth link.
-  if (useLegacy) return <>{legacy}</>;
+  if (useLegacy || enabled === false) return <>{legacy}</>;
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy || !enabled) return;
@@ -88,20 +89,8 @@ export function PhoneEntry({
   }
   const owner = role === "landlord";
   return (
-    <main className="min-h-screen grid place-items-center bg-background px-4 py-10">
-      <div className="w-full max-w-sm">
-        <Link to="/" className="text-sm text-primary">
-          ← Home
-        </Link>
-        <section className="mt-4 rounded-3xl border border-border bg-card p-6">
-          <img
-            src={owner ? "/brand/partner.webp" : "/brand/rentalos.webp"}
-            alt={owner ? "RentalOS Partner" : "RentalOS"}
-            className="mb-5 h-20 w-auto rounded-xl"
-          />
-          <h1 className="text-2xl font-semibold">
-            {owner ? "Landlord" : "Tenant"} sign in or sign up
-          </h1>
+    <PortalShell role={role}>
+      <section className="rounded-3xl border bg-card p-6">
           <form onSubmit={submit} className="mt-5 grid gap-4">
             <label className="grid gap-1 text-sm font-medium">
               WhatsApp mobile number
@@ -157,9 +146,8 @@ export function PhoneEntry({
               {busy ? "Please wait…" : sentTo ? "Verify and continue" : "Send WhatsApp code"}
             </button>
           </form>
-          {enabled !== true && (
+          {enabled === null && (
             <div className="mt-4 text-sm">
-              {enabled === false && <p>WhatsApp sign-in is coming soon. Email sign-in and signup are available today.</p>}
               <button
                 className="mt-2 py-2 font-semibold text-primary disabled:opacity-50"
                 disabled={!interactive}
@@ -176,7 +164,6 @@ export function PhoneEntry({
         >
           {owner ? "Tenant sign in" : "Landlord sign in"}
         </Link>
-      </div>
-    </main>
+    </PortalShell>
   );
 }

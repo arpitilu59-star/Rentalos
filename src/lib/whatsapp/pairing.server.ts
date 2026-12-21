@@ -17,11 +17,11 @@ export async function startChatPairing(userId: string, body: Record<string,unkno
   const base = chatURL();
   if (!base) throw new Error("WhatsApp chat is not available yet.");
   const { consumeActivation } = await import("./device.server");
-  const { phone,role,key } = await consumeActivation(userId,body);
+  const { phone,role,key,version } = await consumeActivation(userId,body);
   const db = await getAdmin();
   const challenge = randomUUID();
-  const { data, error } = await db.rpc("wa_pair_device", {
-    _user:userId,_phone:phone,_id:challenge,_role:role,_key:key,
+  const { data, error } = await db.rpc("wa_pair_device_version", {
+    _user:userId,_phone:phone,_id:challenge,_role:role,_key:key,_version:version,
   });
   if (error || !data) throw new Error("Check your role and linked number. Wait a minute between attempts.");
   return {url:base+"?text="+encodeURIComponent("Link my own RentalOS account: "+challenge)};

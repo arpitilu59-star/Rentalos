@@ -56,7 +56,7 @@ export default function Onboarding() {
             }}
           >
             {item.icon === "home" ? (
-              <Image source={require("../assets/move-in.jpg")} resizeMode="cover" style={{ width: "100%", maxWidth: 440, aspectRatio: 1.6, borderRadius: 24 }} accessible={false} importantForAccessibility="no" />
+              <Image source={require("../assets/editorial/home.webp")} resizeMode="cover" style={{ width: "100%", maxWidth: 440, aspectRatio: 1.6, borderRadius: 24 }} accessible={false} importantForAccessibility="no" />
             ) : (
             <View
               style={{
@@ -71,7 +71,7 @@ export default function Onboarding() {
               <Ionicons name={item.icon} size={56} color={c.primary} />
             </View>
             )}
-            <Text style={{ color: c.text, fontSize: 24, fontWeight: "800", textAlign: "center" }}>
+            <Text editorial style={{ color: c.text, fontSize: 26, fontWeight: "800", textAlign: "center" }}>
               {item.t}
             </Text>
             <Text style={{ color: c.muted, fontSize: 15, textAlign: "center", lineHeight: 22 }}>

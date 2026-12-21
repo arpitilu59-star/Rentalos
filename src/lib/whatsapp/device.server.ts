@@ -98,11 +98,11 @@ export async function verifyDevice(input:unknown, role:Portal) {
   const packages=children(app[0]),signers=children(app[1]);
   check(packages.length===1 && signers.length===1);
   const [name, version]=children(packages[0]);
-  check(octets(name).toString()===apps[role].name && integer(version)===14);
+  check(octets(name).toString()===apps[role].name && [14,15].includes(integer(version)));
   check(octets(signers[0]).toString("hex")===apps[role].signer);
   check(leaf.publicKey.asymmetricKeyType==="ec" &&
     verify("sha256",challenge,leaf.publicKey,Buffer.from(proof.signature,"base64")));
-  return hash(leaf.publicKey.export({type:"spki",format:"der"}));
+  return {key: hash(leaf.publicKey.export({type:"spki",format:"der"})), version: integer(version)};
 }
 export async function activationChallenge(user:string,body:Record<string,unknown>) {
   const role=roleSchema.parse(body.role);
@@ -124,5 +124,5 @@ export async function consumeActivation(user:string, body:Record<string,unknown>
     .eq("role",role).eq("phone",phone).eq("nonce_hash",nonce)
     .gt("expires_at",new Date().toISOString()).select("user_id").maybeSingle();
   check(data&&!error);
-  return {role, phone, key:await verifyDevice(proof.data,role)};
+  return {role, phone, ...await verifyDevice(proof.data,role)};
 }

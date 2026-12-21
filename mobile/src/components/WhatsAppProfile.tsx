@@ -75,7 +75,7 @@ export function WhatsAppProfile() {
         <Text style={{ color: c.muted }}>Enter your personal WhatsApp number, not the RentalOS business number. Send the prepared message from this same number. Confirm in WhatsApp and send START. Notifications are optional. STOP pauses chat and alerts. Unlink removes access for both apps.</Text>
         <TextInput accessibilityLabel="WhatsApp number with country code" keyboardType="phone-pad" placeholder="+91 mobile number" placeholderTextColor={c.muted} style={input} value={phone} onChangeText={(v) => { setPhone(v); setSent(null); setInvite(null); }} editable={!action.isPending} />
         {q.data.chatUrl && (invite ? <>
-          <Text style={{color:c.text}}>Send the prepared message within 10 minutes. Tap Link my number and send START. Never forward the link.</Text>
+          <Text style={{color:c.text}}>Send the prepared message within 10 minutes. Check the role in the reply and send START. Never forward the link.</Text>
           <Button title="Open WhatsApp" onPress={() => { void Linking.openURL(invite); }} />
           <Button title="Check status" kind="ghost" onPress={() => { void q.refetch(); }} />
           <Button title="Start again" kind="ghost" onPress={() => setInvite(null)} />

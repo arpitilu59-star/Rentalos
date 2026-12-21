@@ -22,11 +22,10 @@ function PricingPage() {
 
       <section className="max-w-3xl mx-auto px-4 pt-16 pb-8 text-center">
         <h1 className="text-3xl md:text-5xl font-semibold tracking-tight">
-          Pay for the software. <span className="text-primary">Not your rent.</span>
+          RentalOS <em className="text-primary">Partner plans.</em>
         </h1>
         <p className="mt-4 text-muted-foreground">
-          Rentalos never takes a percentage of what you earn. Plans are for landlords, societies and
-          property managers — tenants use Rentalos free.
+          Choose a plan for your properties. You keep the full rent you collect. Tenants use RentalOS for free.
         </p>
       </section>
 

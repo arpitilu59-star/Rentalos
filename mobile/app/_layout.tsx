@@ -1,3 +1,4 @@
+import { EditorialType } from "@/components/Text";
 import { BrandIntro } from "@/components/Brand";
 import { withAccountDeadline } from "@/lib/account-deadline";
 import {AppUpdate} from "@/components/AppUpdate";
@@ -185,14 +186,14 @@ function Gate() {
 export default function Root() {
   return (
     <QueryClientProvider client={qc}>
-      <ThemeProvider><LangProvider>
+      <EditorialType><ThemeProvider><LangProvider>
         <AuthProvider>
           <StatusBar style="auto" />
           <OnboardingProvider>
             <Gate /><BrandIntro />
           </OnboardingProvider>
         </AuthProvider>
-      </LangProvider></ThemeProvider>
+      </LangProvider></ThemeProvider></EditorialType>
     </QueryClientProvider>
   );
 }

@@ -44,7 +44,9 @@ begin
 update auth.users set email_confirmed_at=now() where id=u;
 insert into public.myr_user_roles(user_id,role) values(u,'landlord') on conflict do nothing;
 if not public.wa_begin_activation(u,'landlord','+919000000001',repeat('f',64)) then raise exception 'challenge';end if;
-if not public.wa_pair_device(u,'+919000000001',ch,'landlord',repeat('a',64)) then raise exception 'pair';end if;
+if public.wa_pair_device_version(u,'+919000000001',ch,'landlord',repeat('a',64),13) then raise exception 'invalid version';end if;
+if not public.wa_pair_device_version(u,'+919000000001',ch,'landlord',repeat('a',64),15) then raise exception 'pair';end if;
+if not exists(select from public.wa_mobile_activations where challenge_id=ch and version_code=15) then raise exception 'device version';end if;
 if exists(select from public.wa_access(u,'+919000000001')) then raise exception 'early grant';end if;
 update public.whatsapp_profile_challenges set code_hash='chat:test',chat_presented_at=now() where user_id=u;
 if public.wa_start_from_chat('+919000000002',now(),'wa-synthetic-1')<>'none' then raise exception 'other phone';end if;

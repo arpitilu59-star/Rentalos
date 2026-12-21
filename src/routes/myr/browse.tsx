@@ -1,5 +1,5 @@
 import { unitNumber } from "@/lib/property-types";
-import { BrandWordmark } from "@/components/BrandWordmark";
+import { SiteNavbar } from "@/components/SiteNavbar";
 import { bedSummary } from "@/lib/property-types";
 import { nonResidential, propertyName } from "@/lib/property-types";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -405,26 +405,17 @@ function BrowsePage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-card/60 backdrop-blur sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2">
-            <BrandWordmark/>
-          </Link>
-          <div className="flex items-center gap-2 text-sm">
-            <Link to="/tenant" className="px-3 py-1.5 rounded-md hover:bg-accent">
-              Tenant
+      <SiteNavbar />
+      <div className="max-w-6xl mx-auto px-4 py-6">
+        <div className="flex flex-wrap gap-3 items-center justify-between mb-5">
+          <h1 className="text-3xl sm:text-5xl">Find a place <em className="text-primary">to rent.</em></h1>
+          <div className="flex flex-wrap gap-x-4 items-center text-sm">
+            <Link to="/tenant" className="underline underline-offset-4">Tenant portal</Link>
+            <Link to="/myr/roommates" className="inline-flex items-center gap-1.5 font-semibold text-primary min-h-11">
+              <Sparkles className="size-4" /> Find a roommate →
             </Link>
           </div>
         </div>
-      </header>
-
-      <div className="max-w-6xl mx-auto px-4 py-6">
-        <Link
-          to="/myr/roommates"
-          className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full bg-accent text-accent-foreground mb-4 hover:opacity-90"
-        >
-          <Sparkles className="size-3" /> New: Find a roommate match →
-        </Link>
 
         <form
           onSubmit={apply}
@@ -465,28 +456,19 @@ function BrowsePage() {
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => update({ type: undefined })}
-              aria-pressed={!search.type}
-              className={chip(!search.type)}
-            >
-              All types
-            </button>
-            {PROPERTY_TYPES.map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => update({ type: search.type === t ? undefined : t, ...(nonResidential(t) ? {occ:undefined,size:undefined} : {}) })}
-                aria-pressed={search.type === t}
-                className={`${chip(search.type === t)} capitalize`}
-              >
-                {propertyName(t)}
-              </button>
-            ))}
+          <div className="flex flex-wrap gap-3 items-center border-t pt-3">
+            <label className="flex items-center gap-2 text-sm">
+              Property type
+              <select value={search.type ?? ""} className="rounded-xl border bg-background px-3 py-2.5"
+                onChange={(e) => {
+                  const type = PROPERTY_TYPES.find((v) => v === e.target.value);
+                  update({ type, ...(type && nonResidential(type) ? {occ:undefined,size:undefined} : {}) });
+                }}>
+                <option value="">All types</option>
+                {PROPERTY_TYPES.map((t) => <option key={t} value={t}>{propertyName(t)}</option>)}
+              </select>
+            </label>
           </div>
-
           {!nonResidential(search.type) && <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs text-muted-foreground mr-1">For</span>
             {OCCUPANT_TYPES.filter((o) => o !== "anyone").map((o) => (
@@ -596,7 +578,7 @@ function BrowsePage() {
         ) : (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {visible.map(({ room: r, terms, ev }) => {
+              {visible.map(({ room: r, terms, ev }, index) => {
                 const photos = Array.isArray(r.myr_photos) && r.myr_photos.length
                   ? (r.myr_photos as string[])
                   : Array.isArray(r.properties?.myr_cover_photos)
@@ -619,6 +601,8 @@ function BrowsePage() {
                     <LiveFeedCover
                       target={{ kind: "room", id: r.id }}
                       fallback={cover}
+                      priority={index < 2}
+                      preloadPreview={index < 2}
                       alt={r.properties?.name || undefined}
                       aspectClass="aspect-[4/3]"
                       expandOnClick={false}

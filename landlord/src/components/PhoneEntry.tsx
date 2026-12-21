@@ -1,6 +1,6 @@
 import { Brand } from "@/components/Brand";
 import React, { useEffect, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { Image, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/Text";
 import { Button, ErrorText } from "@/components/ui";
 import { LangPicker } from "@/components/LangPicker";
@@ -29,7 +29,7 @@ export function PhoneEntry({ legacy }: { legacy: React.ReactNode }) {
       .finally(() => clearTimeout(timeout));
     return () => { clearTimeout(timeout); ac.abort(); };
   }, []);
-  if (fallback) return <>{legacy}</>;
+  if (fallback || enabled === false) return <>{legacy}</>;
   const input = {
     borderWidth: 1,
     borderColor: c.border,
@@ -78,6 +78,8 @@ export function PhoneEntry({ legacy }: { legacy: React.ReactNode }) {
       }}
     >
       <Brand />
+      <Image source={require("../../assets/editorial/home.webp")} accessible={false}
+        resizeMode="cover" style={{ width: "100%", height: sent ? 84 : 126, borderRadius: 18 }} />
       <Text accessibilityRole="header" style={{ color: c.text, fontSize: 23, fontWeight: "700", letterSpacing: -0.45 }}>
         Sign in or create an account
       </Text>
@@ -123,9 +125,8 @@ export function PhoneEntry({ legacy }: { legacy: React.ReactNode }) {
         busy={busy}
         onPress={submit}
       />
-      {enabled !== true && (
+      {enabled === null && (
         <>
-          {enabled === false && <Text style={{ color: c.muted }}>WhatsApp sign-in is coming soon. You can use email today.</Text>}
           <Button kind="ghost" title="Continue with email" onPress={() => setFallback(true)} />
         </>
       )}

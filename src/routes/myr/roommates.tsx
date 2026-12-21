@@ -1,3 +1,4 @@
+import { BrandWordmark } from "@/components/BrandWordmark";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -141,11 +142,12 @@ function RoommatesPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border bg-card/60 backdrop-blur sticky top-0 z-30">
-        <div className="max-w-4xl mx-auto px-4 h-14 flex items-center gap-3">
-          <Link to="/myr/browse" className="text-muted-foreground hover:text-foreground">
+        <div className="max-w-4xl mx-auto px-4 h-16 md:h-20 flex items-center gap-3">
+          <Link to="/myr/browse" aria-label="Browse rooms" className="text-muted-foreground hover:text-foreground">
             <ArrowLeft className="size-4" />
           </Link>
-          <div className="flex items-center gap-2 font-semibold">
+          <Link to="/" aria-label="RentalOS home"><BrandWordmark /></Link>
+          <div className="ml-auto hidden sm:flex items-center gap-2 font-semibold">
             <Users className="size-4 text-primary" /> Find a roommate
           </div>
         </div>
@@ -156,7 +158,7 @@ function RoommatesPage() {
           <>
             <h1 className="text-2xl font-semibold tracking-tight">Find your roommate match</h1>
             <p className="text-sm text-muted-foreground mt-1 mb-6">
-              Batao apne baare mein — hum compatibility ke hisaab se best matches dikhayenge.
+              Tell us how you live so we can suggest roommates with similar preferences.
             </p>
             <form
               onSubmit={submit}

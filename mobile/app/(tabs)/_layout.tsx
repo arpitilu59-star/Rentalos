@@ -1,3 +1,4 @@
+import { Brand } from "@/components/Brand";
 import React from "react";
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -32,7 +33,7 @@ export default function TabsLayout() {
         tabBarActiveTintColor: c.primary,
         tabBarInactiveTintColor: c.muted,
         tabBarActiveBackgroundColor: c.soft,
-        tabBarItemStyle: { borderRadius: 18, marginHorizontal: 3, marginVertical: 4 },
+        tabBarItemStyle: { borderRadius: 12, marginHorizontal: 3, marginVertical: 4 },
         tabBarStyle: {
           backgroundColor: c.card,
           borderTopColor: c.border,
@@ -47,8 +48,8 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: c.bg },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: t("Home"), tabBarIcon: icon("home") }} />
-      <Tabs.Screen name="explore" options={{ title: t("Explore"), tabBarIcon: icon("search") }} />
+      <Tabs.Screen name="index" options={{ headerTitle: () => <Brand compact />, title: t("Home"), tabBarIcon: icon("home") }} />
+      <Tabs.Screen name="explore" options={{ headerTitle: () => <Brand compact />, title: t("Explore"), tabBarIcon: icon("search") }} />
       <Tabs.Screen
         name="verify"
         options={{ href: null }}

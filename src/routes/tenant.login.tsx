@@ -1,3 +1,4 @@
+import { PortalShell } from "@/components/PortalShell";
 import {PhoneEntry} from "@/components/PhoneEntry";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -6,7 +7,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { claimRole } from "@/lib/account.functions";
 import { ForgotPassword } from "@/components/ForgotPassword";
 import { GoogleButton, OrDivider } from "@/components/GoogleButton";
-import { Loader2, User, ArrowLeft } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 export const Route = createFileRoute("/tenant/login")({
   validateSearch: (search: Record<string, unknown>): { mode?: "signup"; redirect?: string } => ({
@@ -89,24 +90,7 @@ function TenantLogin() {
   };
 
   return (
-    <div className="min-h-screen grid place-items-center bg-background p-4">
-      <div className="w-full max-w-sm">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1 text-xs text-muted-foreground mb-4 hover:text-foreground"
-        >
-          <ArrowLeft className="size-3" /> Back to home
-        </Link>
-        <div className="flex items-center gap-2 mb-6">
-          <div className="size-10 rounded-xl bg-primary text-primary-foreground grid place-items-center">
-            <User className="size-5" />
-          </div>
-          <div>
-            <div className="font-semibold">Tenant portal</div>
-            <div className="text-xs text-muted-foreground">Your room, bills & payments</div>
-          </div>
-        </div>
-
+    <PortalShell role="tenant">
         <div className="rounded-2xl bg-card border border-border p-6 shadow-card">
           <div className="grid grid-cols-2 rounded-lg bg-muted p-1 text-xs font-medium mb-4">
             <button
@@ -211,14 +195,13 @@ function TenantLogin() {
           )}
 
           <p className="mt-4 text-center text-xs text-muted-foreground">
-            Landlord hain?{" "}
+            Listing a property?{" "}
             <Link to="/landlord/login" className="text-primary font-medium hover:underline">
               Landlord login
             </Link>
           </p>
         </div>
-      </div>
-    </div>
+    </PortalShell>
   );
 }
 

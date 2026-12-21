@@ -17,7 +17,7 @@ export const SITE_URL = (
   (typeof import.meta !== "undefined" && (import.meta as { env?: Record<string, string> }).env?.VITE_SITE_URL) ||
   "https://www.rentalos.in"
 ).replace(/\/+$/, "");
-export const SITE_NAME = "Rentalos";
+export const SITE_NAME = "RentalOS";
 
 export type SeoInput = {
   title: string;
@@ -35,7 +35,7 @@ export type SeoInput = {
 export function seo({ title, description, path, image, noindex, type = "website" }: SeoInput) {
   const url = path ? `${SITE_URL}${path}` : SITE_URL;
   const img = image ?? `${SITE_URL}/icon-512.png`;
-  const fullTitle = title.includes(SITE_NAME) ? title : `${title} | ${SITE_NAME}`;
+  const fullTitle = title.toLowerCase().includes(SITE_NAME.toLowerCase()) ? title : `${title} | ${SITE_NAME}`;
 
   const meta: Array<Record<string, string>> = [
     { title: fullTitle },

@@ -1,157 +1,43 @@
-import { BrandWordmark } from "@/components/BrandWordmark";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Menu, X } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-
-const LINKS = [
-  { label: "Find a room", to: "/myr/browse" },
-  { label: "Roommates", to: "/myr/roommates" },
-  { label: "For landlords", to: "/for-landlords" },
-  { label: "How It Works", to: "/how-it-works" },
-  { label: "Pricing", to: "/pricing" },
-  { label: "About", to: "/about" },
-  { label:"Reviews", to:"/#reviews" },
-] as const;
-
-function NavItem({
-  item,
-  className,
-  onClick,
-}: {
-  item: (typeof LINKS)[number];
-  className: string;
-  onClick?: () => void;
-}) {
-  return (
-    <a
-      href={item.to}
-      className={className}
-      onClick={onClick}
-
-    >
-      {item.label}
-    </a>
-  );
-}
+import { Header } from "@/components/rental-life/Hero";
+import { Symbols } from "@/components/rental-life/Sections";
+import { supabase } from "@/integrations/supabase/client";
+import "@/components/rental-life/preview.css";
 
 export function SiteNavbar() {
   const nav = useNavigate();
   const [showLandlordWarn, setShowLandlordWarn] = useState(false);
-  const [open, setOpen] = useState(false);
-  const menuButton = useRef<HTMLButtonElement>(null);
-  const landlordButton = useRef<HTMLButtonElement>(null);
-  const warningOrigin = useRef<HTMLButtonElement | null>(null);
-
+  const [signedIn, setSignedIn] = useState(false);
+  const warningOrigin = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpen(false);
-        menuButton.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
-
-  const itemCls =
-    "inline-flex items-center min-h-11 px-2 py-1.5 rounded-md text-sm whitespace-nowrap hover:bg-accent text-muted-foreground [&.active]:text-foreground [&.active]:font-medium focus-visible:outline-none focus-visible:ring-2 ring-ring/60";
-
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_, session) => setSignedIn(!!session));
+    return () => subscription.unsubscribe();
+  }, []);
   return (
     <>
-      <header className="border-b border-border bg-card/80 backdrop-blur sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
-          <Link to="/" className="flex items-center gap-2 shrink-0" aria-label="RentalOS home">
-            <BrandWordmark/>
-          </Link>
-
-          <nav className="hidden xl:flex items-center gap-0.5" aria-label="Main">
-            {LINKS.map((l) => (
-              <NavItem key={l.label} item={l} className={itemCls} />
-            ))}
-          </nav>
-
-          <div className="hidden xl:flex items-center gap-2 shrink-0">
-            <button
-              ref={landlordButton}
-              onClick={() => {
-                warningOrigin.current = landlordButton.current;
-                setShowLandlordWarn(true);
-              }}
-              className="px-3 py-1.5 text-sm rounded-lg hover:bg-accent text-muted-foreground focus-visible:outline-none focus-visible:ring-2 ring-ring/60"
-            >
-              Landlord
-            </button>
-            <button
-              onClick={() => nav({ to: "/login" })}
-              className="px-3 py-1.5 text-sm rounded-lg hover:bg-accent focus-visible:outline-none focus-visible:ring-2 ring-ring/60"
-            >
-              Login
-            </button>
-            <button
-              onClick={() => nav({ to: "/signup" })}
-              className="px-4 py-1.5 text-sm rounded-lg bg-primary text-primary-foreground font-medium hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 ring-ring/60"
-            >
-              Get Started
-            </button>
-          </div>
-
-          <button
-            ref={menuButton}
-            className="xl:hidden min-h-11 min-w-11 grid place-items-center p-2 rounded-md hover:bg-accent focus-visible:outline-none focus-visible:ring-2 ring-ring/60"
-            aria-label={open ? "Close menu" : "Open menu"}
-            aria-expanded={open}
-            aria-controls="mobile-nav"
-            onClick={() => setOpen((v) => !v)}
-          >
-            {open ? <X className="size-5" /> : <Menu className="size-5" />}
-          </button>
-        </div>
-
-        {open && (
-          <nav
-            id="mobile-nav"
-            aria-label="Mobile"
-            className="xl:hidden max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-border bg-card px-4 py-3 flex flex-col gap-1"
-          >
-            {LINKS.map((l) => (
-              <NavItem
-                key={l.label}
-                item={l}
-                className={`${itemCls} py-2.5`}
-                onClick={() => setOpen(false)}
-              />
-            ))}
-            <button
-              onClick={() => {
-                warningOrigin.current = menuButton.current;
-                setOpen(false);
-                setShowLandlordWarn(true);
-              }}
-              className={`${itemCls} py-2.5 text-left`}
-            >
-              Landlord sign in
-            </button>
-            <div className="grid grid-cols-2 gap-2 pt-2">
-              <Link
-                to="/login"
-                onClick={() => setOpen(false)}
-                className="text-center px-3 py-2.5 text-sm rounded-lg border border-border"
-              >
-                Login
-              </Link>
-              <Link
-                to="/signup"
-                onClick={() => setOpen(false)}
-                className="text-center px-3 py-2.5 text-sm rounded-lg bg-primary text-primary-foreground font-medium"
-              >
-                Get Started
-              </Link>
-            </div>
-          </nav>
-        )}
-      </header>
+      <div className="rental-life sticky top-0 z-30 border-b">
+        <Symbols subpage />
+        <Header
+          subpage
+          signedIn={signedIn}
+          savedCount={0}
+          onlySaved={false}
+          onSaved={() => location.assign("/?saved=1#homes")}
+          onList={(event) => {
+            if (signedIn) return;
+            event.preventDefault();
+            warningOrigin.current = event.currentTarget.closest("nav")
+              ? document.getElementById("menu")
+              : event.currentTarget;
+            setShowLandlordWarn(true);
+          }}
+        />
+      </div>
 
       <Dialog open={showLandlordWarn} onOpenChange={setShowLandlordWarn}>
         <DialogContent

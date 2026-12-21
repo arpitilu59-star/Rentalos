@@ -1,4 +1,3 @@
-import { RentalScene } from "@/components/RentalScenes";
 import { Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowRight, Check, Home, KeyRound, ReceiptText, Video } from "lucide-react";
 import { SiteNavbar } from "./SiteNavbar";
@@ -84,18 +83,16 @@ export function RentalGuide({ owner = false }: { owner?: boolean }) {
             </p>
             <Link
               to={guide.to}
-              className="mt-6 inline-flex items-center gap-3 rounded-full bg-[#ffdc72] px-5 py-3 font-semibold text-[#46202d]"
+              className="mt-6 inline-flex items-center gap-3 rounded-full bg-primary px-5 py-3 font-semibold text-primary-foreground"
             >
               {guide.cta}
               <ArrowRight size={17} />
             </Link>
           </div>
           <img
-            src={owner ? "/guide/rent-ledger.webp" : "/guide/room-visit.webp"}
-            width="1100"
-            height="733"
-            alt={owner ? "A landlord checks her rent ledger." : "A tenant visits a sunlit room in Jaipur."}
-            className="w-full rounded-[2rem]"
+            src="/rental-life/home.webp"
+            alt="A sunlit room with a wooden bed beside the window"
+            className="w-full aspect-[1.5] object-cover rounded-[2rem]"
           />
         </section>
         <ol
@@ -105,7 +102,8 @@ export function RentalGuide({ owner = false }: { owner?: boolean }) {
           {guide.steps.map(([title, body, Icon], i) => (
             <li key={title} className="relative rounded-3xl border border-border bg-card p-6">
               <div className="mb-5 overflow-hidden rounded-2xl">
-                <RentalScene kind={(["discover", "bills", "care"] as const)[i]} />
+                <div aria-hidden="true" className="aspect-[1.65] bg-no-repeat"
+                  style={{backgroundImage: "url(/rental-life/stories.webp)",backgroundSize:"304% auto",backgroundPosition:["0 42%","50% 45%","100% 37%"][i]}} />
               </div>
               <Icon className="mb-3 text-primary" size={24} aria-hidden="true" />
               <h2 className="text-xl font-semibold">{title}</h2>

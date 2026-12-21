@@ -1,3 +1,4 @@
+import { Brand } from "@/components/Brand";
 import { useAuth } from "@/lib/auth";
 import React, { useEffect } from "react";
 import { Pressable, View } from "react-native";
@@ -94,7 +95,7 @@ export default function TabsLayout() {
         tabBarActiveTintColor: c.primary,
         tabBarInactiveTintColor: c.muted,
         tabBarActiveBackgroundColor: c.soft,
-        tabBarItemStyle: { borderRadius: 18, marginHorizontal: 3, marginVertical: 4 },
+        tabBarItemStyle: { borderRadius: 12, marginHorizontal: 3, marginVertical: 4 },
         tabBarStyle: { backgroundColor: c.card, borderTopColor: c.border },
         headerStyle: { backgroundColor: c.bg },
         headerTintColor: c.text,
@@ -103,7 +104,7 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: c.bg },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "RentalOS Partner", tabBarLabel: t("Home"), tabBarIcon: icon("home-outline") }} />
+      <Tabs.Screen name="index" options={{ headerTitle: () => <Brand compact />, title: "RentalOS Partner", tabBarLabel: t("Home"), tabBarIcon: icon("home-outline") }} />
       <Tabs.Screen name="rooms" options={{ title: t("Rooms"), tabBarIcon: icon("bed-outline") }} />
       <Tabs.Screen
         name="requests"

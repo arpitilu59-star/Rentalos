@@ -30,7 +30,7 @@ export function Button({
       style={({ pressed }) => [
         {
           backgroundColor: bg,
-          borderRadius: 23,
+          borderRadius: 12,
           minHeight: 46,
           paddingVertical: 12,
           paddingHorizontal: 18,
@@ -90,7 +90,7 @@ export function Chip({
     <Pressable
       onPress={onPress}
       style={{
-        paddingVertical: 7,
+        minHeight: 40, justifyContent: "center", paddingVertical: 8,
         paddingHorizontal: 13,
         borderRadius: 99,
         marginRight: 8,

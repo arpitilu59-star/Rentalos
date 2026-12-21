@@ -1,3 +1,4 @@
+@import "./components/rental-life/fonts.css";
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
@@ -55,13 +56,13 @@
 
 :root {
   --radius: 1rem;
-  --background: #fffaf8;
-  --foreground: #70233b;
+  --background: #fffdf9;
+  --foreground: #281e1e;
   --card: #ffffff;
-  --card-foreground: #70233b;
+  --card-foreground: #281e1e;
   --popover: #ffffff;
   --popover-foreground: #70233b;
-  --primary: #70233b;
+  --primary: #79283e;
   --primary-foreground: #ffffff;
   --secondary: #faecee;
   --secondary-foreground: #70233b;
@@ -134,7 +135,19 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
-    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-    font-feature-settings: "cv11", "ss01";
+    font-family: DM, ui-sans-serif, system-ui, sans-serif;
+    font-feature-settings: normal;
   }
+}
+
+/* Carry the public type and palette into product screens without changing form sizing. */
+h1:not(.rental-life *) {
+  font-family: Lora, Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -.04em;
+  line-height: 1.14;
+}
+h2:not(.rental-life *) {
+  font-family: Lora, Georgia, serif;
+  letter-spacing: -.025em;
 }

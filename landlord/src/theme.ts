@@ -6,22 +6,22 @@ export type ThemeMode = "system" | "light" | "dark";
 export const ThemeModeContext = createContext<ThemeMode>("system");
 
 const light = {
-  bg: "#fffaf8",
+  bg: "#fffdf9",
   card: "#ffffff",
-  text: "#212026",
-  muted: "#665b60",
-  border: "#e7dddf",
-  primary: "#70233b",
+  text: "#281e1e",
+  muted: "#6b6160",
+  border: "#e4dcd5",
+  primary: "#79283e",
   onPrimary: "#ffffff",
-  soft: "#f8ebef",
+  soft: "#f8e9eb",
   danger: "#ab2835",
   onDanger: "#ffffff",
   warn: "#8a5708",
   ok: "#095631",
   gold: "#8a5708",
-  goldLight: "#ffe1a5",
-  hero: "#581a32",
-  heroText: "#fffaf8",
+  goldLight: "#f5e8d0",
+  hero: "#571a2e",
+  heroText: "#fffdf9",
   heroMuted: "#f5dfe6",
   heroLine: "#96566b",
   sage: "#fff1d6",
@@ -53,7 +53,7 @@ export function useColors(): Colors {
   const system = useColorScheme();
   return (mode === "system" ? system : mode) === "dark" ? dark : light;
 }
-export const R = { s: 10, m: 16, l: 24 };
+export const R = { s: 10, m: 14, l: 18 };
 export const inr = (n: number | null | undefined) =>
   "₹" + Math.round(n ?? 0).toLocaleString(activeLocale());
 export const dmy = (s: string | null | undefined) =>

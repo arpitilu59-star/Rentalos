@@ -1,3 +1,4 @@
+import { BrandWordmark } from "@/components/BrandWordmark";
 import { unitNumber } from "@/lib/property-types";
 import { bedSummary } from "@/lib/property-types";
 import {Places} from "@/components/Places";
@@ -226,15 +227,16 @@ function RoomDetail() {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card/60 backdrop-blur sticky top-0 z-30">
-        <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
+        <div className="max-w-5xl mx-auto px-4 h-16 md:h-20 flex items-center justify-between">
           <button
             onClick={() => nav({ to: "/myr/browse" })}
             className="inline-flex items-center gap-1 text-sm hover:underline"
           >
             <ArrowLeft className="size-4" /> Back
           </button>
+          <Link to="/" aria-label="RentalOS home"><BrandWordmark /></Link>
           <RoomSaveButton roomId={id} />
-          <Link to="/tenant" className="text-sm px-3 py-1.5 rounded-md hover:bg-accent">
+          <Link to="/tenant" className="hidden sm:block text-sm px-3 py-1.5 rounded-md hover:bg-accent">
             Tenant portal
           </Link>
         </div>

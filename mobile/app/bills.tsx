@@ -24,7 +24,7 @@ export default function Bills() {
       data={q.data?.bills ?? []} keyExtractor={(b) => b.id} contentContainerStyle={{ padding: 16, gap: 12 }}
       refreshing={q.isRefetching} onRefresh={() => q.refetch()}
       ListHeaderComponent={<View style={{ gap: 8 }}><ErrorText error={q.error} />
-        {q.data && <Card style={{ backgroundColor: q.data.outstanding > 0 ? c.soft : c.card }}><Text style={{ color: c.muted, fontSize: 12, fontWeight: "700" }}>TOTAL OUTSTANDING</Text><Text style={{ color: c.text, fontSize: 32, fontWeight: "800" }}>{inr(q.data.outstanding)}</Text></Card>}</View>}
+        {q.data && <Card style={{ backgroundColor: c.hero }}><Text style={{ color: c.heroMuted, fontSize: 12, fontWeight: "700" }}>TOTAL OUTSTANDING</Text><Text style={{ color: c.heroText, fontSize: 32, fontWeight: "800" }}>{inr(q.data.outstanding)}</Text></Card>}</View>}
       ListEmptyComponent={<Empty text={q.isLoading ? "Loading…" : "Koi bill nahi hai."} />}
       renderItem={({ item: b }) => {
         const due = Math.max(0, b.total_amount - (b.amount_paid ?? 0));

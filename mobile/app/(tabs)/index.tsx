@@ -1,10 +1,13 @@
 import { activeLocale } from "@/lib/current-language";
 import React from "react";
-import { Image, RefreshControl, ScrollView, View } from "react-native";
+import { AppState, Image, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { Text } from "@/components/Text";
-import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
+import { useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query";
+import { useIsFocused, useRouter } from "expo-router";
 import { api } from "@/lib/api";
+import { publicRooms } from "@/lib/public-rooms";
+import { cover } from "@/lib/rooms";
+import { roomVideoQuery, RoomVideoCover } from "@/components/RoomVideo";
 import { Button, Card, ErrorText, screen } from "@/components/ui";
 import { useColors, inr } from "@/theme";
 
@@ -33,12 +36,15 @@ export default function HomeTab() {
   const c = useColors();
   const router = useRouter();
   const q = useQuery({ queryKey: ["home"], queryFn: () => api<Home>("home") });
+  const [heroVisible, setHeroVisible] = React.useState(true);
   const d = q.data;
   const due = d?.nextDue ? (d.nextDue.total_amount ?? 0) - (d.nextDue.amount_paid ?? 0) : 0;
 
   return (
     <ScrollView
       contentContainerStyle={screen.pad}
+      scrollEventThrottle={120}
+      onScroll={({nativeEvent}) => setHeroVisible(nativeEvent.contentOffset.y < 260)}
       refreshControl={
         <RefreshControl
           refreshing={q.isRefetching}
@@ -50,7 +56,7 @@ export default function HomeTab() {
       <View>
         <Text style={{ color: c.muted, fontSize: 14 }}>Namaste</Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <Text style={{ color: c.text, fontSize: 30, letterSpacing: -0.8, fontWeight: "800" }}>
+          <Text editorial style={{ color: c.text, fontSize: 30, letterSpacing: -0.8, fontWeight: "800" }}>
             {d?.name ? d.name.trim() : "Welcome"}
           </Text>
           {d?.verified && (
@@ -72,7 +78,8 @@ export default function HomeTab() {
         </View>
       </View>
       {d && d.tenancies.length === 0 && d.pendingBookings.length === 0 && (
-        <View style={{ borderRadius: 24, overflow: "hidden", backgroundColor: c.hero }}>
+        <View style={{ borderRadius: 18, overflow: "hidden", backgroundColor: c.hero }}>
+          <FeaturedRoom visible={heroVisible} />
 
           <View style={{ padding: 18, gap: 8 }}>
             <Text style={{ color: c.heroText, fontSize: 23, fontWeight: "800", letterSpacing: -0.5 }}>
@@ -216,5 +223,37 @@ export default function HomeTab() {
         />
       </Card>
     </ScrollView>
+  );
+}
+
+// Show at most one muted preview to new tenants. The local hero is always available
+// while online assets load, and is never presented as a picture of a specific room.
+function FeaturedRoom({visible}: {visible:boolean}) {
+  const router = useRouter();
+  const focused = useIsFocused();
+  const [active, setActive] = React.useState(AppState.currentState === "active");
+  React.useEffect(() => {
+    const sub = AppState.addEventListener("change", state => setActive(state === "active"));
+    return () => sub.remove();
+  }, []);
+  const ready = visible && focused && active;
+  const list = useInfiniteQuery({...publicRooms(), enabled:ready, retry:false});
+  const rooms = list.data?.pages[0]?.slice(0, 2) ?? [];
+  const media = useQueries({ queries: rooms.map(r => ({...roomVideoQuery(r.id), enabled: ready, retry:false})) });
+  const room = rooms.find((_,i) => media[i]?.data?.previewUrl && media[i]?.data?.posterUrl);
+  if (!ready || !room) {
+    return <Image source={require("../../assets/editorial/home.webp")} accessible={false}
+      style={{width:"100%",height:170}} />;
+  }
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={room.properties?.name || String(room.room_number)}
+      onPress={() => router.push({pathname:"/room/[id]",params:{id:room.id}})}>
+      <RoomVideoCover key={room.id} roomId={room.id} active fallback={cover(room)}/>
+      <View pointerEvents="none" style={{position:"absolute", left:10, right:10, bottom:9,alignItems:"flex-start"}}>
+        <Text numberOfLines={1} style={{color:"white", backgroundColor:"#241510db",borderRadius:8,paddingVertical:6,paddingHorizontal:10}}>
+          {room.properties?.name} · {inr(room.rent_amount)}  →
+        </Text>
+      </View>
+    </Pressable>
   );
 }

@@ -10,7 +10,7 @@ import { api } from "@/lib/api";
 
 type Assets = { url: string | null; previewUrl: string | null; posterUrl: string | null };
 
-const roomVideoQuery = (roomId: string) => ({
+export const roomVideoQuery = (roomId: string) => ({
   queryKey: ["room-video", roomId] as const,
   queryFn: () => api<Assets>("room/video", { room_id: roomId }),
   staleTime: 60000,
@@ -26,15 +26,30 @@ export async function warmRoomCover(client: QueryClient, roomId: string, fallbac
   }
 }
 
+// Only one upcoming short clip is allowed to warm. Never download the walkthrough here.
+export function PreloadPreview({roomId}: {roomId:string}) {
+  const {data} = useQuery({...roomVideoQuery(roomId),retry:false});
+  return data?.previewUrl ? <WarmClip key={roomId} uri={data.previewUrl} /> : null;
+}
+function WarmClip({uri}: {uri:string}) {
+  useVideoPlayer({uri, useCaching:true}, player => {
+    player.muted=true;
+    player.bufferOptions={preferredForwardBufferDuration:2, maxBufferBytes:1_048_576};
+  });
+  return null;
+}
+
 export function RoomVideo({
   url,
   preview = false,
+  poster,
   active = true,
   onRefresh,
   onComplete,
 }: {
   url: string;
   preview?: boolean;
+  poster?: string | null;
   active?: boolean;
   onRefresh?: () => Promise<string | null>;
   onComplete?: () => void;
@@ -42,6 +57,7 @@ export function RoomVideo({
   const c = useColors();
   const focused = useIsFocused();
   const [foreground, setForeground] = useState(AppState.currentState === "active");
+  const [firstFrame,setFirstFrame] = useState<string>();
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState(false);
   const player = useVideoPlayer(preview ? { uri: url, useCaching: true } : url, (p) => {
@@ -116,6 +132,7 @@ export function RoomVideo({
         }}
       >
         <VideoView
+          onFirstFrameRender={()=>setFirstFrame(url)}
           player={player}
           style={{ width: "100%", height: "100%" }}
           nativeControls={!preview}
@@ -123,6 +140,7 @@ export function RoomVideo({
           surfaceType="textureView"
           fullscreenOptions={{ enable: !preview }}
         />
+        {preview && poster && firstFrame!==url && !failed && <View pointerEvents="none" style={{position:"absolute",inset:0}}><Image source={{uri:poster}} style={{width:"100%",height:"100%"}} /></View>}
         {(status === "loading" || retrying) && (
           <ActivityIndicator
             accessibilityLabel="Loading video"
@@ -177,6 +195,7 @@ export function RoomVideoCover({
     return (
       <RoomVideo
         url={q.data.previewUrl}
+        poster={q.data.posterUrl || fallback}
         preview
         active={active}
         onRefresh={async () => (await q.refetch({ throwOnError: true })).data?.previewUrl ?? null}
@@ -191,13 +210,13 @@ export function RoomVideoCover({
   ) : (
     <View
       style={{
-        height: 170,
+        height: 56,
         backgroundColor: c.soft,
         alignItems: "center",
         justifyContent: "center",
       }}
     >
-      <Text style={{ color: c.muted }}>Video coming soon</Text>
+      <Text style={{ color: c.muted }}>No photo or video available</Text>
     </View>
   );
 }

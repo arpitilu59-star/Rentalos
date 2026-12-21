@@ -1,3 +1,4 @@
+import { Image as WelcomeImage } from "react-native";
 import { Brand } from "@/components/Brand";
 import {PhoneEntry} from "@/components/PhoneEntry";
 import React, { useState } from "react";
@@ -61,6 +62,8 @@ export default function Login() {
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 24, gap: 12 }} keyboardShouldPersistTaps="handled">
         <View style={{ alignItems: "center", marginBottom: 12 }}>
           <Brand />
+          <WelcomeImage source={require("../assets/editorial/home.webp")} accessible={false}
+            resizeMode="cover" style={{width:"100%",height:126,borderRadius:18,marginTop:18}} />
           <View style={{ marginTop: 10 }}><LangPicker /></View>
         </View>
         {mode === "up" && <TextInput style={input} placeholder="Full name" placeholderTextColor={c.muted} value={name} onChangeText={setName} />}
