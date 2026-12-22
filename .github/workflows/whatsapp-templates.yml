@@ -1,0 +1,29 @@
+name: WhatsApp template management
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        type: choice
+        description: Check status or submit missing RentalOS templates for Meta review
+        options: [status, prepare]
+        default: status
+        required: true
+permissions: {}
+concurrency: whatsapp-templates
+jobs:
+  manage:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check RentalOS templates
+        env:
+          SECRET: ${{ secrets.WHATSAPP_DISPATCH_SECRET }}
+          OPERATION: ${{ inputs.operation }}
+        run: |
+          set -euo pipefail
+          test -n "$SECRET"
+          curl --fail --silent --show-error --max-time 70 -X POST \
+            -H "Authorization: Bearer $SECRET" -H "X-RentalOS-Templates: $OPERATION" \
+            https://www.rentalos.in/api/whatsapp/dispatch |
+            jq -er 'to_entries[] | select(.key | test("^(rentalos_[a-z_0-9]+|inventory)$")) | select(.value | test("^[A-Za-z0-9_/]+$")) | "Template status " + .key + " " + .value'
