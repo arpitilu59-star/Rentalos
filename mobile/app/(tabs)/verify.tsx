@@ -41,7 +41,7 @@ export default function Verify() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
-      <Text style={{ color: c.text, fontSize: 22, fontWeight: "700" }}>Tenant identity verification</Text>
+      <Button kind="ghost" title="My profile" onPress={() => router.navigate("/(tabs)/profile")} />
       <ErrorText error={q.error} />
       <Card style={{ backgroundColor: d?.verified ? c.soft : c.card, flexDirection: "row", gap: 12, alignItems: "center" }}>
         <Ionicons name={d?.verified ? "shield-checkmark" : "shield-outline"} size={40} color={d?.verified ? c.primary : c.muted} />

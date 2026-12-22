@@ -162,7 +162,7 @@ export default function Settings() {
             )}
           </>
         )}
-        {tab === "Profile" && <WhatsAppProfile />}
+        {tab === "Profile" && <WhatsAppProfile savedPhone={me.data?.phone} />}
         {tab === "Help & feedback" && (
           <>
             {link("Help & support", "/support")}

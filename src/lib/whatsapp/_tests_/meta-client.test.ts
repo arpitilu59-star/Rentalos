@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   cleanParam,
+  sendBillDocument,
   sendTemplateMessage,
   sendTextMessage,
   toMetaPhone,
@@ -109,4 +110,22 @@ describe("cleanParam", () => {
     expect(cleanParam("   ")).toBe("-");
     expect(cleanParam(null)).toBe("-");
   });
+});
+
+it("uploads a private PDF and sends a document header from the business sender", async()=>{
+  process.env.META_WHATSAPP_ACCESS_TOKEN="test-only";
+  process.env.META_WHATSAPP_PHONE_NUMBER_ID="5678";
+  process.env.META_OTP_PHONE_NUMBER_ID="1234";
+  const f=vi.spyOn(globalThis,"fetch")
+    .mockResolvedValueOnce(Response.json({id:"2345"}))
+    .mockResolvedValueOnce(Response.json({messages:[{id:"wamid.qa"}]}));
+  const r=await sendBillDocument("+919000000111",new TextEncoder().encode("%PDF-1.4"),"abcdef12",
+    {name:"rentalos_bill_pdf_v1",language:"en"});
+  expect(r).toMatchObject({ok:true,mocked:false});
+  expect(f.mock.calls[0][0]).toMatch(/\/5678\/media$/);
+  expect(f.mock.calls[0][1]!.body).toBeInstanceOf(FormData);
+  expect(f.mock.calls[1][0]).toMatch(/\/5678\/messages$/);
+  const request=JSON.parse(String(f.mock.calls[1][1]!.body));
+  expect(request.template.components[0].parameters[0].document).toEqual({id:"2345",filename:"RentalOS-Bill-abcdef12.pdf"});
+  expect(request.to).toBe("919000000111");
 });

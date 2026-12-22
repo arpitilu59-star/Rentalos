@@ -113,3 +113,22 @@ export function billMode(raw:string):BillMode|null {
   if (final && advance && !/\b(?:adjust|apply|minus|deduct)\b|समायोजित|घटा/u.test(text)) return null;
   return final ? "final" : advance ? "rent_advance" : "monthly";
 }
+
+// A recipient and an action must be explicit. Noise, spelling variants and word
+// order may change. Unclear recipients and negation never select an outbound action.
+export function billingRequest(raw:string) {
+  const s=normalize(raw).replace(/\./g," ");
+  if (/\b(?:na|not|never|nope|nahi|nhi|nahin|mat|mt|dont|don t|stop|cancel|ruk\w*|agar|unless|if|kaise|kyu|why|sent|already|bheja|gaya|kya hua|status|bana\w*|bna\w*|create|generate|approve|delete|modify|change|update)\b|नहीं|मत\s|अगर|भेजा|कैसे|बना|रोक/iu.test(s)) return;
+  const send=/\b(?:send|forward|share|deliver|bh?e+[jz]\w*|bhijwa\w*|bhj\w*|bheej\w*|pahuncha\w*|remind|notify|yaad dila\w*|yaad kra\w*|ping)\b|भेज|याद दिला|पहुंचा/u.test(s);
+  if(!send)return;
+  const reminder=/\b(?:remind\w*|rem[ai]nder|rim[ai]+nder|r[ei]mind[ae]r|yaad|follow up|followup)\b|याद दिला|रिमाइंडर/u.test(s);
+  const receipt=/\b(?:receipt|reciept|ras[i]+d|raseed|payment confirmation|payment slip)\b|रसीद/u.test(s);
+  const bill=/\b(?:bill|bil|invoice|pdf)\b|बिल|पीडीएफ/u.test(s);
+  if((reminder&&receipt)||(!reminder&&!receipt&&!bill))return;
+  const target=/\b(?:tenant\w* ko|renter ko|kir\w*dar ko|to (?:my |the )?(?:tenant|renter)|usko|unko|usey|usse|isko|inhe|them|him|her|to tenant|tenant|kirayedar)\b|किरायेदार को|उसे|उसको|इनको|उनको/u.test(s);
+  const self=/\b(?:mujhe|muje|mujko|mujhko|mereko|mere ko|for me|to me|send me|myself)\b|मुझे|मुझको/u.test(s);
+  if(self && target)return;
+  if(self && !receipt && !reminder && /\bpdf\b|पीडीएफ/u.test(s))return "copy";
+  if(self || (!target&&!reminder&&!receipt))return;
+  return reminder?"reminder":receipt?"receipt":"pdf";
+}

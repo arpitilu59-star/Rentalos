@@ -1,3 +1,4 @@
+import { useTenantContact } from "@/lib/tenant-contact";
 import React, { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/Text";
@@ -20,14 +21,16 @@ export default function Book() {
   const router = useRouter();
   const qc = useQueryClient();
   const { session } = useAuth();
-  const [name, setName] = useState("");
-  const [mobile, setMobile] = useState("");
+  const contact = useTenantContact();
+  const [draftName, setName] = useState<string | null>(null);
+  const [draftPhone, setMobile] = useState<string | null>(null);
+  const name = draftName ?? contact.data?.full_name ?? session?.user.user_metadata?.full_name ?? "";
+  const mobile = draftPhone ?? contact.data?.mobile ?? "";
   const [msg, setMsg] = useState("");
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
   const [done, setDone] = useState(false);
   const [offerText, setOfferText] = useState("");
   const q = useQuery({ queryKey: ["room-terms", roomId], queryFn: () => api<TermsRes>("room/terms", { room_id: roomId }) });
-  useEffect(() => { setName((n) => n || (session?.user.user_metadata?.full_name as string) || ""); }, [session]);
 
   const submit = useMutation({
     mutationFn: () => api("booking/create", { room_id: roomId, tenant_name: name, tenant_mobile: mobile, tenant_email: session?.user.email, message: msg, acknowledgements: ticked, listened: heard, offered_rent: offered ?? undefined }),

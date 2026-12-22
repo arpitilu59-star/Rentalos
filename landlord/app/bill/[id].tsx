@@ -73,17 +73,13 @@ export default function BillDetail() {
     mutationFn: () => api<{ pdf_url: string }>("l/bill/pdf", { bill_id: id }),
     onSuccess: (r) => openLink(r.pdf_url, "PDF"),
   });
-  // WhatsApp: opens the landlord's own WhatsApp with the bill text typed in; they press send.
-  const wa = useMutation({
-    mutationFn: (v: boolean | "reminder" | "receipt") =>
-      api<{ whatsapp_url: string | null }>(v === true ? "l/bill/pdf" : "l/bill/whatsapp", {
-        bill_id: id,
-        kind: typeof v === "string" ? v : undefined,
-      }),
-    onSuccess: (r) => {
-      if (!r.whatsapp_url) return showAlert("WhatsApp", "Tenant ka phone number sahi nahi hai.");
-      openLink(r.whatsapp_url, "WhatsApp");
-      setNote("WhatsApp khul gaya — message aap khud send karenge.");
+  const autoSend = useMutation({
+    mutationFn: (kind: "pdf" | "reminder" | "receipt") =>
+      api<{message: string}>("l/bill/auto-send", {bill_id:id, kind}),
+    retry: false,
+    onSuccess: (result) => {
+      setNote(result.message);
+      void qc.invalidateQueries({queryKey:["bill", id]});
     },
   });
   const paid = useMutation({
@@ -171,52 +167,22 @@ export default function BillDetail() {
         {b.status !== "paid" ? <Row k="Baaki" v={inr(left)} /> : null}
       </Card>
 
-      <ErrorText error={pdf.error ?? wa.error ?? paid.error ?? pause.error ?? del.error} />
-      <Button title="PDF download / share" busy={pdf.isPending} onPress={() => pdf.mutate()} />
-      <Button
-        kind="ghost"
-        title="WhatsApp par bhejein (text)"
-        busy={wa.isPending && wa.variables === false}
-        disabled={!d.whatsapp_ready}
-        onPress={() => wa.mutate(false)}
-      />
-      <Button
-        kind="ghost"
-        title="WhatsApp par bhejein (PDF link ke saath)"
-        busy={wa.isPending && wa.variables === true}
-        disabled={!d.whatsapp_ready}
-        onPress={() => wa.mutate(true)}
-      />
-      {b.status !== "paid" ? (
-        <Button
-          kind="ghost"
-          title="🔔 Payment reminder bhejein (WhatsApp)"
-          busy={wa.isPending && wa.variables === "reminder"}
-          disabled={!d.whatsapp_ready}
-          onPress={() => wa.mutate("reminder")}
-        />
-      ) : null}
-      {Number(b.amount_paid ?? 0) > 0 ? (
-        <Button
-          kind="ghost"
-          title="✅ Payment receipt bhejein (WhatsApp)"
-          busy={wa.isPending && wa.variables === "receipt"}
-          disabled={!d.whatsapp_ready}
-          onPress={() => wa.mutate("receipt")}
-        />
-      ) : null}
-      {!d.whatsapp_ready ? (
-        <Text style={{ color: c.muted, fontSize: 12 }}>
-          Tenant ka phone number sahi nahi hai, isliye WhatsApp band hai. Tenant edit karke number
-          theek karein.
-        </Text>
-      ) : (
-        <Text style={{ color: c.muted, fontSize: 12 }}>
-          Ye aapke apne WhatsApp mein khulta hai — message tab hi jata hai jab aap send dabate hain.
-          App ise "delivered" nahi dikhata.
-        </Text>
-      )}
-      {note ? <Text style={{ color: c.muted, fontSize: 12 }}>{note}</Text> : null}
+      <ErrorText error={autoSend.error ?? pdf.error ?? paid.error ?? pause.error ?? del.error} />
+      <Card style={{gap:10}}>
+        <Text style={{color:c.text,fontWeight:"700"}}>RentalOS WhatsApp</Text>
+        <Button title="Auto-send PDF" busy={autoSend.isPending && autoSend.variables==="pdf"}
+          disabled={autoSend.isPending} onPress={() => {setNote(null); autoSend.mutate("pdf");}} />
+        {b.status !== "paid" && left > 0 && (
+          <Button kind="ghost" title="🔔 Payment reminder bhejein (WhatsApp)" busy={autoSend.isPending && autoSend.variables==="reminder"}
+            disabled={autoSend.isPending} onPress={() => {setNote(null); autoSend.mutate("reminder");}} />
+        )}
+        {Number(b.amount_paid ?? 0)>0 && (
+          <Button kind="ghost" title="✅ Payment receipt bhejein (WhatsApp)" busy={autoSend.isPending && autoSend.variables==="receipt"}
+            disabled={autoSend.isPending} onPress={() => {setNote(null); autoSend.mutate("receipt");}} />
+        )}
+        {note ? <Text accessibilityLiveRegion="polite" style={{color:c.text,fontSize:14}}>{note}</Text> : null}
+      </Card>
+      <Button kind="ghost" title="PDF download / share" busy={pdf.isPending} onPress={() => pdf.mutate()} />
 
       {b.status !== "paid" ? (
         <Card style={{ gap: 8 }}>

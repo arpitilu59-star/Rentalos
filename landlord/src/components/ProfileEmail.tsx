@@ -4,10 +4,12 @@ import { Text, TextInput } from "@/components/Text";
 import { Button } from "@/components/ui";
 import { useColors } from "@/theme";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth";
 import { WEB } from "@/lib/api";
 export function ProfileEmail() {
   const c = useColors();
-  const [email, setEmail] = useState("");
+  const {session} = useAuth();
+  const [email, setEmail] = useState(session?.user.email ?? "");
   const [verified, setVerified] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -15,7 +17,7 @@ export function ProfileEmail() {
     let live = true;
     void supabase.auth.getUser().then(({ data }) => {
       if (live && data.user) {
-        setEmail(data.user.email ?? "");
+        setEmail(current => current || data.user?.email || "");
         if (data.user.email_confirmed_at) setVerified(data.user.email ?? "");
       }
     });

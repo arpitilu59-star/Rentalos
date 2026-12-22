@@ -177,6 +177,33 @@ export async function sendTextMessage(toE164: string, body: string): Promise<Sen
   );
 }
 
+/** Upload the server-generated PDF to Meta. No public file URL or client-supplied recipient. */
+export async function sendBillDocument(phone:string, bytes:Uint8Array, reference:string, template?:{name:string; language:string}): Promise<SendResult> {
+  const to=toMetaPhone(phone);
+  const sender=automationSender();
+  if(!to || !sender.id || !sender.token || !/^[a-f0-9]{8}$/.test(reference) ||
+    bytes.length>10_000_000 || new TextDecoder().decode(bytes.subarray(0,5))!=="%PDF-")
+    return {ok:false,error:"Invalid document or messaging configuration",retryable:false};
+  const url="https://graph.facebook.com/"+(process.env.META_GRAPH_API_VERSION || "v25.0")+"/"+sender.id+"/media";
+  const filename="RentalOS-Bill-"+reference+".pdf";
+  const form=new FormData();
+  form.set("messaging_product","whatsapp");
+  form.set("type","application/pdf");
+  form.set("file",new Blob([Uint8Array.from(bytes)],{type:"application/pdf"}),filename);
+  try {
+    const response=await fetch(url,{method:"POST",redirect:"error",body:form,
+      headers:{Authorization:"Bearer "+sender.token},signal:AbortSignal.timeout(15000)});
+    const media=await response.json() as {id?:string};
+    if(!response.ok || !media.id || !/^\d+$/.test(media.id)) throw Error("Media upload failed");
+    const document={id:media.id,filename};
+    if(template) return post({to,type:"template",template:{name:template.name,language:{code:template.language},
+      components:[{type:"header",parameters:[{type:"document",document}]}]}},"bill_pdf_template");
+    return post({to,type:"document",document:{...document,caption:"Your RentalOS rent bill. Open RentalOS to check payments and your current balance."}},"bill_pdf");
+  }catch{
+    return {ok:false,error:"Could not upload this bill to WhatsApp.",retryable:false};
+  }
+}
+
 export async function sendMeterPhoto(phone:string,link:string,caption:string):Promise<SendResult>{
  const to=toMetaPhone(phone);
  const url=new URL(link);

@@ -249,6 +249,13 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
     link.context_at && Date.now()-Date.parse(link.context_at)<600000
     ? link.chat_context.tenant : undefined;
   await setLink(previousTenant ? {chat_context:null,context_at:null} : {});
+  const pdf=/^(?:pdf|bill pdf)\s+#?([a-f0-9]{8})[.! ]*$/i.exec(body);
+  if(pdf && roles.includes("tenant")){
+    const {sendRequestedBill}=await import("./bill-delivery.server");
+    const result=await sendRequestedBill(uid,phone,pdf[1].toLowerCase());
+    if(!result.accepted) await replyTo(result.message,uid);
+    return;
+  }
   if (/^(?:hi|hello|hey|help|menu|namaste|kya kya kar sakte ho|how (?:does this work|can you help)|मदद|नमस्ते|क्या कर सकते हो)[.!? ।]*$/iu.test(body)) {
     const examples = role === "landlord"
       ? "Partner · Try these messages\n• Khali rooms dikhao\n• Room 204 ka kitna baaki hai?\n• Room 204 ka bill banao"

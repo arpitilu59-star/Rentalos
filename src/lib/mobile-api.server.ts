@@ -432,7 +432,7 @@ export async function handleMobileApi(request: Request, path: string): Promise<R
         case "bill":
           return json(await L.billDetail(me, body));
         case "bill/pdf":
-          return json(await L.billPdf(me, body));
+          return json({pdf_url:(await L.billPdf(me, body)).pdf_url});
         case "bill/pause":
           return json(await L.billPauseReminders(me, body));
         case "bill/delete":
@@ -467,8 +467,14 @@ export async function handleMobileApi(request: Request, path: string): Promise<R
           return json(await L.deleteExpense(me, body));
         case "reports":
           return json(await L.reports(me));
+        case "bill/auto-send": {
+          const { sendOwnerBill } = await import("./whatsapp/bill-delivery.server");
+          const kind=body.kind ?? "pdf";
+          if(kind!=="pdf" && kind!=="reminder" && kind!=="receipt") throw Error("Unknown delivery action.");
+          return json(await sendOwnerBill(me, uuid(body.bill_id), kind));
+        }
         case "bill/whatsapp":
-          return json(await L.billWhatsApp(me, body));
+          throw Error("Update RentalOS Partner to send from the RentalOS business number.");
         case "payments":
           return json(await L.listPendingPayments(me));
         case "payment/decide":

@@ -2,7 +2,7 @@ import { meterShare, unitNumber } from "../property-types";
 import {paymentReport,paymentCandidate} from "./tenant-payment";
 import {meterIntent,matchReading} from "./meter-intent";
 import { createHash } from "node:crypto";
-import {billMode, lookupCues, type BillMode} from "./partner-intents";
+import {billingRequest, billMode, lookupCues, type BillMode} from "./partner-intents";
 import { actionConfirmation, expenseAmount, normalize, partnerIntent } from "./partner-intents";
 import { getAdmin } from "./db";
 import * as landlord from "../mobile-landlord.server";
@@ -25,6 +25,7 @@ const today = () =>
 const help = "Aap apne rooms, tenants, rent, meter ya bookings ke baare mein pooch sakte hain. Kisi ek room ke liye uska number bhi likh dein. Bill banane ya paise se juda koi badlav karne se pehle main preview dikhaunga.";
 type Command =
   | PartnerChange
+  | {kind:"deliver";billId:string;action:"pdf"|"receipt"|"reminder";expected:string}
   | {kind:"tenant_proof";bill_id:string;amount:number;ref:string;description:string}
   | {kind:"meter_photo";id:string;reading:number;room_id:string;tenant_id:string}
   | {kind:"payment_decision";id:string;amount:number;decision:"verify"|"reject";bill_id:string}
@@ -147,6 +148,11 @@ export async function partnerChat(
     if (claimError || !claimed) return { text: "Yeh request expire ya process ho chuki hai." };
     if (!answer.accept) return { text: "Cancel ho gaya." };
     const cmd = selected.command as Command;
+    if(cmd.kind==="deliver"){
+      const {sendOwnerBill}=await import("./bill-delivery.server");
+      const result=await sendOwnerBill(uid,cmd.billId,cmd.action,cmd.expected);
+      return {text:result.message};
+    }
     if(cmd.kind==="tenant_proof"){
       const tenant=await import("../mobile-tenant.server");
       const current=await tenant.payInfo(uid,cmd.bill_id);
@@ -211,7 +217,8 @@ export async function partnerChat(
     const preview = await previewOperation(db, uid, t, operation, today());
     return preview.command ? propose(preview.command, preview.text) : { text: preview.text };
   }
-  const intent = partnerIntent(t);
+  const delivery=billingRequest(t);
+  const intent = delivery ? "view_bill" : partnerIntent(t);
   if (intent === "expense") {
     const amount = expenseAmount(t);
     if (amount === null)
@@ -237,7 +244,7 @@ export async function partnerChat(
   if (intent === "tenants" || intent === "bill" || intent === "view_bill") {
     const { data, error } = await db
       .from("tenants")
-      .select("id,name,room_id,rooms!inner(room_number,properties!inner(name))")
+      .select("id,name,room_id,tenant_user_id,rooms!inner(room_number,properties!inner(name))")
       .eq("rooms.owner_id",uid).eq("rooms.properties.owner_id",uid)
       .eq("owner_id", uid)
       .eq("active", true)
@@ -263,20 +270,22 @@ export async function partnerChat(
     if ((data?.length ?? 0) > 500)
       return { text: "Is property list ke liye Partner app se tenant select karein." };
     const cues=lookupCues(t);
-    if (intent==="view_bill" && cues.send && (cues.recipient && !cues.self || /\b(?:tenant|kirayedar|usko|unko|him|her|them)\b|किरायेदार|उसे|उनको/iu.test(t))) {
+    if (!delivery && intent==="view_bill" && cues.send && (cues.recipient && !cues.self || /\b(?:tenant|kirayedar|usko|unko|him|her|them)\b|किरायेदार|उसे|उनको/iu.test(t))) {
       return {text:"Kisi ko bill nahi bheja gaya. Apni copy ke liye room number ke saath ‘bill mujhe dikhao’ likhein. Tenant ko bhejne ke liye Partner mein Bills kholein."};
     }
     const byRoom = intent === "bill" ? roomOnlyBill(t) : !!room && candidates.length===1;
     if (intent==="view_bill" && room && matchPerson(t,data ?? []).some(r=>!candidates.includes(r))) {
       return {text:"Naam aur room match nahi hue. Tenant ka naam aur room number check karein."};
     }
-    const matches = byRoom ? candidates :
+    const followup=delivery && !room && recentTenant && /\b(?:usko|usey|usse|unko|uska|uski|him|her|them)\b|उसको|उसे|उसका/iu.test(t) && !matchPerson(t,data??[]).length;
+    const matches = followup ? candidates.filter(r=>r.id===recentTenant) : byRoom ? candidates :
       intent==="view_bill" && previousBillRequest(t)
         ? candidates.filter(r=>r.id===recentTenant)
         : matchPerson(t, candidates);
     if (!matches.length) {
       if (!candidates.length) return {text: room ? "Room "+room+" ka active tenant nahi mila. Room number aur property check karein." : "Aapka abhi koi active tenant nahi hai."};
       const options=candidates.slice(0,6).map(r=>r.name+" · "+label(r));
+      if(delivery)return {text:"Abhi koi message nahi bheja. Kaunsa tenant?\n"+options.join("\n")+"\nTenant ka naam aur room number saath mein likhein."};
       return {text:"Kiska bill "+(intent==="view_bill"?"dekhna hai?":"banana hai? Abhi koi bill nahi bana.")+"\n"+options.join("\n")+"\nTenant ka naam aur room number likhein."};
     }
     if (intent==="bill" && roomOnlyBill(t) && matches.length>1 &&
@@ -301,17 +310,31 @@ export async function partnerChat(
     }
     if (matches.length !== 1) {
       const options=matches.slice(0,8).map(r=>r.name+" · "+label(r));
-      return {text:"Ek se zyada tenants mile. Kiska bill chahiye?\n"+options.join("\n")+"\nPoora naam aur room number saath mein likhein."};
+      return {text:(delivery?"Abhi koi message nahi bheja. ":"")+"Ek se zyada tenants mile. Kiska bill chahiye?\n"+options.join("\n")+"\nPoora naam aur room number saath mein likhein."};
     }
     const tenant = matches[0];
     if (intent === "view_bill") {
       const { data: records, error } = await db.from("bills")
-        .select("rent_period_start,rent_period_end,due_date,total_amount,amount_paid,rent_amount,electricity_amount")
+        .select("id,tenant_id,rent_period_start,rent_period_end,due_date,total_amount,amount_paid,rent_amount,electricity_amount")
         .eq("owner_id", uid).eq("tenant_id", tenant.id).eq("room_id",tenant.room_id).eq("archived", false)
         .order("rent_period_start", { ascending: false }).order("created_at", { ascending: false }).limit(3);
       if (error) throw new Error("Could not load the recorded bills.");
       const heading=tenant.name + " · " + label(tenant);
       if (!records?.length) return { text: heading + "\nKoi bill abhi tak nahi bana. Naye bill ka preview chahiye toh naam aur room ke saath ‘bill banao’ likhein." };
+      if(delivery){
+        const current=records[0];
+        if(!current.id || current.tenant_id!==tenant.id)return {text:"Bill nahi bheja gaya. Partner mein record check karein."};
+        const {billSnapshot,sendPartnerCopy}=await import("./bill-delivery.server");
+        if(delivery==="copy")return {text:(await sendPartnerCopy(uid,phone,current.id)).message};
+        if(!tenant.tenant_user_id)return {text:"Abhi koi message nahi bheja. Pehle Partner mein tenant ka account is room se link karein."};
+        const left=Number(current.total_amount)-Number(current.amount_paid??0);
+        if(delivery==="reminder" && left<=0)return {text:"Is bill ka koi balance nahi hai."};
+        if(delivery==="receipt" && !(Number(current.amount_paid)>0))return {text:"Is bill mein koi payment record nahi hai."};
+        return propose({kind:"deliver",billId:current.id,action:delivery,expected:billSnapshot({...current,tenants:tenant})},
+          [heading, current.rent_period_start+" – "+current.rent_period_end,
+          "Total "+money(current.total_amount)+" · Paid "+money(current.amount_paid??0)+" · Baaki "+money(Math.max(0,left)),
+          "RentalOS WhatsApp se is tenant ko "+(delivery==="pdf"?"bill PDF":delivery)+" bhejein? Abhi nahi bheja hai."].join("\n"));
+      }
       const bills=/\b(?:bills|invoices|history|pichle|pichhle)\b|पिछले/iu.test(t) ? records : records.slice(0,1);
       return { focusTenant:tenant.id, text: heading + "\n" + bills.map(b =>
         b.rent_period_start + " – " + b.rent_period_end +

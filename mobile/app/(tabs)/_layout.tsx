@@ -52,7 +52,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="explore" options={{ headerTitle: () => <Brand compact />, title: t("Explore"), tabBarIcon: icon("search") }} />
       <Tabs.Screen
         name="verify"
-        options={{ href: null }}
+        options={{ href: null, title: t("Document verification") }}
       />
       <Tabs.Screen
         name="roommates"

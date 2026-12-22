@@ -20,6 +20,8 @@ export async function dispatchPendingNotifications(limit = 100): Promise<Dispatc
   const summary: DispatchSummary = { scanned: 0, sent: 0, mocked: 0, skipped: 0, failed: 0 };
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const {dispatchBillReminders}=await import("./bill-delivery.server");
+    Object.assign(summary,await dispatchBillReminders());
     const since = new Date(Date.now() - 48 * 3600_000).toISOString();
     const { data, error } = await supabaseAdmin
       .from("myr_notifications")
@@ -41,7 +43,8 @@ export async function dispatchPendingNotifications(limit = 100): Promise<Dispatc
       summary.scanned++;
       try {
         const event = eventForNotificationKind(n.kind);
-        if (!event) {
+        // Outbound billing is scoped to a bill, with current balance and verified delivery.
+        if (!event || ["rent_new_bill","rent_due_soon","rent_overdue"].includes(event)) {
           summary.skipped++;
           continue;
         }

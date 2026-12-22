@@ -29,7 +29,6 @@ import {
   type Tenant,
 } from "@/lib/db";
 import { downloadBillPdf } from "@/lib/pdf";
-import { uploadBillPdfPublic } from "@/lib/bill-share";
 import { sendWhatsApp } from "@/lib/whatsapp.functions";
 import { sendEmail } from "@/lib/email.functions";
 import { buildReceiptHtml } from "@/lib/receipt";
@@ -316,56 +315,21 @@ function BillCard({
     `Rent Room ${bill.rooms?.room_number}`,
   );
   const message = buildWhatsAppMessage(bill, profile, upi);
-  const phone = bill.tenants?.phone?.replace(/\D/g, "") ?? "";
-  const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
   const sendFn = useServerFn(sendWhatsApp);
   const [sending, setSending] = useState(false);
   const [showPay, setShowPay] = useState(false);
 
-  const sendTwilio = async () => {
-    if (!profile?.whatsapp_from) {
-      alert("Profile → 'WhatsApp sender number' set karo (Twilio sandbox: +14155238886).");
-      return;
-    }
-    if (!phone) {
-      alert("Tenant phone missing.");
-      return;
-    }
+  const [delivery, setDelivery] = useState("");
+  const autoSend = async (kind:"pdf"|"receipt"|"reminder") => {
+    if (sending) return;
     setSending(true);
+    setDelivery("");
     try {
-      // Upload PDF to public storage so Twilio can fetch it as media attachment.
-      let mediaUrl: string | undefined;
-      try {
-        mediaUrl = await uploadBillPdfPublic(bill, profile);
-      } catch (e) {
-        console.warn("PDF attach skipped:", e);
-      }
-      await sendFn({
-        data: {
-          to: phone.startsWith("+") ? phone : `+${phone}`,
-          from: profile.whatsapp_from,
-          body: message,
-          ...(mediaUrl ? { mediaUrl } : {}),
-        },
-      });
-      await supabase
-        .from("bills")
-        .update({
-          whatsapp_sent_at: new Date().toISOString(),
-          last_reminded_at: new Date().toISOString(),
-        })
-        .eq("id", bill.id);
-      alert(
-        mediaUrl ? "WhatsApp message + PDF sent ✓" : "WhatsApp message sent (PDF attach failed) ✓",
-      );
-      onChanged();
-    } catch (e) {
-      const err = e as Error;
-      alert(
-        "Send failed: " +
-          err.message +
-          "\n\nTip: Sandbox me tenant ne pehle 'join <code>' bheja hona chahiye.",
-      );
+      const result = await sendFn({data:{billId:bill.id,kind}});
+      setDelivery(result.message);
+      if (result.accepted) onChanged();
+    } catch {
+      setDelivery("Could not confirm delivery. Check WhatsApp status before retrying.");
     } finally {
       setSending(false);
     }
@@ -438,25 +402,23 @@ function BillCard({
         </div>
       )}
 
+      {delivery && <p role="status" className="mt-3 rounded-xl bg-muted p-3 text-sm">{delivery}</p>}
       <div className="mt-4 flex flex-wrap gap-2">
-        <a
-          href={phone ? waUrl : undefined}
-          target="_blank"
-          rel="noreferrer"
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${phone ? "bg-success text-success-foreground hover:opacity-95" : "bg-muted text-muted-foreground cursor-not-allowed"}`}
-          onClick={(e) => {
-            if (!phone) e.preventDefault();
-          }}
-        >
-          <MessageCircle className="size-3" /> WhatsApp (manual)
-        </a>
         <button
-          onClick={sendTwilio}
+          onClick={() => autoSend("pdf")}
           disabled={sending}
           className="inline-flex items-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-3 py-1.5 text-xs font-medium disabled:opacity-60"
         >
-          <Send className="size-3" /> {sending ? "Sending…" : "Auto-send"}
+          <Send className="size-3" /> {sending ? "Sending…" : "Auto-send PDF · RentalOS WhatsApp"}
         </button>
+        {balance > 0 && bill.status!=="paid" && <button disabled={sending} onClick={() => autoSend("reminder")}
+          className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs hover:bg-accent disabled:opacity-60">
+          <MessageCircle className="size-3" /> Send reminder
+        </button>}
+        {Number(bill.amount_paid)>0 && <button disabled={sending} onClick={() => autoSend("receipt")}
+          className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs hover:bg-accent disabled:opacity-60">
+          <MessageCircle className="size-3" /> Send receipt
+        </button>}
         <button
           onClick={() => {
             void downloadBillPdf(bill, profile);

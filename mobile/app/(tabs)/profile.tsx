@@ -11,11 +11,12 @@ import { Text, TextInput } from "@/components/Text";
 import { useRouter } from "expo-router";
 import { WEB } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { Button, Card, screen } from "@/components/ui";
+import { Button, Card, ErrorText, screen } from "@/components/ui";
 import { api } from "@/lib/api";
 import { ThemePicker } from "@/components/ThemePreference";
 import { LangPicker } from "@/components/LangPicker";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { contactKey, useTenantContact, saveTenantContact } from "@/lib/tenant-contact";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useColors, R } from "@/theme";
 import { biometricAvailable, getBiometricOn, setBiometricOn, unlock } from "@/lib/security";
 import { isVibeMuted, setVibeMuted, playVibe } from "@/lib/vibe";
@@ -29,28 +30,28 @@ export default function Profile() {
   const [bioOk, setBioOk] = useState(false);
   const [sound, setSound] = useState(true);
   const qc = useQueryClient();
-  const home = useQuery({
-    queryKey: ["home"],
-    queryFn: () => api<{ name: string | null }>("home"),
-  });
-  const [name, setName] = useState("");
-  const [saving, setSaving] = useState(false);
+  const contact = useTenantContact();
+  const [draftName, setName] = useState<string | null>(null);
+  const [draftPhone, setPhone] = useState<string | null>(null);
+  const name = draftName ?? contact.data?.full_name ?? "";
+  const phone = draftPhone ?? contact.data?.mobile ?? "";
   const [del, setDel] = useState(false);
   const [delText, setDelText] = useState("");
-  useEffect(() => {
-    if (home.data?.name) setName((n) => n || home.data!.name!);
-  }, [home.data?.name]);
-  const saveName = async () => {
-    setSaving(true);
-    try {
-      await api("profile/name", { name });
-      await qc.invalidateQueries({ queryKey: ["home"] });
-      showAlert(t("Naam save ho gaya"));
-    } catch (e) {
-      showAlert(t("Error"), e instanceof Error ? e.message : t("Try again"));
-    }
-    setSaving(false);
-  };
+  const docs = useQuery({
+    queryKey: ["kyc"],
+    enabled: !!session,
+    queryFn: () => api<{verified:boolean;docs:{status:string}[]}>("kyc"),
+  });
+  const save = useMutation({
+    mutationFn: () => saveTenantContact(session!.user.id, name, phone),
+    onSuccess: (data) => {
+      qc.setQueryData(contactKey(session?.user.id), data);
+      setName(null);
+      setPhone(null);
+      void qc.invalidateQueries({ queryKey: ["home"] });
+    },
+  });
+  const input = { backgroundColor: c.bg, borderColor: c.border, borderWidth: 1, borderRadius: R.m, padding: 12, color: c.text };
   useEffect(() => {
     (async () => {
       setBioOk(await biometricAvailable());
@@ -89,39 +90,43 @@ export default function Profile() {
   );
 
   return (
-    <ScrollView contentContainerStyle={screen.pad}>
-      <Card>
-        <Text style={{ color: c.muted, fontSize: 12, fontWeight: "700" }}>SIGNED IN AS</Text>
-        <Text style={{ color: c.text, fontSize: 16, fontWeight: "700", marginTop: 3 }}>
-          {session?.user.phone || session?.user.email}
-        </Text>
+    <ScrollView contentContainerStyle={screen.pad} keyboardShouldPersistTaps="handled">
+      <Card style={{gap:10}}>
+        <View style={{ flexDirection: "row", alignItems:"center", gap:14, marginBottom:6 }}>
+          <View style={{height:52,width:52,borderRadius:26,backgroundColor:c.soft,alignItems:"center",justifyContent:"center"}}>
+            <Text verbatim style={{fontWeight:"700",fontSize:24,color:c.primary}}>{Array.from((contact.data?.full_name || session?.user.email || "R").trim())[0]?.toUpperCase()}</Text>
+          </View>
+          <View style={{flex:1}}>
+            <Text editorial style={{color:c.text,fontSize:23}}>My profile</Text>
+            <Text verbatim style={{color:c.muted,fontSize:13}}>{session?.user.email || session?.user.phone}</Text>
+          </View>
+        </View>
+        <ErrorText error={contact.error ?? save.error} />
+        {contact.isError && <Button title="Retry" onPress={() => void contact.refetch()} />}
+        <Text style={{color:c.text}}>Full name</Text>
+        <TextInput accessibilityLabel="Full name" value={name} onChangeText={v=>{save.reset();setName(v);}}
+          autoComplete="name" maxLength={80} style={input} editable={!!contact.data && !save.isPending}/>
+        <Text style={{color:c.text}}>Mobile number</Text>
+        <TextInput accessibilityLabel="Mobile number" value={phone} onChangeText={v=>{save.reset();setPhone(v);}}
+          placeholder="+91" placeholderTextColor={c.muted} autoComplete="tel" keyboardType="phone-pad" maxLength={22}
+          style={input} editable={!!contact.data && !save.isPending} />
+        {save.isSuccess && <Text accessibilityLiveRegion="polite" style={{color:c.primary}}>Saved successfully</Text>}
+        <Button title="Save changes" busy={save.isPending}
+          disabled={!contact.data || (draftName === null && draftPhone === null) || (!!name.trim() && name.trim().length < 2)}
+          onPress={()=>save.mutate()} />
+        <ProfileEmail />
+        <View style={{ marginTop: 6, borderTopWidth: 1, borderTopColor: c.border, paddingTop: 14, gap:8 }}>
+          <Text style={{color:c.text,fontWeight:"700"}}>Document verification</Text>
+          <ErrorText error={docs.error} />
+          {docs.data && <Text style={{color:c.muted}}>{docs.data.verified ? "Verified" :
+            docs.data.docs.some(doc=>doc.status==="pending") ? "Pending verification" :
+            docs.data.docs.length ? "Review your documents" : "No documents uploaded yet."}</Text>}
+          <Button kind="ghost" title={docs.data?.docs.length ? "View documents" : "Verify identity with a document"} onPress={() => router.push("/(tabs)/verify")} />
+          <Button kind="ghost" title="Documents & receipts" onPress={() => router.push("/documents")} />
+        </View>
       </Card>
-      <Card><ProfileEmail /></Card>
-      <WhatsAppProfile key={session?.user.id} />
-      <Button title="Verify identity with a document" onPress={() => router.push("/(tabs)/verify")} />
-      <Card style={{ gap: 8 }}>
-        <Text style={{ color: c.muted, fontSize: 12, fontWeight: "700" }}>MERA NAAM</Text>
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          placeholder="Aapka poora naam"
-          placeholderTextColor={c.muted}
-          style={{
-            backgroundColor: c.bg,
-            borderColor: c.border,
-            borderWidth: 1,
-            borderRadius: R.m,
-            padding: 12,
-            color: c.text,
-          }}
-        />
-        <Button
-          title="Naam save karein"
-          busy={saving}
-          disabled={name.trim().length < 2}
-          onPress={saveName}
-        />
-      </Card>
+      <WhatsAppProfile key={session?.user.id} savedPhone={contact.data?.mobile} />
+      <Text editorial style={{color:c.text,fontSize:22}}>Settings</Text>
       <Card>
         {row(
           "Fingerprint / face lock",
@@ -154,7 +159,6 @@ export default function Profile() {
         onPress={() => router.push("/notification-settings")}
       />
       <Button kind="ghost" title="Rent & bills" onPress={() => router.push("/bills")} />
-      <Button kind="ghost" title="Documents & receipts" onPress={() => router.push("/documents")} />
       <Button kind="ghost" title="Meter reading bhejein" onPress={() => router.push("/meter")} />
       <Button
         kind="ghost"
