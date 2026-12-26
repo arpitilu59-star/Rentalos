@@ -14,6 +14,16 @@
       "source": "/downloads/landlord.apk",
       "destination": "https://github.com/arpitilu59-star/Rentalos/releases/download/android-1.5.7/RentalOS-Partner-1.5.7.apk",
       "permanent": false
+    },
+    {
+      "source": "/test/tenant",
+      "destination": "https://play.google.com/apps/internaltest/4700419892470828856",
+      "permanent": false
+    },
+    {
+      "source": "/test/partner",
+      "destination": "https://play.google.com/apps/internaltest/4700073935716878377",
+      "permanent": false
     }
   ],
   "outputDirectory": null,

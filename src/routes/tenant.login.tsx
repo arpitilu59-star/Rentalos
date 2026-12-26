@@ -7,7 +7,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useServerFn } from "@tanstack/react-start";
 import { claimRole } from "@/lib/account.functions";
 import { ForgotPassword } from "@/components/ForgotPassword";
-import { GoogleButton, OrDivider } from "@/components/GoogleButton";
 import { Loader2 } from "lucide-react";
 
 export const Route = createFileRoute("/tenant/login")({
@@ -32,6 +31,7 @@ function TenantLogin() {
   const [name, setName] = useState("");
   const [mobile, setMobile] = useState("");
   const [pendingEmail, setPendingEmail] = useState("");
+  const [resume, setResume] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -70,6 +70,7 @@ function TenantLogin() {
         });
         if (error) throw error;
         if (!data.session) {
+          setResume(false);
           setPendingEmail(email.trim());
           setPassword("");
           return;
@@ -93,7 +94,7 @@ function TenantLogin() {
   };
 
   if (pendingEmail) return <PortalShell role="tenant">
-    <EmailConfirmation email={pendingEmail} role="tenant" onEdit={()=>setPendingEmail("")}
+    <EmailConfirmation resume={resume} email={pendingEmail} role="tenant" onEdit={()=>setPendingEmail("")}
       onComplete={async()=>{
         await claim({data:{role:"tenant"}});
         if (mobile){
@@ -136,11 +137,6 @@ function TenantLogin() {
             <ForgotPassword initialEmail={email} onBack={() => setForgot(false)} />
           ) : (
             <>
-              <GoogleButton
-                path={`/tenant/login${typeof window !== "undefined" ? window.location.search : ""}`}
-                onError={setError}
-              />
-              <OrDivider />
               <form onSubmit={submit} className="space-y-3">
                 {mode === "signup" && (
                   <>
@@ -168,6 +164,7 @@ function TenantLogin() {
                   <input
                     required
                     type="email"
+                    autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className={input}
@@ -177,6 +174,7 @@ function TenantLogin() {
                   <input
                     required
                     type="password"
+                    autoComplete={mode === "signup" ? "new-password" : "current-password"}
                     minLength={6}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -206,6 +204,26 @@ function TenantLogin() {
                   {mode === "signup" ? "Create account" : "Sign in as tenant"}
                 </button>
               </form>
+              {mode === "signin" && (
+                <button
+                  type="button"
+                  disabled={loading}
+                  className="mt-4 w-full rounded-lg border border-border px-3 py-2.5 text-sm font-medium text-primary disabled:opacity-60"
+                  onClick={() => {
+                    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+                      setError("Enter your registered address in the Email field above.");
+                      return;
+                    }
+                    setPassword("");
+                    setMobile("");
+                    setError(null);
+                    setResume(true);
+                    setPendingEmail(email.trim());
+                  }}
+                >
+                  Verify email or request a new code
+                </button>
+              )}
             </>
           )}
 

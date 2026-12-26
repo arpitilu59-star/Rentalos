@@ -4,17 +4,19 @@ import { supabase } from "@/integrations/supabase/client";
 
 export function EmailConfirmation({
   email,
+  resume = false,
   role,
   onEdit,
   onComplete,
 }: {
   email: string;
+  resume?: boolean;
   role: "tenant" | "landlord";
   onEdit: () => void;
   onComplete: () => Promise<void>;
 }) {
   const [code, setCode] = useState("");
-  const [wait, setWait] = useState(60);
+  const [wait, setWait] = useState(resume ? 0 : 60);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [verified, setVerified] = useState(false);
@@ -66,9 +68,10 @@ export function EmailConfirmation({
       if (error) throw error;
       setWait(60);
       setCode("");
-      setNotice("Check your inbox and spam folder for the latest code.");
+      setNotice("If verification is pending, check your inbox and spam folder for a new code.");
     } catch {
-      setNotice("Could not send another email yet. Please wait a minute.");
+      setWait(60);
+      setNotice("Could not request a new email. Wait a minute and try again.");
     } finally {
       setBusy(false);
     }
@@ -80,8 +83,8 @@ export function EmailConfirmation({
       {!verified && (
         <>
           <p className="break-words text-sm">
-            Enter the code sent to <strong>{email}</strong> or use the confirmation link in the
-            email. If you already registered, sign in instead.
+            Use the latest RentalOS code for <strong>{email}</strong> or confirm with the link in
+            your email. Check spam too. If you have already verified your email, sign in instead.
           </p>
           <label className="grid gap-2 text-sm font-medium">
             Email verification code
@@ -98,6 +101,15 @@ export function EmailConfirmation({
             />
           </label>
         </>
+      )}
+      {!verified && !wait && (
+        <p className="text-xs text-muted-foreground">
+          Still waiting? Request a new code below. For help, email{" "}
+          <a href="mailto:support@rentalos.in" className="underline">
+            support@rentalos.in
+          </a>
+          .
+        </p>
       )}
       {notice && (
         <p role="status" className="text-sm">
