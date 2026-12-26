@@ -1,3 +1,4 @@
+import { EmailConfirmation } from "@/components/EmailConfirmation";
 import { PortalShell } from "@/components/PortalShell";
 import {PhoneEntry} from "@/components/PhoneEntry";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -29,6 +30,7 @@ function LandlordLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [pendingEmail, setPendingEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,9 +50,9 @@ function LandlordLogin() {
         });
         if (error) throw error;
         if (!data.session) {
-          // Try immediate sign-in (auto-confirm may be on)
-          const { error: siErr } = await supabase.auth.signInWithPassword({ email, password });
-          if (siErr) throw siErr;
+          setPendingEmail(email.trim());
+          setPassword("");
+          return;
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -64,6 +66,14 @@ function LandlordLogin() {
       setLoading(false);
     }
   };
+
+  if (pendingEmail) return <PortalShell role="landlord">
+    <EmailConfirmation email={pendingEmail} role="landlord" onEdit={()=>setPendingEmail("")}
+      onComplete={async()=>{
+        await claim({data:{role:"landlord"}});
+        nav({to:"/rentdesk"});
+      }}/>
+  </PortalShell>;
 
   return (
     <PortalShell role="landlord">

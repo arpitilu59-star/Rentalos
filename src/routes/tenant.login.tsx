@@ -1,3 +1,4 @@
+import { EmailConfirmation } from "@/components/EmailConfirmation";
 import { PortalShell } from "@/components/PortalShell";
 import {PhoneEntry} from "@/components/PhoneEntry";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -30,6 +31,7 @@ function TenantLogin() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [mobile, setMobile] = useState("");
+  const [pendingEmail, setPendingEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,8 +70,9 @@ function TenantLogin() {
         });
         if (error) throw error;
         if (!data.session) {
-          const { error: siErr } = await supabase.auth.signInWithPassword({ email, password });
-          if (siErr) throw siErr;
+          setPendingEmail(email.trim());
+          setPassword("");
+          return;
         }
         if (mobile && data.session && data.user) {
           const { error: profileError } = await supabase.from("profiles")
@@ -88,6 +91,18 @@ function TenantLogin() {
       setLoading(false);
     }
   };
+
+  if (pendingEmail) return <PortalShell role="tenant">
+    <EmailConfirmation email={pendingEmail} role="tenant" onEdit={()=>setPendingEmail("")}
+      onComplete={async()=>{
+        await claim({data:{role:"tenant"}});
+        if (mobile){
+          const {data}=await supabase.auth.getUser();
+          if(data.user)await supabase.from("profiles").update({mobile:normalizeMobile(mobile)}).eq("id",data.user.id).is("mobile",null);
+        }
+        goNext();
+      }}/>
+  </PortalShell>;
 
   return (
     <PortalShell role="tenant">
