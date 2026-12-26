@@ -1,3 +1,4 @@
+import { signupAddressIssue } from "@/lib/signup-address";
 import { EmailConfirmation } from "@/components/EmailConfirmation";
 import { PortalShell } from "@/components/PortalShell";
 import {PhoneEntry} from "@/components/PhoneEntry";
@@ -40,8 +41,10 @@ function LandlordLogin() {
     setError(null);
     try {
       if (mode === "signup") {
+        const issue = signupAddressIssue(email);
+        if (issue) { setError(issue); return; }
         const { data, error } = await supabase.auth.signUp({
-          email,
+          email: email.trim(),
           password,
           options: {
             emailRedirectTo: `${window.location.origin}/landlord/login`,
@@ -56,7 +59,13 @@ function LandlordLogin() {
           return;
         }
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (error?.code === "email_not_confirmed") {
+          setPassword("");
+          setResume(true);
+          setPendingEmail(email.trim());
+          return;
+        }
         if (error) throw error;
       }
       await claim({ data: { role: "landlord" } });
@@ -169,10 +178,8 @@ function LandlordLogin() {
                   disabled={loading}
                   className="mt-4 w-full rounded-lg border border-border px-3 py-2.5 text-sm font-medium text-primary disabled:opacity-60"
                   onClick={() => {
-                    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-                      setError("Enter your registered address in the Email field above.");
-                      return;
-                    }
+                    const issue = signupAddressIssue(email);
+                    if (issue) { setError(issue); return; }
                     setPassword("");
                     setError(null);
                     setResume(true);

@@ -27,6 +27,7 @@ import { Route as SignupRouteImport } from './routes/signup'
 import { Route as SurveyRouteImport } from './routes/survey'
 import { Route as SystemAdminControlRouteImport } from './routes/system-admin-control'
 import { Route as TenantRouteImport } from './routes/tenant'
+import { Route as TestRouteImport } from './routes/test'
 import { Route as AuthenticatedBillsRouteImport } from './routes/_authenticated/bills'
 import { Route as AuthenticatedBookingsRouteImport } from './routes/_authenticated/bookings'
 import { Route as AuthenticatedDepositsRouteImport } from './routes/_authenticated/deposits'
@@ -189,6 +190,11 @@ const SystemAdminControlRoute = SystemAdminControlRouteImport.update({
 const TenantRoute = TenantRouteImport.update({
   id: '/tenant',
   path: '/tenant',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TestRoute = TestRouteImport.update({
+  id: '/test',
+  path: '/test',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedBillsRoute = AuthenticatedBillsRouteImport.update({
@@ -591,6 +597,7 @@ export interface FileRoutesByFullPath {
   '/survey': typeof SurveyRoute
   '/system-admin-control': typeof SystemAdminControlRoute
   '/tenant': typeof TenantRouteWithChildren
+  '/test': typeof TestRoute
   '/bills': typeof AuthenticatedBillsRoute
   '/bookings': typeof AuthenticatedBookingsRoute
   '/deposits': typeof AuthenticatedDepositsRoute
@@ -681,6 +688,7 @@ export interface FileRoutesByTo {
   '/signup': typeof SignupRoute
   '/survey': typeof SurveyRoute
   '/system-admin-control': typeof SystemAdminControlRoute
+  '/test': typeof TestRoute
   '/bills': typeof AuthenticatedBillsRoute
   '/bookings': typeof AuthenticatedBookingsRoute
   '/deposits': typeof AuthenticatedDepositsRoute
@@ -774,6 +782,7 @@ export interface FileRoutesById {
   '/survey': typeof SurveyRoute
   '/system-admin-control': typeof SystemAdminControlRoute
   '/tenant': typeof TenantRouteWithChildren
+  '/test': typeof TestRoute
   '/_authenticated/bills': typeof AuthenticatedBillsRoute
   '/_authenticated/bookings': typeof AuthenticatedBookingsRoute
   '/_authenticated/deposits': typeof AuthenticatedDepositsRoute
@@ -869,6 +878,7 @@ export interface FileRouteTypes {
     | '/survey'
     | '/system-admin-control'
     | '/tenant'
+    | '/test'
     | '/bills'
     | '/bookings'
     | '/deposits'
@@ -959,6 +969,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/survey'
     | '/system-admin-control'
+    | '/test'
     | '/bills'
     | '/bookings'
     | '/deposits'
@@ -1051,6 +1062,7 @@ export interface FileRouteTypes {
     | '/survey'
     | '/system-admin-control'
     | '/tenant'
+    | '/test'
     | '/_authenticated/bills'
     | '/_authenticated/bookings'
     | '/_authenticated/deposits'
@@ -1146,6 +1158,7 @@ export interface RootRouteChildren {
   SurveyRoute: typeof SurveyRoute
   SystemAdminControlRoute: typeof SystemAdminControlRoute
   TenantRoute: typeof TenantRouteWithChildren
+  TestRoute: typeof TestRoute
   LandlordLoginRoute: typeof LandlordLoginRoute
   RoomsInCityRoute: typeof RoomsInCityRoute
 }
@@ -1276,6 +1289,13 @@ declare module '@tanstack/react-router' {
       path: '/tenant'
       fullPath: '/tenant'
       preLoaderRoute: typeof TenantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/test': {
+      id: '/test'
+      path: '/test'
+      fullPath: '/test'
+      preLoaderRoute: typeof TestRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/bills': {
@@ -2017,6 +2037,7 @@ const rootRouteChildren: RootRouteChildren = {
   SurveyRoute: SurveyRoute,
   SystemAdminControlRoute: SystemAdminControlRoute,
   TenantRoute: TenantRouteWithChildren,
+  TestRoute: TestRoute,
   LandlordLoginRoute: LandlordLoginRoute,
   RoomsInCityRoute: RoomsInCityRoute,
 }
