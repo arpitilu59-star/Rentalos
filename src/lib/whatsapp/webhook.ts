@@ -1,3 +1,5 @@
+import {readShortcut,learnPrompt} from "./read-shortcuts.server";
+import {onboardingReply} from "../pg-owner";
 import {paymentReport} from "./tenant-payment";
 import {actionConfirmation} from "./partner-intents";
 /**
@@ -177,19 +179,21 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
   }
   const { data: link, error: linkErr } = await supabaseAdmin
     .from("whatsapp_links")
-    .select("user_id,verified,opted_in,chat_role,chat_started_at,chat_context,context_at")
+    .select("user_id,verified,opted_in,chat_role,chat_started_at,chat_context,context_at,read_shortcuts")
     .eq("phone_e164", phone)
     .maybeSingle();
   if (linkErr) throw new Error(`link lookup: ${linkErr.message}`);
+  const pgGuide=trusted ? onboardingReply(body):undefined;
   // Public onboarding only, never look up a lease or execute a command by number.
   if (!link?.verified) {
-    if (!body || (link && !start)) return;
+    if (!body || (link && !start && !pgGuide)) return;
     const { error } = await supabaseAdmin.from("whatsapp_messages").insert({
       direction: "inbound", event_type: "inbound:onboarding", provider_message_id: msg.id, status: "received",
     });
     if (error?.code==="23505") return;
     if (error) throw Error("Onboarding unavailable");
     if (needsHuman) { await replyTo(humanHelp); return; }
+    if (pgGuide) { await replyTo(pgGuide);return; }
     if(start) {
       await replyTo("Link pending hai. Aap jis WhatsApp se message bhej rahe hain uske last digits "+phone.slice(-2)+" hain. App mein isi personal number se Connect WhatsApp karein, prepared message bhejein, phir START likhein. Link 10 minute tak valid hai.");
       return;
@@ -230,6 +234,7 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
     return;
   }
   if (needsHuman) { await replyTo(humanHelp,uid); return; }
+  if(pgGuide) {await setLink({});await replyTo(pgGuide,uid);return;}
   if (!start && !link.chat_started_at) return;
   const {chatRoles}=await import("./profile-link.server");
   const roles=await chatRoles(uid,phone);
@@ -248,7 +253,16 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
   const previousTenant = role==="landlord" && link.chat_context?.kind==="tenant_lookup" &&
     link.context_at && Date.now()-Date.parse(link.context_at)<600000
     ? link.chat_context.tenant : undefined;
-  await setLink(previousTenant ? {chat_context:null,context_at:null} : {});
+  const shortcut=role==="landlord"&&body?readShortcut(uid,body,link.read_shortcuts,link.chat_context,link.context_at):undefined;
+  if (shortcut?.reset) {
+    await setLink({chat_context:null,context_at:null,read_shortcuts:[]});
+    await replyTo("Aapke saved shortcuts hata diye.",uid);return;
+  }
+  if(shortcut?.expired){await replyTo("Pehle apna sawaal dobara likhein. Phir 10 minute ke andar option chunein.",uid);return;}
+  await setLink({
+    ...(previousTenant||link.chat_context?.kind==="teach"?{chat_context:null,context_at:null}:{}),
+    ...(shortcut?.updated?{read_shortcuts:shortcut.updated}:{})
+  });
   const pdf=/^(?:pdf|bill pdf)\s+#?([a-f0-9]{8})[.! ]*$/i.exec(body);
   if(pdf && roles.includes("tenant")){
     const {sendRequestedBill}=await import("./bill-delivery.server");
@@ -264,6 +278,7 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
       "\nHUMAN for support · STOP to pause.",uid);
     return;
   }
+  let teach:string|undefined;
   let focusTenant: string | undefined;
   let reply: string;
   let image: string | undefined;
@@ -284,9 +299,11 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
       if (marketplace || balance || search) reply=marketplace||balance||search!;
       else if (owner || paymentReport(body) || actionConfirmation(body)) {
         const { partnerChat } = await import("./partner-chat.server");
-        const result = await partnerChat(link.user_id, phone, msg.id, body, msg.context?.id, !owner, previousTenant);
+        const result = await partnerChat(link.user_id, phone, msg.id, shortcut?.query??body, msg.context?.id, !owner, previousTenant);
         focusTenant = result.focusTenant;
         reply = result.text;
+        if (owner && result.unknownQuestion && shortcut?.key) {teach=shortcut.key;reply=learnPrompt;}
+        if(shortcut?.updated)reply="Yaad rakh liya.\n"+reply;
         actionId = result.actionId;
         image = result.image;
       } else reply = await resolveIntent(intent, link.user_id,true);
@@ -297,6 +314,7 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
     }
   }
   const sent = await replyTo(reply,uid,image);
+  if(teach && sent.ok && !sent.mocked)await setLink({chat_context:{kind:"teach",hash:teach},context_at:new Date().toISOString()});
   if (focusTenant && sent.ok && role==="landlord") {
     await setLink({chat_context:{kind:"tenant_lookup",tenant:focusTenant},context_at:new Date().toISOString()});
   }

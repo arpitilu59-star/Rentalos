@@ -1,3 +1,4 @@
+import {OwnerReview} from "@/components/OwnerStories";
 import {AdminBroadcast} from "@/components/AdminBroadcast";
 import {CommunityInbox} from "@/components/CommunityInbox";
 import { createFileRoute } from "@tanstack/react-router";
@@ -32,6 +33,7 @@ function AdminFeedback() {
 
       <AdminBroadcast/>
       <CommunityInbox/>
+      <OwnerReview/>
       <section className="rounded-2xl border border-border bg-card p-4 space-y-2">
         <h2 className="text-sm font-semibold">Activation funnel (distinct users)</h2>
         {f.isLoading ? (

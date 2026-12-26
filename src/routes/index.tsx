@@ -1,3 +1,4 @@
+import {OwnerIntro} from "@/components/rental-life/OwnerIntro";
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -215,6 +216,7 @@ function MyrLanding() {
             location={search.where || (city && city !== "Jaipur" ? city : "")}
             modal={!!filters}
           />
+          <OwnerIntro />
           <Stories />
           <Journey />
           <Features />

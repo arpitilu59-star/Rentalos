@@ -66,7 +66,7 @@ export function RentalGuide({ owner = false }: { owner?: boolean }) {
             For tenants
           </Link>
           <Link
-            to="/for-landlords"
+            to="/for-landlords" search={{guide:1}}
             aria-current={owner ? "page" : undefined}
             className={`rounded-full px-5 py-3 ${owner ? "bg-primary text-primary-foreground" : ""}`}
           >

@@ -37,7 +37,7 @@ type SharedQuote = {
   prev: number; curr: number;
   lines: Array<{id: string; name: string; rent: number; electricity: number; total: number}>;
 };
-type Reply = { text: string; actionId?: string;image?:string; focusTenant?:string };
+type Reply = { text: string; unknownQuestion?:boolean; actionId?: string;image?:string; focusTenant?:string };
 type Draft = Awaited<ReturnType<typeof landlord.billDraft>>;
 function billingIssue(d:Draft,mode:BillMode) {
   if(mode==="rent_advance" && d.has_advance) return "Is tenant ka advance bill pehle se hai.";
@@ -459,5 +459,5 @@ export async function partnerChat(
     }
     return { text: pending.payments.length?"Pending payments. Bank statement check karke ‘payment ref XXXXXXXX approve’ ya ‘payment ref XXXXXXXX reject’ likhein.\n"+pending.payments.slice(0,12).map(p=>p.id.slice(0,8)+" · "+money(p.amount)+" · "+(p.bill?.tenants?.name||"")+" · "+String(p.note||p.upi_ref||"").slice(0,90)).join("\n"):"Koi pending payment nahi hai." };
   }
-  return { text: intent === "help" ? help : "Main sawaal poori tarah samajh nahi paaya. Aapko kisi room ki jaankari chahiye, tenant ka hisaab dekhna hai ya kuch badalna hai? Room number ya naam saath likhein." };
+  return { unknownQuestion:intent==="unknown",text: intent === "help" ? help : "Main sawaal poori tarah samajh nahi paaya. Aapko kisi room ki jaankari chahiye, tenant ka hisaab dekhna hai ya kuch badalna hai? Room number ya naam saath likhein." };
 }

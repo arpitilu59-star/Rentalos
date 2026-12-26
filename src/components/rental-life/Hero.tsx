@@ -57,7 +57,7 @@ export function Header({
         >
           <a href={subpage ? "/myr/browse" : "#homes"}>Rooms &amp; PGs</a>
           <a href={subpage ? "/myr/roommates" : "#roommates"}>Roommates</a>
-          <a href={subpage ? "/for-landlords" : "#partner"}>For landlords</a>
+          <a href="/for-landlords">For landlords</a>
           <a href={subpage ? "/how-it-works" : "#how-it-works"}>How it works</a>
           <a href={subpage ? "/pricing" : "#pricing"}>Pricing</a>
           <a href={subpage ? "/#android-apps" : "#android-apps"}>Apps</a>
@@ -292,7 +292,7 @@ export function Hero({
           </button>
         </form>
         <div className="herolinks">
-          <a href="#partner">Manage with RentalOS Partner</a>
+          <a href="/for-landlords#demo">Try Demo Without Registration</a>
           <a href="#roommates">Find a roommate</a>
         </div>
         <div aria-label="Interior gallery" className="slides" role="group">
