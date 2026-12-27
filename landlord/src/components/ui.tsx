@@ -18,6 +18,18 @@ export function Button({
   disabled?: boolean;
   style?: ViewStyle;
 }) {
+  const lock = React.useRef({running:false,until:0});
+  const invoke = () => {
+    if(busy||disabled||lock.current.running||Date.now()<lock.current.until)return;
+    lock.current.until=Date.now()+600;
+    lock.current.running=true;
+    try{
+      const result:unknown=onPress();
+      if(result&&typeof (result as Promise<unknown>).then==="function"){
+        void Promise.resolve(result).finally(()=>{lock.current.running=false});
+      }else lock.current.running=false;
+    }catch(error){lock.current.running=false;throw error}
+  };
   const c = useColors();
   const bg = kind === "primary" ? c.primary : kind === "danger" ? c.danger : c.card;
   const fg = kind === "primary" ? c.onPrimary : kind === "danger" ? c.onDanger : c.text;
@@ -25,7 +37,7 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled || !!busy, busy: !!busy }}
-      onPress={onPress}
+      onPress={invoke}
       disabled={disabled || busy}
       style={({ pressed }) => [
         {

@@ -96,6 +96,7 @@ function Gate() {
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="property-form" options={{ title: t("Property") }} />
+        <Stack.Screen name="bulk-invite" options={{ title: "Bulk assign & invite" }} />
         <Stack.Screen name="room-form" options={{ title: t("Room") }} />
         <Stack.Screen name="listing/[roomId]" options={{ title: t("Room list karein") }} />
         <Stack.Screen name="terms/[propertyId]" options={{ title: t("Rental terms") }} />

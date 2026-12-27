@@ -149,6 +149,7 @@ export default function Listing() {
         <SkeletonList n={3} height={120} />
       ) : (
         <>
+          {process.env.EXPO_PUBLIC_PG_INVITES==="true"&&d.values.propertyType==="pg"&&<Button title="Bulk assign & invite" onPress={()=>router.push({pathname:"/bulk-invite",params:{property:d.property.id}} as never)}/>}
           <View
             style={{
               flexDirection: "row",

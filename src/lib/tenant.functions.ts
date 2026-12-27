@@ -10,7 +10,11 @@ export const getMyTenants = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: u } = await supabaseAdmin.auth.admin.getUserById(userId);
     const email = u?.user?.email?.toLowerCase() ?? null;
-    const { data: prof } = await supabase.from("profiles").select("mobile").eq("id", userId).maybeSingle();
+    const { data: prof } = await supabase
+      .from("tenant_contacts")
+      .select("mobile")
+      .eq("id", userId)
+      .maybeSingle();
     const mobile = prof?.mobile ?? null;
 
     const { data, error } = await supabaseAdmin
@@ -23,7 +27,9 @@ export const getMyTenants = createServerFn({ method: "GET" })
     // Also fetch pending bookings not yet accepted
     const { data: pendingBookings } = await supabaseAdmin
       .from("bookings")
-      .select("id, status, created_at, tenant_id, rooms(room_number, rent_amount, properties(name, myr_city, myr_address, city, address))")
+      .select(
+        "id, status, created_at, tenant_id, rooms(room_number, rent_amount, properties(name, myr_city, myr_address, city, address))",
+      )
       .eq("tenant_user_id", userId)
       .in("status", ["pending", "rejected"])
       .order("created_at", { ascending: false });
@@ -33,10 +39,16 @@ export const getMyTenants = createServerFn({ method: "GET" })
 
 const TidSchema = z.object({ tenant_id: z.string().uuid() });
 
-async function assertTenantAccess(supabaseAdmin: any, userId: string, tenantId: string) {
+async function assertTenantAccess(
+  supabaseAdmin: typeof import("@/integrations/supabase/client.server").supabaseAdmin,
+  userId: string,
+  tenantId: string,
+) {
   const { data } = await supabaseAdmin
     .from("tenants")
-    .select("id, email, phone, room_id, owner_id, name, persons, rent_share, move_in_date, active, tenant_user_id")
+    .select(
+      "id, email, phone, room_id, owner_id, name, persons, rent_share, move_in_date, lease_end_date, active, tenant_user_id",
+    )
     .eq("id", tenantId)
     .eq("tenant_user_id", userId)
     .maybeSingle();
@@ -52,22 +64,60 @@ export const getTenantDashboard = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const t = await assertTenantAccess(supabaseAdmin, userId, data.tenant_id);
 
-    const [{ data: bills }, { data: deposit }, { data: room }, { data: tickets }, { data: meters }] = await Promise.all([
-      supabaseAdmin.from("bills").select("*").eq("tenant_id", t.id).order("rent_period_start", { ascending: false }),
+    const [
+      { data: bills },
+      { data: deposit },
+      { data: room },
+      { data: tickets },
+      { data: meters },
+    ] = await Promise.all([
+      supabaseAdmin
+        .from("bills")
+        .select("*")
+        .eq("tenant_id", t.id)
+        .order("rent_period_start", { ascending: false }),
       supabaseAdmin.from("deposits").select("*").eq("tenant_id", t.id).maybeSingle(),
       supabaseAdmin.from("rooms").select("*, properties(*)").eq("id", t.room_id).maybeSingle(),
-      supabaseAdmin.from("maintenance_tickets").select("*").eq("tenant_id", t.id).order("created_at", { ascending: false }).limit(20),
-      supabaseAdmin.from("meter_readings").select("*").eq("room_id", t.room_id).order("reading_date", { ascending: false }).limit(12),
+      supabaseAdmin
+        .from("maintenance_tickets")
+        .select("*")
+        .eq("tenant_id", t.id)
+        .order("created_at", { ascending: false })
+        .limit(20),
+      supabaseAdmin
+        .from("meter_readings")
+        .select("reading,reading_date,id")
+        .eq("room_id", t.room_id)
+        .gte("reading_date", t.move_in_date)
+        .lte(
+          "reading_date",
+          t.active ? new Date().toISOString().slice(0, 10) : t.lease_end_date || t.move_in_date,
+        )
+        .order("reading_date", { ascending: false })
+        .limit(12),
     ]);
 
     const { data: landlord } = t.owner_id
       ? await supabaseAdmin.from("profiles").select("*").eq("id", t.owner_id).maybeSingle()
       : { data: null };
 
-    const outstanding = (bills ?? []).reduce((s, b: any) => s + Math.max(0, (b.total_amount ?? 0) - (b.amount_paid ?? 0)), 0);
-    const nextDue = (bills ?? []).find((b: any) => b.status !== "paid");
+    const outstanding = (bills ?? []).reduce(
+      (s, b) => s + Math.max(0, (b.total_amount ?? 0) - (b.amount_paid ?? 0)),
+      0,
+    );
+    const nextDue = (bills ?? []).find((b) => b.status !== "paid");
 
-    return { tenant: t, bills: bills ?? [], deposit, room, tickets: tickets ?? [], meters: meters ?? [], outstanding, nextDue, landlord };
+    return {
+      tenant: t,
+      bills: bills ?? [],
+      deposit,
+      room,
+      tickets: tickets ?? [],
+      meters: meters ?? [],
+      outstanding,
+      nextDue,
+      landlord,
+    };
   });
 
 const TicketSchema = z.object({
@@ -104,7 +154,9 @@ export const signTenantBillPdf = createServerFn({ method: "POST" })
     const { userId } = context;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await assertTenantAccess(supabaseAdmin, userId, data.tenant_id);
-    const { data: s, error } = await supabaseAdmin.storage.from("bill-pdfs").createSignedUrl(data.path, 600);
+    const { data: s, error } = await supabaseAdmin.storage
+      .from("bill-pdfs")
+      .createSignedUrl(data.path, 600);
     if (error) throw new Error(error.message);
     return { url: s.signedUrl };
   });

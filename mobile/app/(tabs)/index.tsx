@@ -35,6 +35,7 @@ type Home = {
 export default function HomeTab() {
   const c = useColors();
   const router = useRouter();
+  const invites=useQuery({queryKey:["pg-pending"],enabled:process.env.EXPO_PUBLIC_PG_INVITES==="true",retry:false,queryFn:()=>api<{invites:unknown[]}>("pg/pending")});
   const q = useQuery({ queryKey: ["home"], queryFn: () => api<Home>("home") });
   const [heroVisible, setHeroVisible] = React.useState(true);
   const d = q.data;
@@ -53,6 +54,7 @@ export default function HomeTab() {
         />
       }
     >
+      {process.env.EXPO_PUBLIC_PG_INVITES==="true"&&<Button kind={invites.data?.invites.length?"primary":"ghost"} title={invites.data?.invites.length?"Review PG invitations":"Join your PG"} onPress={()=>router.push("/join" as never)}/>}
       <View>
         <Text style={{ color: c.muted, fontSize: 14 }}>Namaste</Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>

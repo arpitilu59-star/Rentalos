@@ -67,6 +67,7 @@ async function post(payload: Record<string, unknown>, label: string, sender = au
       error?: { message?: string; code?: number };
     };
     if (!res.ok || !json.messages?.[0]?.id) {
+      if(label==="pg_invite")return {ok:false,error:res.ok||res.status>=500?"uncertain":"rejected",retryable:res.status===429};
       const msg = json.error?.message ?? `HTTP ${res.status}`;
       console.error(`[whatsapp] ${label} failed: ${msg}`);
       // 429 / 5xx are worth retrying; 4xx (bad template, bad number) are not.
@@ -78,6 +79,7 @@ async function post(payload: Record<string, unknown>, label: string, sender = au
     }
     return { ok: true, id: json.messages[0].id, mocked: false };
   } catch (e) {
+    if(label==="pg_invite")return {ok:false,error:"uncertain",retryable:false};
     const msg =
       e instanceof Error
         ? e.name === "AbortError"
@@ -227,4 +229,12 @@ export async function sendPairingQuestion(phone: string, challenge: string, nonc
       ] },
     },
   }, "profile linking");
+}
+
+export async function sendPgTemplate(phone:string,token:string,job:string){
+  return post({to:phone.slice(1),type:"template",biz_opaque_callback_data:"pg:"+job,
+   template:{name:"rentalos_tenant_invite_v1",language:{code:"hi"},components:[
+   {type:"button",sub_type:"url",index:"0",parameters:[{type:"text",text:token}]},
+   {type:"button",sub_type:"quick_reply",index:"1",parameters:[{type:"payload",payload:"pg_wrong"}]}
+  ]}},"pg_invite");
 }

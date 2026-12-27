@@ -1,0 +1,15 @@
+import { test, expect } from "vitest";
+import { apps, trustedRelease } from "../device.server";
+for (const role of ["tenant", "landlord"] as const)
+  test("Official Android releases for " + role, () => {
+    const app = apps[role],
+      other = apps[role === "tenant" ? "landlord" : "tenant"];
+    expect(trustedRelease(role, app.name, 16, app.play)).toBe(true);
+    expect(trustedRelease(role, app.name, 14, app.signer)).toBe(true);
+    expect(trustedRelease(role, app.name, 15, app.play)).toBe(false);
+    expect(trustedRelease(role, app.name, 17, app.play)).toBe(true);
+    expect(trustedRelease(role, app.name, 18, app.play)).toBe(false);
+    expect(trustedRelease(role, app.name, 16, other.play)).toBe(false);
+    expect(trustedRelease(role, other.name, 16, app.play)).toBe(false);
+    expect(trustedRelease(role, app.name, 16, "0".repeat(64))).toBe(false);
+  });

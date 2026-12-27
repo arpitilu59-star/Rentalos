@@ -666,7 +666,7 @@ function BookModal({
       } = await supabase.auth.getUser();
       if (user?.email) setEmail(user.email);
       const { data: p } = await supabase
-        .from("profiles")
+        .from("tenant_contacts")
         .select("full_name, mobile")
         .eq("id", user?.id ?? "")
         .maybeSingle();

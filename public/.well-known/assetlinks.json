@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "in.rentalos.app",
+      "sha256_cert_fingerprints": [
+        "44:DC:0D:A2:DD:1C:8B:FD:11:EC:81:28:49:EA:4E:EF:E6:22:84:1F:AB:0F:7E:85:79:DC:EC:93:A8:BF:00:B7",
+        "D5:23:86:09:AB:70:23:2F:A6:4F:2F:73:13:C9:8C:B7:49:98:4B:37:D9:C0:98:A3:C5:0A:56:94:C3:17:27:49"
+      ]
+    }
+  }
+]

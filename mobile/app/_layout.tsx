@@ -6,7 +6,7 @@ import {openNotice} from "@/lib/open-notice";
 import {api as noticeApi} from "@/lib/api";
 import { ThemeProvider } from "@/components/ThemePreference";
 import React, { useEffect, useRef, useState } from "react";
-import { View, Image } from "react-native";
+import { View, Image, Linking } from "react-native";
 import { Text } from "@/components/Text";
 import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -78,6 +78,31 @@ function Gate() {
   });
 
   const canNavigate=ready && (!session || membership.isSuccess);
+  // Keep a reception QR through sign-in. Never retain a private invitation fragment.
+  const deferredJoin=useRef<string|null>(null);
+  const canJoin=!!userId&&canNavigate;
+  const [joinPath,setJoinPath]=useState("");
+  useEffect(()=>{
+    if(process.env.EXPO_PUBLIC_PG_INVITES!=="true")return;
+    let active=true;
+    const read=(url:string|null)=>{
+      if(!url||!active)return;
+      try{
+        const u=new URL(url);
+        if(u.origin==="https://www.rentalos.in"&&/^\/join\/(?:property\/[0-9a-f-]{36})?$/i.test(u.pathname)){
+          deferredJoin.current=u.pathname;setJoinPath(u.pathname);
+        }
+      }catch{/* unrelated link */}
+    };
+    void Linking.getInitialURL().then(read).catch(()=>undefined);
+    const sub=Linking.addEventListener("url",e=>read(e.url));
+    return ()=>{active=false;sub.remove()};
+  },[]);
+  useEffect(()=>{
+    if(!canJoin||!joinPath||!deferredJoin.current)return;
+    const id=setTimeout(()=>{router.replace(joinPath as never);deferredJoin.current=null;setJoinPath("")},0);
+    return ()=>clearTimeout(id);
+  },[canJoin,joinPath,router]);
   useEffect(()=>{
     if(!canNavigate||!userId)return;
     return listenForNotificationTaps(n=>{
@@ -160,6 +185,8 @@ function Gate() {
       </Stack.Protected>
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="join/index" options={{ title:"Join your PG" }}/>
+        <Stack.Screen name="join/property/[property]" options={{ title:"Request invitation" }}/>
         <Stack.Screen name="stay" options={{ title: t("My stay") }} />
         <Stack.Screen name="meter" options={{ title: t("Meter reading") }} />
         <Stack.Screen

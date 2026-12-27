@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
 import {
@@ -120,6 +121,33 @@ function RootShell({ children }: { children: React.ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useEffect(() => {
+    const clicks = new WeakMap<Element, number>();
+    function guard(event: Event) {
+      if (!(event.target instanceof Element)) return;
+      const target = event.type === "submit" ? event.target : event.target.closest("button");
+      if (
+        !target ||
+        target.matches(
+          '[role="switch"],[role="checkbox"],[aria-pressed],[aria-expanded],[data-repeatable]',
+        )
+      )
+        return;
+      const now = performance.now();
+      if (now - (clicks.get(target) ?? -Infinity) < 550) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
+      clicks.set(target, now);
+    }
+    document.addEventListener("click", guard, true);
+    document.addEventListener("submit", guard, true);
+    return () => {
+      document.removeEventListener("click", guard, true);
+      document.removeEventListener("submit", guard, true);
+    };
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>

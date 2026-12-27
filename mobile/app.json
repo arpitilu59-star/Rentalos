@@ -3,7 +3,7 @@
     "name": "RentalOS",
     "slug": "rentalos",
     "scheme": "rentalos",
-    "version": "1.5.7",
+    "version": "1.5.8",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
@@ -14,8 +14,12 @@
     },
     "android": {
       "googleServicesFile": "./google-services.json",
-      "versionCode": 16,
+      "versionCode": 17,
       "package": "in.rentalos.app",
+      "intentFilters": [
+        {"action":"VIEW","autoVerify":true,"category":["BROWSABLE","DEFAULT"],
+        "data":[{"scheme":"https","host":"www.rentalos.in","pathPrefix":"/join/"}]}
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#f5f6f7"

@@ -53,6 +53,19 @@ async function inventory(force = false): Promise<Template[]> {
   cache = { expires: Date.now() + 300000, rows: list.data };
   return list.data;
 }
+export async function pgTemplateReady() {
+  try {
+    return (await inventory()).some(
+      (t) =>
+        t.name === "rentalos_tenant_invite_v1" &&
+        t.status === "APPROVED" &&
+        t.category === "UTILITY" &&
+        t.language === "hi",
+    );
+  } catch {
+    return false;
+  }
+}
 export async function approvedBillTemplate(purpose: Exclude<Purpose, "auth">) {
   const name = names[purpose];
   try {

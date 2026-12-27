@@ -16,6 +16,7 @@ export function EmailConfirmation({
   onComplete: () => Promise<void>;
 }) {
   const [code, setCode] = useState("");
+  const [requested, setRequested] = useState(false);
   const [wait, setWait] = useState(resume ? 0 : 60);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -39,7 +40,7 @@ export function EmailConfirmation({
         const { data, error } = await supabase.auth.verifyOtp({
           email,
           token: code,
-          type: "signup",
+          type: "email",
         });
         if (error || !data.session) {
           setNotice("Code invalid or expired. Use your latest email or request a new code.");
@@ -60,15 +61,20 @@ export function EmailConfirmation({
     setBusy(true);
     setNotice("");
     try {
-      const { error } = await supabase.auth.resend({
-        type: "signup",
+      const { error } = await supabase.auth.signInWithOtp({
         email,
-        options: { emailRedirectTo: window.location.origin + "/" + role + "/login" },
+        options: {
+          shouldCreateUser: false,
+          emailRedirectTo: window.location.origin + "/" + role + "/login",
+        },
       });
       if (error) throw error;
+      setRequested(true);
       setWait(60);
       setCode("");
-      setNotice("If verification is pending, check your inbox and spam folder for a new code.");
+      setNotice(
+        "If this account exists, check your inbox and spam folder for the latest sign-in email.",
+      );
     } catch {
       setWait(60);
       setNotice("Could not request a new email. Wait a minute and try again.");
@@ -79,12 +85,21 @@ export function EmailConfirmation({
   return (
     <form onSubmit={confirm} className="grid gap-4 rounded-3xl border bg-card p-6">
       <MailCheck className="size-8 text-primary" />
-      <h1 className="text-3xl">{verified ? "Email verified" : "Check your email"}</h1>
+      <h1 className="text-3xl">
+        {verified
+          ? "Email verified"
+          : resume && !requested
+            ? "Verify or sign in"
+            : "Check your email"}
+      </h1>
       {!verified && (
         <>
           <p className="break-words text-sm">
-            Use the latest RentalOS code for <strong>{email}</strong> or confirm with the link in
-            your email. Check spam too. If you have already verified your email, sign in instead.
+            {resume && !requested
+              ? "Enter your existing code or request an email for "
+              : "Use the latest code or confirmation link for "}
+            <strong>{email}</strong>. Check spam too. If you already have an account, you can sign
+            in with your password.
           </p>
           <label className="grid gap-2 text-sm font-medium">
             Email verification code
@@ -116,6 +131,16 @@ export function EmailConfirmation({
           {notice}
         </p>
       )}
+      {resume && !requested && !verified && (
+        <button
+          type="button"
+          disabled={!!wait || busy}
+          className="rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-60"
+          onClick={resend}
+        >
+          {wait ? "Retry in " + wait + "s" : "Send sign-in email"}
+        </button>
+      )}
       <button
         disabled={busy}
         className="rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-60"
@@ -124,14 +149,20 @@ export function EmailConfirmation({
       </button>
       {!verified && (
         <>
-          <button
-            type="button"
-            disabled={busy || wait > 0}
-            onClick={resend}
-            className="text-sm disabled:opacity-60"
-          >
-            {wait ? "Resend code in " + wait + "s" : "Resend code"}
-          </button>
+          {(!resume || requested) && (
+            <button
+              type="button"
+              disabled={busy || wait > 0}
+              onClick={resend}
+              className="text-sm disabled:opacity-60"
+            >
+              {wait
+                ? "Request email in " + wait + "s"
+                : requested
+                  ? "Resend code"
+                  : "Send sign-in email"}
+            </button>
+          )}
           <button type="button" disabled={busy} onClick={onEdit} className="text-sm underline">
             Change email or sign in
           </button>

@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
+    "serve:pool": "node scripts/server-pool.mjs",
+    "test:pool": "node --test scripts/server-pool.check.mjs",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
@@ -15,6 +17,7 @@
     "dev:qa": "vite --config scripts/frontend-qa/vite.config.ts"
   },
   "dependencies": {
+    "httpxy": "0.5.5",
     "@ai-sdk/openai-compatible": "^2.0.47",
     "@cloudflare/vite-plugin": "^1.25.5",
     "@hookform/resolvers": "^5.2.2",

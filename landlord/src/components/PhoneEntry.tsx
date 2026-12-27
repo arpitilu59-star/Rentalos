@@ -10,6 +10,7 @@ import { useColors } from "@/theme";
 
 export function PhoneEntry({ legacy }: { legacy: React.ReactNode }) {
   const c = useColors();
+  const [channel,setChannel]=useState<"sms"|"whatsapp">("sms");
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [fallback, setFallback] = useState(false);
   const [number, setNumber] = useState("");
@@ -22,7 +23,7 @@ export function PhoneEntry({ legacy }: { legacy: React.ReactNode }) {
     const timeout = setTimeout(() => { ac.abort(); setEnabled(false); }, 5000);
     fetch(WEB + "/api/auth/whatsapp/status", { signal: ac.signal })
       .then((r) => r.json())
-      .then((v) => setEnabled(v.available === true))
+      .then((v) => {setChannel(v.channel==="whatsapp"?"whatsapp":"sms");setEnabled(v.available === true)})
       .catch(() => {
         if (!ac.signal.aborted) setEnabled(false);
       })
@@ -51,7 +52,7 @@ export function PhoneEntry({ legacy }: { legacy: React.ReactNode }) {
           throw new Error("Enter your number with country code.");
         const { error } = await supabase.auth.signInWithOtp({
           phone,
-          options: { channel: "sms", data: { intended_role: "landlord" } },
+          options: { channel, data: { intended_role: "landlord" } },
         });
         if (error) throw error;
         setSent(phone);

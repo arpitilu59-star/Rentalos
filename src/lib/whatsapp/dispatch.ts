@@ -74,5 +74,9 @@ export async function dispatchPendingNotifications(limit = 100): Promise<Dispatc
     console.error("[whatsapp] dispatch failed:", e instanceof Error ? e.message : e);
     throw e;
   }
+  if(process.env.RENTALOS_PG_INVITES_ENABLED==="true"){
+    try { await (await import("../pg-invites.server")).dispatchPg() }
+    catch { console.error("[whatsapp] PG queue unavailable") }
+  }
   return summary;
 }

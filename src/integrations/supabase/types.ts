@@ -2418,6 +2418,12 @@ export type Database = {
         }
         Relationships: []
       }
+      tenant_contacts: {
+        Row: { id: string; full_name: string | null; mobile: string | null }
+        Insert: { id: string; full_name?: string | null; mobile?: string | null }
+        Update: { full_name?: string | null; mobile?: string | null }
+        Relationships: []
+      }
       profiles: {
         Row: {
           address: string | null

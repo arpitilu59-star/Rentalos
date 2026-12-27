@@ -35,7 +35,9 @@ function AuthLayout() {
   const [readyOwner, setReadyOwner] = useState<string | null>(null);
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       const id = session?.user.id ?? null;
       if (id === previousOwner.current) return;
       if (previousOwner.current !== undefined) cache.clear();
@@ -57,12 +59,13 @@ function AuthLayout() {
         return;
       }
 
+      if (!membership.isSuccess || (!membership.data && membership.isFetching)) return;
+      if (!membership.data) {
+        nav({ to: "/landlord/login", replace: true });
+        return;
+      }
       const [profileResult, propertiesResult] = await Promise.all([
-        supabase
-          .from("profiles")
-          .select("full_name, phone")
-          .eq("id", ownerId)
-          .maybeSingle(),
+        supabase.from("profiles").select("full_name, phone").eq("id", ownerId).maybeSingle(),
         supabase.from("properties").select("id").eq("owner_id", ownerId).limit(1),
       ]);
 
@@ -95,12 +98,33 @@ function AuthLayout() {
     return () => {
       cancelled = true;
     };
-  }, [nav, pathname, ownerId, attempt]);
+  }, [
+    nav,
+    pathname,
+    ownerId,
+    attempt,
+    membership.data,
+    membership.isSuccess,
+    membership.isFetching,
+  ]);
 
-  if (ownerId && (membership.isError || loadFailed)) return (
-    <div role="alert" className="p-6">Could not open your landlord dashboard. <button className="underline" onClick={() => { if (membership.isError) void membership.refetch(); setLoadFailed(false); setAttempt(n => n + 1); }}>Try again</button></div>
-  );
-  if (!ownerId || readyOwner !== ownerId || !membership.isSuccess) {
+  if (ownerId && (membership.isError || loadFailed))
+    return (
+      <div role="alert" className="p-6">
+        Could not open your landlord dashboard.{" "}
+        <button
+          className="underline"
+          onClick={() => {
+            if (membership.isError) void membership.refetch();
+            setLoadFailed(false);
+            setAttempt((n) => n + 1);
+          }}
+        >
+          Try again
+        </button>
+      </div>
+    );
+  if (!ownerId || readyOwner !== ownerId || !membership.isSuccess || !membership.data) {
     return (
       <div className="min-h-screen grid place-items-center bg-background">
         <Loader2 className="size-6 animate-spin text-muted-foreground" />
@@ -110,13 +134,15 @@ function AuthLayout() {
   return <OwnerDashboard key={ownerId} ownerId={ownerId} pathname={pathname} />;
 }
 
-function OwnerDashboard({ownerId, pathname}: {ownerId:string; pathname:string}) {
+function OwnerDashboard({ ownerId, pathname }: { ownerId: string; pathname: string }) {
   const parent = useQueryClient();
-  const [cache] = useState(() => new QueryClient({defaultOptions: parent.getDefaultOptions()}));
+  const [cache] = useState(() => new QueryClient({ defaultOptions: parent.getDefaultOptions() }));
   useEffect(() => () => cache.clear(), [cache]);
   return (
     <LandlordOwner.Provider value={ownerId}>
-      <QueryClientProvider client={cache}><EntitlementGate pathname={pathname} /></QueryClientProvider>
+      <QueryClientProvider client={cache}>
+        <EntitlementGate pathname={pathname} />
+      </QueryClientProvider>
     </LandlordOwner.Provider>
   );
 }

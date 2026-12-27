@@ -4,10 +4,15 @@ import { getAdmin } from "./db";
 import { z } from "zod";
 
 export const apps = {
-  tenant: { name: "in.rentalos.app", signer: "d5238609ab70232fa64f2f7313c98cb749984b37d9c098a3c50a5694c3172749" },
-  landlord: { name: "in.rentalos.rentdesk", signer: "a8b83b2276f19926e672632ac74dd1e602907f03e78ef262572211c9ccae7567" },
+  tenant: { play: "44dc0da2dd1c8bfd11ec812849ea4eefe622841fab0f7e8579dcec93a8bf00b7", name: "in.rentalos.app", signer: "d5238609ab70232fa64f2f7313c98cb749984b37d9c098a3c50a5694c3172749" },
+  landlord: { play: "57990af9d52f1a13e9d2bdf04b8ab98b9fda994b2a82e660ceb73c42b68571cc", name: "in.rentalos.rentdesk", signer: "a8b83b2276f19926e672632ac74dd1e602907f03e78ef262572211c9ccae7567" },
 };
 export type Portal = keyof typeof apps;
+export function trustedRelease(role:Portal,name:string,version:number,signer:string){
+  const app=apps[role];
+  return name===app.name && ((signer===app.signer && [14,15,16,17].includes(version)) ||
+    (signer===app.play && [16,17].includes(version)));
+}
 const roleSchema = z.enum(["tenant","landlord"]);
 export const proofSchema = z.object({
   nonce:z.string().regex(/^[a-f0-9]{64}$/),
@@ -99,8 +104,7 @@ export async function verifyDevice(input:unknown, role:Portal) {
   const packages=children(app[0]),signers=children(app[1]);
   check(packages.length===1 && signers.length===1);
   const [name, version]=children(packages[0]);
-  check(octets(name).toString()===apps[role].name && [14,15,16].includes(integer(version)));
-  check(octets(signers[0]).toString("hex")===apps[role].signer);
+  check(trustedRelease(role,octets(name).toString(),integer(version),octets(signers[0]).toString("hex")));
   check(leaf.publicKey.asymmetricKeyType==="ec" &&
     verify("sha256",challenge,leaf.publicKey,Buffer.from(proof.signature,"base64")));
   return {key: hash(leaf.publicKey.export({type:"spki",format:"der"})), version: integer(version)};

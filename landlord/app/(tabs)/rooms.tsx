@@ -118,6 +118,7 @@ export default function RoomsTab() {
               tone={p.is_public_listing ? "ok" : "muted"}
             />
           </View>
+          {process.env.EXPO_PUBLIC_PG_INVITES==="true"&&p.property_type==="pg"&&<Button title="Rooms & beds · Bulk assign & invite" onPress={()=>router.push({pathname:"/bulk-invite",params:{property:p.id}} as never)}/>}
           <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
             <Button
               kind="ghost"

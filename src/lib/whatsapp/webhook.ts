@@ -18,6 +18,7 @@ import { verifyMetaSignature } from "./signature";
 import { getAdmin } from "./db";
 
 export type MetaMessage = {
+  button?:{payload?:string;text?:string};
   id: string;
   from: string;
   timestamp?:string;
@@ -28,6 +29,7 @@ export type MetaMessage = {
   interactive?: { type?: string; button_reply?: { id?: string } };
 };
 export type MetaStatus = {
+  biz_opaque_callback_data?:string;
   id: string;
   status: string;
   errors?: { code?: number; title?: string; message?: string }[];
@@ -78,6 +80,7 @@ export async function handleWebhookEvent(request: Request): Promise<Response> {
 
   const waba=process.env.META_WHATSAPP_WABA_ID;
   if (process.env.VERCEL_ENV==="production" && !waba) return text("Missing business account",503);
+  let pgRetry=false;
   for (const entry of payload.entry ?? []) {
     if (waba && entry.id!==waba) continue;
     for (const change of entry.changes ?? []) {
@@ -88,19 +91,22 @@ export async function handleWebhookEvent(request: Request): Promise<Response> {
         try {
           if(source===senderId)await handleIncomingMessage(msg, true);
         } catch (e) {
+          if(e instanceof Error && e.message==="PG delivery unavailable")pgRetry=true;
           console.error("[whatsapp] inbound message failed:", e instanceof Error ? e.message : e);
         }
       }
       for (const st of change.value?.statuses ?? []) {
         try {
+          if(source===senderId&&process.env.RENTALOS_PG_INVITES_ENABLED==="true")await (await import("../pg-invites.server")).pgStatus(st.id,st.status,st.biz_opaque_callback_data);
           await handleStatusUpdate(st);
         } catch (e) {
+          if(e instanceof Error && e.message==="PG delivery unavailable")pgRetry=true;
           console.error("[whatsapp] status update failed:", e instanceof Error ? e.message : e);
         }
       }
     }
   }
-  return text("ok", 200);
+  return pgRetry?text("Retry delivery",503):text("ok", 200);
 }
 
 const STATUS_MAP: Record<string, string> = {
@@ -139,6 +145,12 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
   if (!/^[1-9]\d{7,14}$/.test(msg.from)) return;
   const phone = "+" + msg.from;
   const body = msg.type === "text" ? (msg.text?.body?.replace(/[\u200b\u200e\u200f\ufeff]/g,"").trim() ?? "") : "";
+  let pgStop=false;
+  if(process.env.RENTALOS_PG_INVITES_ENABLED==="true"){
+    const stage=await (await import("../pg-invites.server")).pgInbound(phone,msg.button?.payload||msg.button?.text||body,msg.id);
+    if(stage==="wrong")return;
+    pgStop=stage==="stop";
+  }
   const replyTo = async (message:string, userId?:string, image?:string) => {
     const sent = image ? await sendMeterPhoto(phone,image,message) : await sendTextMessage(phone,message);
     if(!sent.ok||!sent.mocked){
@@ -186,7 +198,7 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
   const pgGuide=trusted ? onboardingReply(body):undefined;
   // Public onboarding only, never look up a lease or execute a command by number.
   if (!link?.verified) {
-    if (!body || (link && !start && !pgGuide)) return;
+    if (pgStop || !body || (link && !start && !pgGuide)) return;
     const { error } = await supabaseAdmin.from("whatsapp_messages").insert({
       direction: "inbound", event_type: "inbound:onboarding", provider_message_id: msg.id, status: "received",
     });
@@ -228,7 +240,7 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
       .eq("user_id",uid).eq("phone_e164",phone).eq("verified",true);
     if(error)throw Error("Could not update chat access");
   };
-  if (/^(stop|band karo|बंद करो)[.! ]*$/iu.test(body)) {
+  if (pgStop || /^(stop|band karo|बंद करो)[.! ]*$/iu.test(body)) {
     await setLink({chat_started_at:null,opted_in:false});
     await replyTo("Chat and notifications are paused. Send START to resume chat.",uid);
     return;

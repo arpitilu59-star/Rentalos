@@ -566,7 +566,7 @@ export async function meterOverview(me: string) {
   if (!ids.length) return { rooms: [], submissions: [] };
   const { data: tenants } = await a
     .from("tenants")
-    .select("id, room_id, rooms(room_number, properties(name))")
+    .select("id, room_id, move_in_date, rooms(room_number, properties(name))")
     .in("id", ids);
   const rooms = [];
   for (const t of (tenants ?? []) as any[]) {
@@ -574,6 +574,7 @@ export async function meterOverview(me: string) {
       .from("meter_readings")
       .select("reading, reading_date")
       .eq("room_id", t.room_id)
+          .gte("reading_date", t.move_in_date)
       .order("reading_date", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(1)
@@ -668,7 +669,8 @@ export async function setMyName(me: string, name: string) {
   const a = await admin();
   const n = name.trim().slice(0, 80);
   if (n.length < 2) throw new Error("Enter your name.");
-  await a.from("profiles").update({ full_name: n }).eq("id", me);
+  const {error}=await a.from("tenant_contacts").update({ full_name: n }).eq("id", me).select("id").single();
+  if(error) throw Error("Could not save your tenant profile.");
   return { ok: true };
 }
 
@@ -701,6 +703,7 @@ export async function myStay(me: string) {
           .from("meter_readings")
           .select("reading, reading_date")
           .eq("room_id", t.room_id)
+          .gte("reading_date", t.move_in_date)
           .order("reading_date", { ascending: false })
           .order("created_at", { ascending: false })
           .limit(7),

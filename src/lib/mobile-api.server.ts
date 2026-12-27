@@ -37,6 +37,7 @@ const uuid = (v: unknown): string => {
 };
 
 export async function handleMobileApi(request: Request, path: string): Promise<Response> {
+  let complete:(()=>Promise<void>)|undefined;
   if (request.method === "OPTIONS") return new Response(null, { status: 204 });
   try {
     if (path === "/api/app/push/wake") {
@@ -63,7 +64,14 @@ export async function handleMobileApi(request: Request, path: string): Promise<R
     const account = identity?.user;
     const me = account?.id;
     if (!identity || !me) return json({ error: "Please sign in again." }, 401);
+    if (path.startsWith("/api/app/pg/")) {
+      const {pgApi}=await import("./pg-invites.server");
+      return pgApi(request,me,path.slice("/api/app/pg/".length));
+    }
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    if(process.env.RENTALOS_ACTION_WINDOWS==="true"){
+      complete=await (await import("./action-window.server")).reserveAction(me,path,body);
+    }
     if (path.startsWith("/api/app/whatsapp-link/")) {
       const link = await import("./whatsapp/profile-link.server");
       switch (path.slice("/api/app/whatsapp-link/".length)) {
@@ -150,7 +158,7 @@ export async function handleMobileApi(request: Request, path: string): Promise<R
       const admin = await getAdmin();
       const email = account.email?.toLowerCase() ?? null;
       const [profile, tenancy, booking, verification] = await Promise.all([
-        admin.from("profiles").select("full_name").eq("id", me).maybeSingle(),
+        admin.from("tenant_contacts").select("full_name").eq("id", me).maybeSingle(),
         admin.from("tenants").select("id, name, rent_share, active, rooms(room_number, rent_amount, properties(name, myr_city, city))")
           .eq("tenant_user_id", me).eq("active", true),
         admin.from("bookings").select("id, status, created_at, rooms(room_number, rent_amount, properties(name, myr_city, city))")
@@ -531,5 +539,7 @@ export async function handleMobileApi(request: Request, path: string): Promise<R
     const msg = e instanceof Error ? e.message : "Something went wrong";
     // Messages thrown by our own rules are user-safe (e.g. "This conversation is blocked.").
     return json({ error: msg.slice(0, 200) }, 400);
+  }finally{
+    if(complete)await complete().catch(()=>undefined);
   }
 }

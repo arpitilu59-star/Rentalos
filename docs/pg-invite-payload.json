@@ -1,0 +1,14 @@
+{
+  "messaging_product": "whatsapp",
+  "to": "<CONSENTED_E164_DIGITS>",
+  "type": "template",
+  "biz_opaque_callback_data": "pg:<OUTBOX_UUID>",
+  "template": {
+    "name": "rentalos_tenant_invite_v1",
+    "language": {"code": "hi"},
+    "components": [
+      {"type":"button","sub_type":"url","index":"0","parameters":[{"type":"text","text":"<RANDOM_32_BYTE_BASE64URL>"}]},
+      {"type":"button","sub_type":"quick_reply","index":"1","parameters":[{"type":"payload","payload":"pg_wrong"}]}
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "rentalos_tenant_invite_v1",
+  "language": "hi",
+  "category": "UTILITY",
+  "components": [
+    {
+      "type": "BODY",
+      "text": "नमस्ते, आपका पीजी का निमंत्रण तैयार है। RentalOS Tenant ऐप खोलें या इंस्टॉल करें। इसी नंबर से साइन इन करके कमरा और बेड जाँचें। जानकारी सही हो तो जुड़ने की पुष्टि करें। अपना ओटीपी किसी को न बताएँ।"
+    },
+    {
+      "type": "BUTTONS",
+      "buttons": [
+        {
+          "type": "URL",
+          "text": "ऐप खोलें",
+          "url": "https://www.rentalos.in/join/#{{1}}",
+          "example": ["https://www.rentalos.in/join/#EXAMPLE_OPAQUE_VALUE_ONLY"]
+        },
+        {"type": "QUICK_REPLY","text": "गलत नंबर"}
+      ]
+    }
+  ]
+}

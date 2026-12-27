@@ -8,16 +8,48 @@ import { useAuth } from "@/lib/auth";
 import { WEB } from "@/lib/api";
 export function ProfileEmail() {
   const c = useColors();
-  const {session} = useAuth();
+  const { session } = useAuth();
   const [email, setEmail] = useState(session?.user.email ?? "");
   const [verified, setVerified] = useState("");
+  const [pending, setPending] = useState("");
+  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  async function verifyCode() {
+    if (busy || !pending) return;
+    setBusy(true);
+    try {
+      const { data: before } = await supabase.auth.getUser();
+      if (!before.user) throw Error();
+      const { error } = await supabase.auth.verifyOtp({
+        email: pending,
+        type: "email_change",
+        token: code.trim(),
+      });
+      if (error) throw error;
+      setCode("");
+      const { data } = await supabase.auth.getUser();
+      if (
+        data.user?.id === before.user.id &&
+        data.user.email_confirmed_at &&
+        data.user.email?.toLowerCase() === pending.toLowerCase()
+      ) {
+        setVerified(pending);
+        setPending("");
+        setNotice("Email verified for your RentalOS sign-in.");
+      } else
+        setNotice("If you are changing email, confirm the message in your previous inbox too.");
+    } catch {
+      setNotice("Check the latest code for this email and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
   useEffect(() => {
     let live = true;
     void supabase.auth.getUser().then(({ data }) => {
       if (live && data.user) {
-        setEmail(current => current || data.user?.email || "");
+        setEmail((current) => current || data.user?.email || "");
         if (data.user.email_confirmed_at) setVerified(data.user.email ?? "");
       }
     });
@@ -33,7 +65,15 @@ export function ProfileEmail() {
         { email: email.trim() },
         { emailRedirectTo: WEB + "/landlord/login" },
       );
-      setNotice(error ? error.message : "Check your inbox for the confirmation link.");
+      if (!error) {
+        setPending(email.trim());
+        setCode("");
+      }
+      setNotice(
+        error
+          ? error.message
+          : "Check your email for a code or link. Changing email may also require confirmation in your previous inbox.",
+      );
     } catch {
       setNotice("Please try again.");
     } finally {
@@ -67,6 +107,31 @@ export function ProfileEmail() {
           disabled={!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())}
           onPress={submit}
         />
+      )}
+      {pending && pending === email.trim() && (
+        <>
+          <TextInput
+            style={{
+              color: c.text,
+              padding: 12,
+              borderRadius: 12,
+              borderWidth: 1,
+              borderColor: c.border,
+            }}
+            placeholderTextColor={c.muted}
+            placeholder="Email verification code"
+            value={code}
+            onChangeText={(v) => setCode(v.replace(/\D/g, ""))}
+            maxLength={10}
+            keyboardType="number-pad"
+          />
+          <Button
+            title="Confirm email code"
+            disabled={code.length < 6}
+            busy={busy}
+            onPress={verifyCode}
+          />
+        </>
       )}
       {!!notice && (
         <Text accessibilityLiveRegion="polite" style={{ color: c.muted }}>

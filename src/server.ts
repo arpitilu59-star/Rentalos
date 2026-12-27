@@ -128,6 +128,13 @@ export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       const path = new URL(request.url).pathname;
+      if(path==="/join"||path.startsWith("/join/")){
+        if(process.env.RENTALOS_PG_INVITES_ENABLED!=="true") return new Response("PG invitations unavailable",{status:404,headers:{"cache-control":"no-store"}});
+        if(request.method!=="GET"&&request.method!=="HEAD")return new Response(null,{status:405});
+        const {joinLanding}=await import("./lib/pg-landing.server");
+        return joinLanding(path);
+      }
+      if(path==="/api/ready"&&request.method==="GET")return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
       const near=path.match(/^\/api\/rooms\/([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})\/nearby$/i);
       if(near && request.method==="GET"){
         const {nearby}=await import("./lib/nearby.server");
@@ -146,8 +153,8 @@ export default {
         return handlePasswordSignin(request);
       }
       if (path === "/api/auth/whatsapp/status" && request.method === "GET") {
-        const { phoneLoginReady } = await import("./lib/whatsapp/phone-auth.server");
-        return Response.json({ available: phoneLoginReady() }, {headers: {"cache-control": "no-store"}});
+        const { phoneLoginReady,phoneChannel } = await import("./lib/whatsapp/phone-auth.server");
+        return Response.json({ available: phoneLoginReady(),channel:phoneChannel() }, {headers: {"cache-control": "no-store"}});
       }
       if (path === "/api/auth/whatsapp/send") {
         const { handlePhoneHook } = await import("./lib/whatsapp/phone-auth.server");
