@@ -28,14 +28,14 @@ export function joinLanding(path: string) {
       '<style nonce="' +
       nonce +
       '">body{background:#fbf6f0;color:#2d1e22;margin:0;padding:6vh 1.25rem;font:1.05rem/1.55 system-ui}main{max-width:29rem;margin:auto;padding:1.6rem;border:1px solid #e7d7d6;background:white;border-radius:1.5rem}h1{font:2.5rem Georgia;margin:.6em 0}strong{color:#78263e}a,button{font:inherit;font-weight:600;box-sizing:border-box;border:1px solid #78263e;border-radius:1rem;background:white;color:#78263e;display:block;width:100%;margin:.8rem 0;text-align:center;padding:.75rem;text-decoration:none}a:first-of-type{color:white;background:#78263e}small{overflow-wrap:anywhere}p{color:#69595d}</style>' +
-      "<main><strong>RentalOS · Tenant</strong><h1>Join your PG</h1><p>Sign in with the mobile number you gave at admission. Review the room and bed before you join.</p>" +
+      "<main><strong>RentalOS · Tenant</strong><h1>Join your PG</h1><p>Sign in to RentalOS and verify the mobile number you gave at admission in Profile. Review the room and bed before you join.</p>" +
       (shared
         ? "<p>Open the app to request a private invitation. You can also join without WhatsApp. Scanning this QR does not give permission.</p>"
         : "") +
       '<a href="intent://www.rentalos.in' +
       dest +
       '#Intent;scheme=https;package=in.rentalos.app;end">Open Tenant app</a>' +
-      '<a href="https://www.rentalos.in/downloads/tenant.apk" rel="noreferrer">Download for Android</a>' +
+      '<a href="https://www.rentalos.in/test" rel="noreferrer">Get the Tenant update on Google Play</a><p>PG joining requires version 1.5.8 or later. During testing, use your invited Google account. For access, contact support@rentalos.in.</p>' +
       "<p>After installing the latest version, open Home → Join your PG. " +
       (shared ? "Scan this QR again to request WhatsApp delivery. " : "") +
       "If the app does not open, copy this link into your Android browser.</p>" +

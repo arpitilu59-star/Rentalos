@@ -21,6 +21,7 @@ export const Route = createFileRoute("/test")({
 function TestApps() {
   const [hi, setHi] = useState(false);
   const [android, setAndroid] = useState(false);
+  const [copy, setCopy] = useState<{ role: string; ok: boolean } | null>(null);
   useEffect(() => {
     setAndroid(/Android/i.test(navigator.userAgent));
   }, []);
@@ -104,6 +105,41 @@ function TestApps() {
                   {t("2. Open in Play Store", "2. प्ले स्टोर में खोलें")}
                   <Download size={17} />
                 </a>
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-sm font-medium text-[#174e3b]">
+                  <button
+                    type="button"
+                    className="min-h-11 underline underline-offset-4"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(links.invite);
+                        setCopy({ role: app.role, ok: true });
+                      } catch {
+                        setCopy({ role: app.role, ok: false });
+                      }
+                    }}
+                  >
+                    {t("Copy invite link", "आमंत्रण लिंक कॉपी करें")}
+                  </button>
+                  {android && (
+                    <a
+                      href={links.listing}
+                      className="inline-flex min-h-11 items-center underline underline-offset-4"
+                    >
+                      {t("Open in browser", "ब्राउज़र में खोलें")}
+                    </a>
+                  )}
+                </div>
+                <div role="status" className="break-all text-center text-sm">
+                  {copy?.role === app.role &&
+                    (copy.ok ? (
+                      t(
+                        "Copied. Paste in Chrome with your invited account.",
+                        "लिंक कॉपी हो गया। आमंत्रित खाते से क्रोम में खोलें।",
+                      )
+                    ) : (
+                      <span className="select-all">{links.invite}</span>
+                    ))}
+                </div>
               </article>
             );
           })}
@@ -123,8 +159,8 @@ function TestApps() {
           </p>
           <p className="mt-3">
             {t(
-              "Only invited accounts can install. Need help?",
-              "केवल आमंत्रित खाते ही ऐप इंस्टॉल कर सकते हैं। सहायता के लिए",
+              "Already joined? Check the account in the Play Store, then use step 2 to update. Keep your installed app. Only invited accounts can install. Need help?",
+              "पहले से शामिल हैं? प्ले स्टोर का खाता जाँचें और अपडेट के लिए दूसरा बटन दबाएँ। ऐप हटाने की ज़रूरत नहीं है। केवल आमंत्रित खाते ही ऐप इंस्टॉल कर सकते हैं। सहायता के लिए",
             )}{" "}
             <a className="font-semibold underline" href="mailto:support@rentalos.in">
               support@rentalos.in

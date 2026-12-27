@@ -16,7 +16,11 @@ test("PG preview is inert and has no phone, personal URL or tracking", async () 
   const page = joinLanding("/join/");
   expect(page.headers.get("referrer-policy")).toBe("no-referrer");
   expect(page.headers.get("cache-control")).toContain("no-store");
-  expect(await page.text()).toContain("in.rentalos.app");
+  const html = await page.text();
+  expect(html).toContain("in.rentalos.app");
+  expect(html).toContain("https://www.rentalos.in/test");
+  expect(html).not.toContain("downloads/tenant.apk");
+  expect(html).toContain("1.5.8");
   expect(joinLanding("/join/private-value").status).toBe(404);
   const links = JSON.parse(readFileSync("public/.well-known/assetlinks.json", "utf8"));
   expect(links).toHaveLength(1);
