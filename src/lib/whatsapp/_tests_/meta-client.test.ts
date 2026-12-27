@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
+  markIncomingRead,
   cleanParam,
   sendBillDocument,
   sendTemplateMessage,
@@ -14,6 +15,20 @@ beforeEach(() => KEYS.forEach((k) => delete process.env[k]));
 afterEach(() => { KEYS.forEach((k) => delete process.env[k]); vi.restoreAllMocks(); });
 
 describe("meta-client", () => {
+  it("only marks a message read when Meta accepts the receipt", async () => {
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({success: true}))
+      .mockRejectedValueOnce(new Error("timeout"));
+    expect(await markIncomingRead("wamid.1")).toBe(false);
+    expect(spy).not.toHaveBeenCalled();
+    process.env.META_WHATSAPP_ACCESS_TOKEN = "test";
+    process.env.META_WHATSAPP_PHONE_NUMBER_ID = "123";
+    expect(await markIncomingRead("wamid.1")).toBe(true);
+    expect(spy.mock.calls[0][0]).toMatch(/\/123\/messages$/);
+    expect(JSON.parse(String(spy.mock.calls[0][1]?.body))).toEqual({
+      messaging_product: "whatsapp", status: "read", message_id: "wamid.1"
+    });
+    expect(await markIncomingRead("wamid.2")).toBe(false);
+  });
   it("mock mode: no fetch, returns mock id", async () => {
     const f = vi.spyOn(globalThis, "fetch");
     expect(isMetaConfigured()).toBe(false);

@@ -186,6 +186,7 @@ describe("RentalOS bill delivery", () => {
   it("reminds only once across the scheduler and manual button, using actual outstanding amount", async () => {
     expect((await dispatchBillReminders()).sent).toBe(1);
     expect(m.text).toHaveBeenCalledWith(phone, expect.stringContaining("INR 4000.00"));
+    expect(m.rpc).toHaveBeenCalledWith("finish_automation_slot",expect.objectContaining({_detail:{event:"bill_reminder",trigger:"scheduled"}}));
     expect((await sendOwnerBill(owner, id, "reminder")).accepted).toBe(false);
     expect(m.text).toHaveBeenCalledOnce();
   });

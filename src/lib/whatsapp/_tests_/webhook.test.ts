@@ -29,9 +29,11 @@ vi.mock("../db", () => ({
     }),
   }),
 }));
+const readReceipt = vi.fn(async (_id: string) => true);
 const sendText = vi.fn(async () => ({ ok: true, id: "m", mocked: true }));
 vi.mock("../meta-client", async (orig) => ({
   ...(await orig<typeof import("../meta-client")>()),
+  markIncomingRead: (id: string) => readReceipt(id),
   sendTextMessage: (...a: unknown[]) => (sendText as never as (...x: unknown[]) => unknown)(...a),
 }));
 
@@ -52,6 +54,7 @@ beforeEach(() => {
   state.dupe = false;
   state.pairResult="none";
   sendText.mockClear();
+  readReceipt.mockClear();
   process.env.META_APP_SECRET = "s";
   delete process.env.META_WHATSAPP_ACCESS_TOKEN;
   process.env.META_WHATSAPP_PHONE_NUMBER_ID = "1";
@@ -185,4 +188,13 @@ it("accepts START after the app link, and explains mismatches without a second w
     expect(sendText).toHaveBeenCalledWith("+919000000013",expect.stringContaining("Partner chat chalu"));
     expect(sendText).toHaveBeenCalledTimes(1);
   }finally{state.link=original}
+});
+it("only acknowledges trusted inbound messages and tolerates receipt failure", async () => {
+  const raw = payload({from:"919876543210", id:"wamid.42", type:"text", text:{body:"Hi"}});
+  await handleWebhookEvent(req(raw, {}));
+  await handleWebhookEvent(req(raw.replace('"phone_number_id":"1"', '"phone_number_id":"2"')));
+  expect(readReceipt).not.toHaveBeenCalled();
+  readReceipt.mockResolvedValueOnce(false);
+  expect((await handleWebhookEvent(req(raw))).status).toBe(200);
+  expect(readReceipt).toHaveBeenCalledExactlyOnceWith("wamid.42");
 });

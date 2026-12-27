@@ -13,7 +13,7 @@ import {actionConfirmation} from "./partner-intents";
  *  - Inbound messages are idempotent on provider message id (Meta retries).
  */
 import { detectIntent, type Intent } from "./intents";
-import { sendTextMessage,sendMeterPhoto } from "./meta-client";
+import { sendTextMessage,sendMeterPhoto,markIncomingRead } from "./meta-client";
 import { verifyMetaSignature } from "./signature";
 import { getAdmin } from "./db";
 
@@ -89,18 +89,26 @@ export async function handleWebhookEvent(request: Request): Promise<Response> {
       if (!change.value)continue;
       for (const msg of change.value?.messages ?? []) {
         try {
-          if(source===senderId)await handleIncomingMessage(msg, true);
+          if (source !== senderId || !msg?.id || !/^[1-9]\d{7,14}$/.test(msg.from)) continue;
+          await handleIncomingMessage(msg, true);
+          // Acknowledge processing, even if the reply itself was deduplicated.
+          // Receipt failures must never cause a command to run again.
+          await markIncomingRead(msg.id);
         } catch (e) {
-          if(e instanceof Error && e.message==="PG delivery unavailable")pgRetry=true;
+          if(e instanceof Error && (e.message==="PG delivery unavailable"||e.message==="Tenant access unavailable"))pgRetry=true;
           console.error("[whatsapp] inbound message failed:", e instanceof Error ? e.message : e);
         }
       }
       for (const st of change.value?.statuses ?? []) {
         try {
-          if(source===senderId&&process.env.RENTALOS_PG_INVITES_ENABLED==="true")await (await import("../pg-invites.server")).pgStatus(st.id,st.status,st.biz_opaque_callback_data);
+          if(source===senderId&&process.env.RENTALOS_PG_INVITES_ENABLED==="true"){
+            if(!st.biz_opaque_callback_data || st.biz_opaque_callback_data.startsWith("access:"))
+              await (await import("./tenant-access.server")).tenantAccessStatus(st.id,st.status,st.biz_opaque_callback_data);
+            if(!st.biz_opaque_callback_data?.startsWith("access:")) await (await import("../pg-invites.server")).pgStatus(st.id,st.status,st.biz_opaque_callback_data);
+          }
           await handleStatusUpdate(st);
         } catch (e) {
-          if(e instanceof Error && e.message==="PG delivery unavailable")pgRetry=true;
+          if(e instanceof Error && (e.message==="PG delivery unavailable"||e.message==="Tenant access unavailable"))pgRetry=true;
           console.error("[whatsapp] status update failed:", e instanceof Error ? e.message : e);
         }
       }
@@ -148,6 +156,7 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
   let pgStop=false;
   if(process.env.RENTALOS_PG_INVITES_ENABLED==="true"){
     const stage=await (await import("../pg-invites.server")).pgInbound(phone,msg.button?.payload||msg.button?.text||body,msg.id);
+    if(stage)await (await import("./tenant-access.server")).stopTenantAccess(phone);
     if(stage==="wrong")return;
     pgStop=stage==="stop";
   }

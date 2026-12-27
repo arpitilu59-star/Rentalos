@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Linking, RefreshControl, ScrollView, View } from "react-native";
 import { showAlert } from "@/lib/localized-alert";
 import { Text } from "@/components/Text";
+import { TenantInvites } from "@/components/TenantInvites";
 import { TenantMatchApprovals } from "@/components/TenantMatchApprovals";
 import { useRouter } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -90,6 +91,7 @@ function TenantList() {
       refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => q.refetch()} />}
     >
       <Button title="+ Tenant add karein" onPress={() => router.push("/tenant-form" as never)} />
+      <TenantInvites />
       <TenantMatchApprovals />
       <SearchBar value={term} onChange={setTerm} placeholder="Naam, phone, room ya property" />
       <FilterRow

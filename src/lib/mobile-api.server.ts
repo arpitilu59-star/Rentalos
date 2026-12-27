@@ -64,6 +64,10 @@ export async function handleMobileApi(request: Request, path: string): Promise<R
     const account = identity?.user;
     const me = account?.id;
     if (!identity || !me) return json({ error: "Please sign in again." }, 401);
+    if(path.startsWith("/api/app/tenant-access/")){
+      const {tenantAccessApi}=await import("./whatsapp/tenant-access.server");
+      return tenantAccessApi(request,me,path.slice("/api/app/tenant-access/".length));
+    }
     if (path.startsWith("/api/app/pg/")) {
       const {pgApi}=await import("./pg-invites.server");
       return pgApi(request,me,path.slice("/api/app/pg/".length));

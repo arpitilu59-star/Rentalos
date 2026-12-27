@@ -5,7 +5,7 @@ on:
       operation:
         type: choice
         description: Check status or submit missing RentalOS templates for Meta review
-        options: [status, prepare, invite_status, invite_prepare]
+        options: [status, prepare, invite_status, invite_prepare, access_status, access_prepare]
         default: status
         required: true
 permissions: {}

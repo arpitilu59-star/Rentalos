@@ -1,0 +1,22 @@
+{
+  "name": "rentalos_tenant_access_v1",
+  "language": "hi",
+  "category": "UTILITY",
+  "components": [
+    {
+      "type": "BODY",
+      "text": "आपके अनुरोध पर RentalOS का किरायेदार पोर्टल खोलने का लिंक भेजा गया है। अपने पंजीकृत ईमेल से साइन इन करें। कमरा जुड़ने के बाद आप किराया और बिल देख सकते हैं। यह लिंक किसी को खाते का अधिकार नहीं देता। संदेश बंद करने के लिए STOP लिखें।"
+    },
+    {
+      "type": "BUTTONS",
+      "buttons": [
+        {
+          "type": "URL",
+          "text": "पोर्टल खोलें",
+          "url": "https://www.rentalos.in/tenant-access.html"
+        },
+        { "type": "QUICK_REPLY", "text": "गलत नंबर" }
+      ]
+    }
+  ]
+}

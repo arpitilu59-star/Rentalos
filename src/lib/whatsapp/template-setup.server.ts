@@ -1,5 +1,6 @@
 // Fixed, non-promotional templates. The operator can request review, never supply
 // message content or recipients. No customer data is involved in this operation.
+import accessTemplate from "../../../docs/tenant-access-template.json";
 import inviteTemplate from "../../../docs/pg-invite-template.json";
 
 type Template = { name: string; language: string; category: string; status: string };
@@ -144,17 +145,21 @@ async function components(p: Exclude<Purpose, "notice">) {
   ];
 }
 // This operation only manages a fixed template. It cannot enqueue or send messages.
-export async function reviewInviteTemplate(submit: boolean) {
-  const { name, language } = inviteTemplate;
+export async function accessTemplateReady() {
+  return (await inventory()).some(t => t.name === accessTemplate.name && t.language === accessTemplate.language && t.category === "UTILITY" && t.status === "APPROVED");
+}
+export async function reviewInviteTemplate(submit: boolean, existing = false) {
+  const template = existing ? accessTemplate : inviteTemplate;
+  const { name, language } = template;
   try {
-    const existing = (await inventory(true)).find(
+    const found = (await inventory(true)).find(
       (t) => t.name === name && t.language === language,
     );
-    if (existing) return { [name]: [existing.category, language, existing.status].join("/") };
+    if (found) return { [name]: [found.category, language, found.status].join("/") };
     if (!submit) return { [name]: "MISSING" };
     const response = await graph(
       process.env.META_WHATSAPP_WABA_ID + "/message_templates",
-      inviteTemplate,
+      template,
     );
     cache = undefined;
     return { [name]: response.status || "SUBMITTED" };

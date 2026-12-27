@@ -74,6 +74,7 @@ case "$code" in
       exit 1
     fi
     read -r scanned sent mocked skipped failed < <(jq -r '[.scanned,.sent,.mocked,(.skipped // 0),.failed]|@tsv' "$work/body")
+    jq -r 'if .reminders then "Scheduled reminders: scanned=\(.reminders.scanned) accepted=\(.reminders.sent) skipped=\(.reminders.skipped) failed=\(.reminders.failed)" else empty end' "$work/body"
     echo "Dispatcher ran: scanned=$scanned sent=$sent mocked=$mocked skipped=$skipped failed=$failed"
     summary "### WhatsApp dispatch"
     summary "| scanned | sent | mocked | skipped | failed |"

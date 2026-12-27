@@ -39,10 +39,10 @@ async function handleWhatsAppRoute(request: Request, path: string): Promise<Resp
     authed = true;
     const operation=request.headers.get("x-rentalos-templates");
     if(operation) {
-      if(!["status","prepare","invite_status","invite_prepare"].includes(operation))return new Response("Invalid operation",{status:400});
+      if(!["status","prepare","invite_status","invite_prepare","access_status","access_prepare"].includes(operation))return new Response("Invalid operation",{status:400});
       const {checkTemplates,reviewInviteTemplate}=await import("./lib/whatsapp/template-setup.server");
-      if (operation.startsWith("invite_")) {
-        return Response.json(await reviewInviteTemplate(operation === "invite_prepare"), {
+      if (operation.startsWith("invite_") || operation.startsWith("access_")) {
+        return Response.json(await reviewInviteTemplate(operation.endsWith("_prepare"), operation.startsWith("access_")), {
           headers: { "cache-control": "no-store" },
         });
       }

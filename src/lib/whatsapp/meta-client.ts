@@ -35,6 +35,26 @@ export function isMetaConfigured(): boolean {
   );
 }
 
+/** Meta acknowledges a receipt with success=true, not an outbound message id. */
+export async function markIncomingRead(messageId: string): Promise<boolean> {
+  const { id, token } = automationSender();
+  if (!token || !id || !messageId || messageId.length > 512) return false;
+  const version = process.env.META_GRAPH_API_VERSION || "v25.0";
+  try {
+    const res = await fetch(`https://graph.facebook.com/${version}/${id}/messages`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ messaging_product: "whatsapp", status: "read", message_id: messageId }),
+      signal: AbortSignal.timeout(2500),
+    });
+    if (res.ok && (await res.json()).success === true) return true;
+    console.warn("[whatsapp] read receipt rejected", res.status);
+  } catch {
+    console.warn("[whatsapp] read receipt unavailable");
+  }
+  return false;
+}
+
 /** Digits only, as the Cloud API expects (no "+"). Returns null if not plausible. */
 export function toMetaPhone(e164: string): string | null {
   const digits = (e164 ?? "").replace(/[^\d]/g, "");
@@ -229,6 +249,13 @@ export async function sendPairingQuestion(phone: string, challenge: string, nonc
       ] },
     },
   }, "profile linking");
+}
+
+export async function sendTenantAccess(phone:string,job:string) {
+  return post({to:phone.slice(1),type:"template",biz_opaque_callback_data:"access:"+job,
+    template:{name:"rentalos_tenant_access_v1",language:{code:"hi"},components:[
+      {type:"button",sub_type:"quick_reply",index:"1",parameters:[{type:"payload",payload:"pg_wrong"}]}
+    ]}},"pg_invite");
 }
 
 export async function sendPgTemplate(phone:string,token:string,job:string){

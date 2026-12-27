@@ -1,4 +1,5 @@
 import { useLandlordOwner } from "@/lib/landlord-owner";
+import { TenantInvites } from "@/components/TenantInvites";
 import { TenantMatchApprovals } from "@/components/TenantMatchApprovals";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -67,6 +68,7 @@ function TenantsPage() {
         }
       />
 
+      {ownerId && <TenantInvites key={ownerId} />}
       <TenantMatchApprovals owner={ownerId} onApproved={load} />
       {rooms.length === 0 && (
         <div className="mb-4">

@@ -274,7 +274,7 @@ async function deliver(id: string, kind: Kind, access: Access): Promise<Result> 
       ...slot,
       _status: accepted ? "completed" : "failed",
       _error: accepted ? null : "Delivery unconfirmed",
-      _detail: { event },
+      _detail: { event, trigger: auto ? "scheduled" : self ? "tenant" : "owner" },
     });
   }
 }

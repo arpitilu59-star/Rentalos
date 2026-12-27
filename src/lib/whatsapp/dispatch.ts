@@ -21,7 +21,8 @@ export async function dispatchPendingNotifications(limit = 100): Promise<Dispatc
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const {dispatchBillReminders}=await import("./bill-delivery.server");
-    Object.assign(summary,await dispatchBillReminders());
+    const reminders=await dispatchBillReminders();
+    Object.assign(summary,reminders,{reminders});
     const since = new Date(Date.now() - 48 * 3600_000).toISOString();
     const { data, error } = await supabaseAdmin
       .from("myr_notifications")
@@ -75,6 +76,8 @@ export async function dispatchPendingNotifications(limit = 100): Promise<Dispatc
     throw e;
   }
   if(process.env.RENTALOS_PG_INVITES_ENABLED==="true"){
+    try { await (await import("./tenant-access.server")).dispatchTenantAccess() }
+    catch { console.error("[whatsapp] Tenant access queue unavailable"); summary.failed++ }
     try { await (await import("../pg-invites.server")).dispatchPg() }
     catch { console.error("[whatsapp] PG queue unavailable") }
   }
