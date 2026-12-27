@@ -1,5 +1,7 @@
 // Fixed, non-promotional templates. The operator can request review, never supply
 // message content or recipients. No customer data is involved in this operation.
+import inviteTemplate from "../../../docs/pg-invite-template.json";
+
 type Template = { name: string; language: string; category: string; status: string };
 type Purpose = "pdf" | "reminder" | "receipt" | "auth" | "notice";
 const names = {
@@ -141,6 +143,26 @@ async function components(p: Exclude<Purpose, "notice">) {
     },
   ];
 }
+// This operation only manages a fixed template. It cannot enqueue or send messages.
+export async function reviewInviteTemplate(submit: boolean) {
+  const { name, language } = inviteTemplate;
+  try {
+    const existing = (await inventory(true)).find(
+      (t) => t.name === name && t.language === language,
+    );
+    if (existing) return { [name]: [existing.category, language, existing.status].join("/") };
+    if (!submit) return { [name]: "MISSING" };
+    const response = await graph(
+      process.env.META_WHATSAPP_WABA_ID + "/message_templates",
+      inviteTemplate,
+    );
+    cache = undefined;
+    return { [name]: response.status || "SUBMITTED" };
+  } catch (error) {
+    return { [name]: failure(error) };
+  }
+}
+
 export async function checkTemplates(submit: boolean) {
   let rows: Template[];
   try {

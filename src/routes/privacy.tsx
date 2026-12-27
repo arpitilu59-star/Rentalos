@@ -46,6 +46,10 @@ const items: [string, string][] = [
     "You can delete your account any time from the app (Profile → Delete my account) or by contacting us. Deleting the account removes your sign-in; some records tied to a tenancy (for example bills an owner issued) may remain with the owner for their accounting.",
   ],
   ["Children", "Rentalos is meant for adults who can enter a rental agreement."],
+  [
+    "Property location and invitations",
+    "RentalOS Partner uses location when you set up a property. The property address and map position are stored and may be shown on the listing. PG owners can submit room and bed assignments, resident names, phone numbers and move-in dates. WhatsApp invitations use the RentalOS business sender and require recorded permission. Delivery and opt-out records help prevent repeat invitations.",
+  ],
   ["Changes", "If we change this policy we will update this page."],
 ];
 
@@ -55,7 +59,31 @@ function PrivacyPage() {
       <SiteNavbar />
       <main className="mx-auto max-w-3xl px-4 py-12">
         <h1 className="text-3xl font-semibold tracking-tight">Privacy Policy</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Rentalos — website and mobile app.</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          RentalOS and RentalOS Partner · Website and mobile apps.
+        </p>
+        <section id="delete-account" className="mt-8 scroll-mt-24 rounded-2xl border bg-card p-6">
+          <h2 className="text-xl font-semibold">
+            Delete your account or request removal of specific data
+          </h2>
+          <p className="mt-3 leading-relaxed">
+            For RentalOS or RentalOS Partner, contact support from your registered email. Use the
+            subject “Delete my account” to request deletion of your sign-in and profile, or “Delete
+            specific data” to request removal of individual records and keep your account. Tell us
+            which app and records you mean. A shared sign-in can affect both roles. We may need to
+            confirm account ownership. Never include passwords, codes or identity documents.
+          </p>
+          <p className="mt-3 leading-relaxed">
+            Owners may keep tenancy bills for accounting. Support requests are kept for up to 180
+            days. You can also use the support form without signing in.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-4 text-primary underline">
+            <a href="mailto:support@rentalos.in?subject=Delete%20my%20account">
+              Email support@rentalos.in
+            </a>
+            <Link to="/contact">Open support form</Link>
+          </div>
+        </section>
         <div className="mt-8 space-y-6">
           {items.map(([h, b]) => (
             <section key={h}>
