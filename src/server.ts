@@ -38,6 +38,10 @@ async function handleWhatsAppRoute(request: Request, path: string): Promise<Resp
     }
     authed = true;
     const operation=request.headers.get("x-rentalos-templates");
+    if (operation === "auth_eligible") {
+      const { requestEligibleAuthentication } = await import("./lib/whatsapp/template-setup.server");
+      return Response.json({rentalos_auth_review: await requestEligibleAuthentication()}, {headers:{"cache-control":"no-store"}});
+    }
     if (operation === "qa_pg" || operation === "qa_portal") {
       const {testInvitation} = await import("./lib/whatsapp/invite-qa.server");
       return Response.json({rentalos_qa: await testInvitation(operation === "qa_portal")}, {headers:{"cache-control":"no-store"}});

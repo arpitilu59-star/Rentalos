@@ -1,3 +1,4 @@
+import { waitUntil } from "@vercel/functions";
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { parseRoster } from "./pg-roster";
@@ -102,6 +103,13 @@ export async function pgApi(request: Request, actor: string, op: string) {
         },
         409,
       );
+    // The database has already committed the grants and opt-ins. Start sending
+    // after the response and let the durable scheduler recover any interruption.
+    if (process.env.VERCEL === "1" && process.env.RENTALOS_PG_PROVIDER === "meta" &&
+        typeof data.property === "string" && (op === "consent" || Number(result?.queued) > 0)) {
+      waitUntil(dispatchPg(50, { actor, property: data.property, kind: op === "consent" ? "permission" : "owner" })
+        .catch(() => console.error("[whatsapp] PG batch deferred to scheduler")));
+    }
     return response(result);
   } catch {
     return response({ error: "Check your details and try again." }, 400);
@@ -113,7 +121,7 @@ async function delivery(op: string, data: Record<string, unknown>) {
   if (result.error) throw Error("PG delivery unavailable");
   return result.data;
 }
-export async function dispatchPg(limit = 25) {
+export async function dispatchPg(limit = 25, scope?: {actor:string; property:string; kind:"owner"|"permission"}) {
   if (!pgEnabled()) return 0;
   const live = process.env.RENTALOS_PG_PROVIDER === "meta";
   if (
@@ -132,6 +140,7 @@ export async function dispatchPg(limit = 25) {
   for (let i = 0; i < Math.min(limit, 50) && Date.now() < deadline; i++) {
     const token = randomBytes(32).toString("base64url");
     const row = await delivery("take", {
+      ...(scope ? {scope} : {}),
       digest: createHash("sha256").update(token).digest("hex"),
     });
     if (!row) break;

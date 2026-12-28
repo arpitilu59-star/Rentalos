@@ -1,3 +1,4 @@
+import { waitUntil } from "@vercel/functions";
 import { z } from "zod";
 import { getAdmin } from "./db";
 import { accessTemplateReady } from "./template-setup.server";
@@ -88,7 +89,11 @@ export async function tenantAccessApi(request: Request, actor: string, op: strin
     const result = await execute(actor, "queue", input);
     if (result.queued > 0) {
       try {
-        await drain(actor, 5);
+        if (process.env.VERCEL === "1") {
+          waitUntil(drain(actor, 50).catch(() => console.error("[whatsapp] Portal batch deferred to scheduler")));
+        } else {
+          await drain(actor, 5);
+        }
         return response({ ...(await execute(actor, "list")), enabled, queued: result.queued });
       } catch {
         // Durable rows stay visible even if dispatch is interrupted.

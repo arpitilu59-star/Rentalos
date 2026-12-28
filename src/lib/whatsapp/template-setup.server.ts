@@ -195,6 +195,10 @@ export async function checkTemplates(submit: boolean) {
         result["rentalos_" + field] = failure(error);
       }
     }
+    result.rentalos_pg_delivery =
+      process.env.RENTALOS_PG_PROVIDER === "meta" && process.env.RENTALOS_PG_TEMPLATE_APPROVED === "true" &&
+      process.env.RENTALOS_PG_INVITES_ENABLED === "true" && process.env.META_APP_SECRET && await pgTemplateReady()
+        ? "ENABLED" : "OFF";
     result.rentalos_otp_sender =
       process.env.META_OTP_PHONE_NUMBER_ID === process.env.META_WHATSAPP_PHONE_NUMBER_ID
         ? "SAME"
@@ -225,5 +229,41 @@ export async function checkTemplates(submit: boolean) {
     }
   }
   cache = undefined;
+  return result;
+}
+
+// The scheduled operation can request one fixed template. It cannot activate
+// phone sign-in or send a code. A rejected or uncertain submission needs review.
+export async function requestEligibleAuthentication() {
+  if (process.env.VERCEL_ENV !== "production") return "OFF";
+  const state = await checkTemplates(false);
+  if (state[names.auth] !== "MISSING") return state[names.auth] || "UNAVAILABLE";
+  if (state.rentalos_business_verification_status?.toLowerCase() !== "verified" ||
+      state.rentalos_account_review_status !== "APPROVED" || state.rentalos_otp_sender !== "SAME" ||
+      !process.env.META_OTP_PHONE_NUMBER_ID || !process.env.META_OTP_ACCESS_TOKEN ||
+      !/^TIER_(2K|2000|10K|10000|100K|100000|UNLIMITED)$/.test(state.rentalos_whatsapp_business_manager_messaging_limit))
+    return "WAIT_FOR_ELIGIBILITY";
+  const db = await (await import("./db")).getAdmin();
+  const slot = {
+    _job: "wa_auth_template_review",
+    _entity_id: "7ee67058-f918-4474-bb61-41d1a80b3892",
+    _period_key: names.auth,
+  };
+  const claim = await db.rpc("claim_automation_slot", {...slot, _entity_type: "whatsapp"});
+  if (claim.error || !claim.data) return "CHECK_PREVIOUS_ATTEMPT";
+  let result: string;
+  try {
+    const created = await graph(process.env.META_WHATSAPP_WABA_ID + "/message_templates", {
+      name: names.auth, category: "AUTHENTICATION", language: "en_US",
+      components: await components("auth"),
+    });
+    result = created.status || "SUBMITTED";
+  } catch (error) {
+    result = failure(error);
+  }
+  await db.rpc("finish_automation_slot", {...slot,
+    _status: ["APPROVED","PENDING","SUBMITTED"].includes(result) ? "completed" : "failed",
+    _detail: {result},
+  });
   return result;
 }

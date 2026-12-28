@@ -1,11 +1,13 @@
 name: WhatsApp template management
 on:
+  schedule:
+    - cron: "17 4 * * *"
   workflow_dispatch:
     inputs:
       operation:
         type: choice
         description: Check or submit templates. QA sends one operator-authorized test to RentalOS support only.
-        options: [status, prepare, invite_status, invite_prepare, access_status, access_prepare, qa_pg, qa_portal]
+        options: [status, prepare, invite_status, invite_prepare, access_status, access_prepare, auth_eligible, qa_pg, qa_portal]
         default: status
         required: true
 permissions: {}
@@ -19,10 +21,11 @@ jobs:
       - name: Check RentalOS templates
         env:
           SECRET: ${{ secrets.WHATSAPP_DISPATCH_SECRET }}
-          OPERATION: ${{ inputs.operation }}
+          OPERATION: ${{ github.event_name == 'schedule' && 'auth_eligible' || inputs.operation }}
         run: |
           set -euo pipefail
           test -n "$SECRET"
+          test -n "$OPERATION"
           curl --fail --silent --show-error --max-time 70 -X POST \
             -H "Authorization: Bearer $SECRET" -H "X-RentalOS-Templates: $OPERATION" \
             https://www.rentalos.in/api/whatsapp/dispatch |

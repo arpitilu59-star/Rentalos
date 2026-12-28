@@ -29,6 +29,7 @@ beforeAll(async () => {
       "create table tenants(id uuid primary key default gen_random_uuid(),owner_id uuid,room_id uuid,name text,phone text,persons int,move_in_date date,active boolean,tenant_user_id uuid,email text,lease_end_date date,gender text,tenant_code text);create function public.generate_tenant_code() returns text language sql as $$ select gen_random_uuid()::text $$;",
   );
   await db.exec(readFileSync("supabase/migrations/20261226000002_pg_invites.sql", "utf8"));
+  await db.exec(readFileSync("supabase/migrations/20261228000002_pg_scoped_dispatch.sql", "utf8"));
   await sql(
     "insert into myr_user_roles values ($1,'landlord'),($2,'tenant'),($3,'tenant'),($3,'landlord')",
     [owner, member, stranger],
@@ -108,7 +109,11 @@ it("approves 50 once, filters unknown beds, blocks a different owner and protect
     await sql("select tenant_user_id from tenants where tenant_user_id is not null"),
   ).toHaveLength(0);
   const data = { digest: "a".repeat(64) };
-  const row = await delivery("take", data);
+  const scope = {property:s.property,actor:owner,kind:"owner"};
+  expect(await delivery("take", {...data,scope:{...scope,actor:stranger}})).toBeNull();
+  expect(await delivery("take", {...data,scope:{...scope,property:randomUUID()}})).toBeNull();
+  const row = await delivery("take", {...data,scope});
+  expect(row.job).toBeTruthy();
   await delivery("result", { job: row.job, stage: "retry" });
   const other = await delivery("take", { digest: "b".repeat(64) });
   await delivery("result", { job: other.job, stage: "unknown" });
