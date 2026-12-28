@@ -4,8 +4,8 @@ on:
     inputs:
       operation:
         type: choice
-        description: Check status or submit missing RentalOS templates for Meta review
-        options: [status, prepare, invite_status, invite_prepare, access_status, access_prepare]
+        description: Check or submit templates. QA sends one operator-authorized test to RentalOS support only.
+        options: [status, prepare, invite_status, invite_prepare, access_status, access_prepare, qa_pg, qa_portal]
         default: status
         required: true
 permissions: {}

@@ -8,7 +8,10 @@ for (const role of ["tenant", "landlord"] as const)
     expect(trustedRelease(role, app.name, 14, app.signer)).toBe(true);
     expect(trustedRelease(role, app.name, 15, app.play)).toBe(false);
     expect(trustedRelease(role, app.name, 17, app.play)).toBe(true);
-    expect(trustedRelease(role, app.name, 18, app.play)).toBe(false);
+    expect(trustedRelease(role, app.name, 18, app.play)).toBe(role === "landlord");
+    expect(trustedRelease(role, app.name, 18, app.signer)).toBe(role === "landlord");
+    expect(trustedRelease(role, app.name, 18, other.play)).toBe(false);
+    expect(trustedRelease(role, app.name, 19, app.play)).toBe(false);
     expect(trustedRelease(role, app.name, 16, other.play)).toBe(false);
     expect(trustedRelease(role, other.name, 16, app.play)).toBe(false);
     expect(trustedRelease(role, app.name, 16, "0".repeat(64))).toBe(false);

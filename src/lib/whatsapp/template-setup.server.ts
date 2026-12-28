@@ -3,7 +3,7 @@
 import accessTemplate from "../../../docs/tenant-access-template.json";
 import inviteTemplate from "../../../docs/pg-invite-template.json";
 
-type Template = { name: string; language: string; category: string; status: string };
+type Template = { components?: { type: string; buttons?: {type: string; url?: string}[] }[]; name: string; language: string; category: string; status: string };
 type Purpose = "pdf" | "reminder" | "receipt" | "auth" | "notice";
 const names = {
   pdf: "rentalos_bill_pdf_v1",
@@ -50,11 +50,16 @@ async function inventory(force = false): Promise<Template[]> {
   if (!force && cache && cache.expires > Date.now()) return cache.rows;
   const list = await graph(
     process.env.META_WHATSAPP_WABA_ID +
-      "/message_templates?fields=name,status,category,language&limit=100",
+      "/message_templates?fields=name,status,category,language,components&limit=100",
   );
   if (!Array.isArray(list.data)) throw Error("Unavailable");
   cache = { expires: Date.now() + 300000, rows: list.data };
   return list.data;
+}
+function validInviteButtons(t: Template, expected: string) {
+  const buttons = t.components?.find((part) => part.type === "BUTTONS")?.buttons;
+  return buttons?.length === 2 && buttons[0].type === "URL" &&
+    buttons[0].url === expected && buttons[1].type === "QUICK_REPLY";
 }
 export async function pgTemplateReady() {
   try {
@@ -63,7 +68,7 @@ export async function pgTemplateReady() {
         t.name === "rentalos_tenant_invite_v1" &&
         t.status === "APPROVED" &&
         t.category === "UTILITY" &&
-        t.language === "hi",
+        t.language === "hi" && validInviteButtons(t,"https://www.rentalos.in/join/#{{1}}"),
     );
   } catch {
     return false;
@@ -146,7 +151,7 @@ async function components(p: Exclude<Purpose, "notice">) {
 }
 // This operation only manages a fixed template. It cannot enqueue or send messages.
 export async function accessTemplateReady() {
-  return (await inventory()).some(t => t.name === accessTemplate.name && t.language === accessTemplate.language && t.category === "UTILITY" && t.status === "APPROVED");
+  return (await inventory()).some(t => t.name === accessTemplate.name && t.language === accessTemplate.language && t.category === "UTILITY" && t.status === "APPROVED" && validInviteButtons(t,"https://www.rentalos.in/tenant-access.html"));
 }
 export async function reviewInviteTemplate(submit: boolean, existing = false) {
   const template = existing ? accessTemplate : inviteTemplate;

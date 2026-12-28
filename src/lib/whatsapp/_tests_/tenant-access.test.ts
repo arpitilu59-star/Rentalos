@@ -73,6 +73,10 @@ it("uses only a claimed assignment with the business sender, reports uncertainty
             category: "UTILITY",
             language: "hi",
             status: "APPROVED",
+            components: [{type: "BUTTONS", buttons: [
+              {type: "URL", url: "https://www.rentalos.in/tenant-access.html"},
+              {type: "QUICK_REPLY"}
+            ]}],
           },
         ],
       }),
