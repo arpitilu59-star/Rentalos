@@ -8,6 +8,9 @@ describe("internal testing links", () => {
   it.each(internalApps)("keeps $role on the right track and package", (app) => {
     const l = testingLinks(app);
     expect(app.package).toBe((app.role === "tenant" ? tenant : partner).expo.android.package);
+    const config = (app.role === "tenant" ? tenant : partner).expo;
+    expect(app.build).toBeLessThanOrEqual(config.android.versionCode);
+    if (app.build === config.android.versionCode) expect(app.release).toBe(config.version);
     expect(app.track).toMatch(/^\d{19}$/);
     expect(vc.redirects.find((r) => r.source === "/test/" + app.role)?.destination).toBe(l.invite);
     expect(l.android).toContain("package=com.android.vending;");

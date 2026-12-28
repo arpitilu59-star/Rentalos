@@ -183,6 +183,27 @@ describe("RentalOS bill delivery", () => {
     expect((await sendPartnerCopy(owner, phone, id)).accepted).toBe(true);
     expect(m.mark).not.toHaveBeenCalled();
   });
+  it("sends one approved reminder after a read PDF when the chat window has expired", async () => {
+    rows.whatsapp_messages.event_type = "bill_pdf:" + id;
+    rows.whatsapp_messages.status = "read";
+    rows.bills.due_date = "2026-12-19";
+    rows.whatsapp_links.last_inbound_at = "2026-12-18";
+    const template = { name: "rentalos_rent_reminder_v1", language: "en" };
+    m.approved.mockImplementation(async (kind) => (kind === "reminder" ? template : null));
+    const results = await Promise.all([dispatchBillReminders(), dispatchBillReminders()]);
+    expect(results.map((r) => r.sent).sort()).toEqual([0, 1]);
+    expect(m.template).toHaveBeenCalledOnce();
+    expect(m.template).toHaveBeenCalledWith(
+      phone,
+      template.name,
+      ["abcdef12", "INR 4000.00", "2026-12-19"],
+      "en",
+    );
+    expect(m.text).not.toHaveBeenCalled();
+    expect(m.log).toHaveBeenCalledWith(
+      expect.objectContaining({ event_type: "bill_reminder:" + id, template: template.name }),
+    );
+  });
   it("reminds only once across the scheduler and manual button, using actual outstanding amount", async () => {
     expect((await dispatchBillReminders()).sent).toBe(1);
     expect(m.text).toHaveBeenCalledWith(phone, expect.stringContaining("INR 4000.00"));

@@ -1,6 +1,9 @@
+// Update these only after Play confirms availability on the internal track.
 export const internalApps = [
   {
     role: "tenant",
+    release: "1.5.8",
+    build: 17,
     title: "RentalOS",
     icon: "/brand/rentalos.webp",
     package: "in.rentalos.app",
@@ -8,6 +11,8 @@ export const internalApps = [
   },
   {
     role: "partner",
+    release: "1.5.9",
+    build: 18,
     title: "RentalOS Partner",
     icon: "/brand/partner.webp",
     package: "in.rentalos.rentdesk",

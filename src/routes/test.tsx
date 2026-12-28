@@ -83,7 +83,11 @@ function TestApps() {
                     <h2 className="text-xl font-bold sm:text-2xl">{app.title}</h2>
                   </div>
                 </div>
-                <p className="my-4 text-sm text-[#48655e]">
+                <p className="mb-1 mt-4 text-sm font-semibold text-[#174e3b]">
+                  {t("Play test version", "परीक्षण संस्करण")} {app.release} · {t("Build", "बिल्ड")}{" "}
+                  {app.build}
+                </p>
+                <p className="mb-4 text-sm text-[#48655e]">
                   {t("Google Play may show", "प्ले स्टोर में यह नाम दिख सकता है")}{" "}
                   <strong className="break-all">{app.package} (unreviewed)</strong>
                 </p>
@@ -93,7 +97,7 @@ function TestApps() {
                   rel="noopener noreferrer"
                   className="mt-auto flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#174e3b] px-4 py-3 text-center font-semibold text-white hover:bg-[#0c3528]"
                 >
-                  {t("1. Join the test", "1. परीक्षण में शामिल हों")}
+                  {t("1. Join or check access", "1. शामिल हों या पहुँच जाँचें")}
                   <ArrowUpRight size={18} />
                 </a>
                 <a
@@ -102,7 +106,7 @@ function TestApps() {
                   rel="noopener noreferrer"
                   className="mt-3 flex min-h-12 items-center justify-center gap-2 rounded-full border border-[#86a89b] px-4 py-3 text-center font-semibold hover:bg-[#eef4ee]"
                 >
-                  {t("2. Open in Play Store", "2. प्ले स्टोर में खोलें")}
+                  {t("2. Install or update on Play", "2. प्ले स्टोर से इंस्टॉल या अपडेट करें")}
                   <Download size={17} />
                 </a>
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-sm font-medium text-[#174e3b]">
@@ -153,14 +157,26 @@ function TestApps() {
           </h2>
           <p>
             {t(
-              "Open rentalos.in/test in a fresh Chrome tab outside WhatsApp. Choose Join the test. Once you see “You’re a tester”, tap “Download test app” or return here and use step 2 on your Android phone.",
-              "व्हाट्सऐप से बाहर क्रोम में नया टैब खोलकर rentalos.in/test पर जाएँ। पहला बटन दबाएँ। “You’re a tester” दिखने पर “Download test app” दबाएँ या इस पेज पर लौटकर अपने एंड्रॉइड फ़ोन पर दूसरा बटन दबाएँ।",
+              "Open rentalos.in/test in Chrome outside WhatsApp. Use step 1 for the correct app. If you don’t see “You’re a tester”, switch to the invited Google account and accept the invitation. Then tap “Download test app” on that page.",
+              "व्हाट्सऐप से बाहर क्रोम में rentalos.in/test खोलें। सही ऐप का पहला बटन दबाएँ। अगर “You’re a tester” नहीं दिखता है तो आमंत्रित गूगल खाता चुनें और निमंत्रण स्वीकार करें। फिर उसी पेज पर “Download test app” दबाएँ।",
+            )}
+          </p>
+          <h2 className="mb-2 mt-5 font-bold">
+            {t(
+              "Only seeing “Open” instead of “Update”?",
+              "“अपडेट करें” की जगह “खोलें” दिख रहा है?",
+            )}
+          </h2>
+          <p>
+            {t(
+              "Long-press the app icon, open App info and compare the version with the one above. If it matches, you already have this build. If it’s older, check the account under your Play Store profile, then try step 2 again. New releases can take time to appear.",
+              "ऐप का चिह्न दबाकर रखें। ऐप की जानकारी खोलें और ऊपर दिए गए संस्करण से मिलाएँ। दोनों समान हैं तो यह संस्करण पहले से है। पुराना है तो प्ले स्टोर की प्रोफ़ाइल में खाता जाँचें और दूसरा बटन फिर दबाएँ। नया संस्करण दिखने में समय लग सकता है।",
             )}
           </p>
           <p className="mt-3">
             {t(
-              "Already joined? Check the account in the Play Store, then use step 2 to update. Keep your installed app. Only invited accounts can install. Need help?",
-              "पहले से शामिल हैं? प्ले स्टोर का खाता जाँचें और अपडेट के लिए दूसरा बटन दबाएँ। ऐप हटाने की ज़रूरत नहीं है। केवल आमंत्रित खाते ही ऐप इंस्टॉल कर सकते हैं। सहायता के लिए",
+              "Still stuck? Keep the app installed. Send your phone model, app version and whether you installed from Google Play or an APK to",
+              "समस्या बनी हुई है? ऐप न हटाएँ। फ़ोन का मॉडल, ऐप का संस्करण और ऐप प्ले स्टोर या एपीके में से किससे इंस्टॉल किया है, यह जानकारी यहाँ भेजें",
             )}{" "}
             <a className="font-semibold underline" href="mailto:support@rentalos.in">
               support@rentalos.in
