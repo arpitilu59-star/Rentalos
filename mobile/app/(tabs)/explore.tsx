@@ -75,7 +75,7 @@ export default function Explore() {
     }
   };
   useEffect(() => {
-    const t = setTimeout(() => setApplied(city.trim()), 400);
+    const t = setTimeout(() => setApplied(city.trim()), city.trim() ? 250 : 0);
     return () => clearTimeout(t);
   }, [city]);
 

@@ -68,12 +68,14 @@ export async function isLandlord(a: any, me: string): Promise<boolean> {
 
 export async function landlordMe(me: string) {
   const a = await admin();
-  const [allowed, { data: p }] = await Promise.all([
+  const [allowed, { data: p }, canVerifyPayments, canLivePhotos] = await Promise.all([
     isLandlord(a, me),
     a.from("profiles")
       .select("full_name, business_name, upi_id, phone, mobile, address, city, bank_details")
       .eq("id", me)
       .maybeSingle(),
+    entitled(me, "payment_verification"),
+    entitled(me, "live_feed_video"),
   ]);
   if (!allowed) return { landlord: false as const };
   return {
@@ -86,8 +88,8 @@ export async function landlordMe(me: string) {
     bank_details: p?.bank_details ?? null,
     upi: p?.upi_id ?? null,
     phone: p?.phone ?? p?.mobile ?? null,
-    canVerifyPayments: await entitled(me, "payment_verification"),
-    canLivePhotos: await entitled(me, "live_feed_video"),
+    canVerifyPayments,
+    canLivePhotos,
   };
 }
 

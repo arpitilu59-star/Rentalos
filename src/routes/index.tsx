@@ -1,4 +1,4 @@
-import {OwnerIntro} from "@/components/rental-life/OwnerIntro";
+import { OwnerIntro } from "@/components/rental-life/OwnerIntro";
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -86,13 +86,17 @@ function MyrLanding() {
     return () => subscription.unsubscribe();
   }, []);
 
+  const filtersApplied = onlySaved
+    ? empty
+    : { ...search, where: search.where.trim().toLowerCase().replace(/\s+/g, " ") };
   const {
     data: rooms = [],
     isPending: loadingRooms,
     isError: roomsFailed,
     refetch: retryRooms,
   } = useQuery({
-    queryKey: ["landing", "available-rooms"],
+    queryKey: ["landing", "available-rooms", filtersApplied],
+    gcTime: 180000,
     staleTime: 30000,
     retry: 1,
     queryFn: async ({ signal }) => {
@@ -101,16 +105,29 @@ function MyrLanding() {
       signal.addEventListener("abort", cancel);
       const timer = setTimeout(cancel, 8000);
       try {
-        const { data, error } = await supabase
-          .from("rooms")
+        const source = filtersApplied.where
+          ? supabase.rpc("rentalos_search_rooms", {
+              _q: filtersApplied.where,
+              _city: "",
+              _type: filtersApplied.kind,
+            })
+          : supabase.from("rooms");
+        let query = source
           .select(
-            "id, room_number, capacity, occupied_count, rent_amount, myr_photos, properties!inner(name, property_type, myr_address, myr_city, city, myr_cover_photos, is_public_listing, verification_status)",
+            "id, created_at, room_number, capacity, occupied_count, rent_amount, is_public, myr_available, myr_photos, properties!inner(name, property_type, myr_address, myr_city, city, myr_cover_photos, is_public_listing, verification_status)",
           )
           .eq("is_public", true)
-          .eq("myr_available", true)
-          .eq("properties.is_public_listing", true)
-          .limit(60)
-          .abortSignal(controller.signal);
+          .eq("myr_available", true);
+        if (!filtersApplied.where) {
+          query = query.eq("properties.is_public_listing", true);
+          if (filtersApplied.kind)
+            query = query.eq("properties.property_type", filtersApplied.kind);
+        }
+        if (filtersApplied.rent) query = query.lte("rent_amount", Number(filtersApplied.rent));
+        query = filtersApplied.sort
+          ? query.order("rent_amount", { ascending: filtersApplied.sort === "low" })
+          : query.order("created_at", { ascending: false });
+        const { data, error } = await query.order("id").limit(60).abortSignal(controller.signal);
         if (error) throw error;
         return (data ?? []) as unknown as PublicRoom[];
       } finally {
@@ -159,29 +176,7 @@ function MyrLanding() {
     ),
   ];
   const active = !!(search.where || search.kind || search.rent || search.sort);
-  const words = search.where.toLowerCase().split(/[ ,]+/);
-  const entries = rooms.filter((r) => {
-    if (onlySaved) return !!user && saved.data?.includes(r.id);
-    const p = r.properties;
-    const field = [
-      p?.name,
-      cityOf(r),
-      p?.myr_address,
-      r.room_number,
-      cityOf(r) === "Jaipur" ? "Rajasthan" : "",
-    ]
-      .join(" ")
-      .toLowerCase();
-    return (
-      (!search.kind || p?.property_type === search.kind) &&
-      (!search.rent || Number(r.rent_amount) <= Number(search.rent)) &&
-      words.every((w) => field.includes(w))
-    );
-  });
-  if (search.sort)
-    entries.sort(
-      (a, b) => (Number(a.rent_amount) - Number(b.rent_amount)) * (search.sort === "low" ? 1 : -1),
-    );
+  const entries = onlySaved ? rooms.filter((r) => !!user && saved.data?.includes(r.id)) : rooms;
   const city =
     entries[0] && entries.every((r) => cityOf(r) === cityOf(entries[0])) ? cityOf(entries[0]) : "";
   const show = (v: Search, savedOnly = false) => {

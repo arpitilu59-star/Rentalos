@@ -1,5 +1,5 @@
 import { getAdmin } from "./db";
-import { locationSearch, unitNumber } from "../property-types";
+import { unitNumber } from "../property-types";
 import { roomInMessage } from "./partner-operations";
 
 export type Role = "landlord" | "tenant";
@@ -92,13 +92,11 @@ export async function roomSearch(user:string,raw:string) {
   const place=s.replace(/(?:₹|rs\.?)?\s*\d+(?:[.,]\d+)?/gu," ").replace(/\b(?:pg|rooms?|show|me|mein|mai|meine|please|furnished|unfurnished|in|under|up|to|upto|below|find|tak|ka|ki|ke|chahiye|flat|apartments?|dikha\w*|search|for|a)\b|दिखाओ|दिखाएं|में|तक|कमरा|कमरे|पीजी|चाहिए/gu," ").replace(/[^\p{L}\p{M} ]/gu," ").trim();
   if(place.length<2)return "Which city or locality? Example: Jaipur mein ₹7000 tak PG dikhao.";
   const db=await getAdmin();
-  let query=db.from("rooms").select("id,room_number,rent_amount,capacity,occupied_count,occupant_type,myr_deposit,myr_amenities,myr_photos,properties!inner(name,city,myr_city,property_type)")
-    .eq("is_public",true).eq("myr_available",true).eq("properties.is_public_listing",true)
-    .or(locationSearch(place),{referencedTable:"properties"});
-  if(/\bpg\b|पीजी/.test(s))query=query.eq("properties.property_type","pg");
+  let query=db.rpc("rentalos_search_rooms",{_q:place,_city:"",_type:/\bpg\b|पीजी/.test(s) ? "pg" : ""}).select("id,room_number,rent_amount,capacity,occupied_count,occupant_type,myr_deposit,myr_amenities,myr_photos,properties!inner(name,city,myr_city,property_type)")
+    .eq("is_public",true).eq("myr_available",true);
   if(budget)query=query.lte("rent_amount",budget);
   const {data,error}=await query.order("rent_amount").limit(40);
-  if(error)throw Error("Search unavailable");
+  if(error || !Array.isArray(data))throw Error("Search unavailable");
   const furnishing=/\b(unfurnished|furnished)\b/.exec(s)?.[1];
   const items=(data??[]).filter(r=>r.occupied_count<r.capacity&&(!furnishing||
     (Array.isArray(r.myr_amenities)&&r.myr_amenities.some(x=>clean(String(x))===furnishing)))).slice(0,5);

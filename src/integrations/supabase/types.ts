@@ -3769,6 +3769,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      rentalos_search_rooms: {
+        Args: { _q: string; _city: string; _type: string }
+        Returns: Database["public"]["Tables"]["rooms"]["Row"][]
+        SetofOptions: { from: "*"; to: "rooms"; isOneToOne: false; isSetofReturn: true }
+      }
+      rentalos_city_counts: {
+        Args: Record<never, never>
+        Returns: { city_name: string; room_count: number }[]
+      }
       pg_monthly_bills: {
         Args: {_room:string;_start:string;_end:string;_from:string;_to:string;_due:string;_prev:number;_curr:number;_confirm?:Json}
         Returns: Json

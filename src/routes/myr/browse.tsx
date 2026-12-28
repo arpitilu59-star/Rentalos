@@ -3,7 +3,7 @@ import { SiteNavbar } from "@/components/SiteNavbar";
 import { bedSummary } from "@/lib/property-types";
 import { nonResidential, propertyName } from "@/lib/property-types";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { TermsSchema } from "@/lib/terms/schema";
 import { evaluate, activeFilterCount, type TermsFilters } from "@/lib/terms/match";
 import { TermsFilterDrawer } from "@/components/terms/TermsFilterDrawer";
@@ -29,7 +29,9 @@ import {
 import { LiveFeedCover } from "@/components/LiveFeedCover";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { seo } from "@/lib/seo";
-import { groupCities, slugifyCity } from "@/lib/cities";
+import { useQuery } from "@tanstack/react-query";
+import { getAvailableRentalCities } from "@/lib/city-listing.functions";
+import { cityFromSlug, slugifyCity } from "@/lib/cities";
 import {
   PAGE_SIZE,
   PROPERTY_TYPES,
@@ -37,10 +39,8 @@ import {
   RENT_MIN,
   RENT_STEP,
   activeBrowseFilters,
-  cityOrFilter,
   fetchLimit,
   parseBrowseSearch,
-  textOrFilter,
   type BrowseSearch,
   type Sort,
 } from "@/lib/browse-filters";
@@ -248,15 +248,8 @@ const SORT_LABEL: Record<Sort, string> = {
 function BrowsePage() {
   const search = Route.useSearch();
   const nav = Route.useNavigate();
-  const [items, setItems] = useState<PublicRoom[]>([]);
-  const [total, setTotal] = useState<number | null>(null);
   const [interactive,setInteractive] = useState(false);
   useEffect(()=>setInteractive(true),[]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [allCities, setAllCities] = useState<string[]>([]);
-  const reqId = useRef(0);
-
   // Draft values for the Search form; the URL is the single source of truth once applied.
   const [city, setCity] = useState(search.city ?? "");
   const [text, setText] = useState(search.q ?? "");
@@ -281,61 +274,38 @@ function BrowsePage() {
     [nav],
   );
 
-  // Cities that actually have bookable rooms right now (one entry per city, any capitalisation).
-  useEffect(() => {
-    (async () => {
-      const { data } = await supabase
-        .from("rooms")
-        .select("properties!inner(myr_city, city)")
-        .eq("is_public", true)
-        .eq("myr_available", true)
-        .eq("properties.is_public_listing", true)
-        .limit(1000);
-      setAllCities(
-        groupCities(
-          (
-            (data ?? []) as unknown as Array<{
-              properties: { myr_city: string | null; city: string | null } | null;
-            }>
-          ).map((r) => r.properties?.myr_city || r.properties?.city),
-        ).map((c) => c.name),
-      );
-    })();
-  }, []);
-
-  const fetchKey = JSON.stringify([
-    search.city,
-    search.q,
-    search.minRent,
-    search.maxRent,
-    search.type,
-    search.occ,
-    search.size,
-    search.sort,
-    search.pages,
-    termsActive > 0,
-  ]);
-  const [retry, setRetry] = useState(0);
-  useEffect(() => {
-    const id = ++reqId.current;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000);
-    (async () => {
-      setLoading(true);
-      setError(null);
+  const cities = useQuery({
+    queryKey: ["public-rental-cities"],
+    queryFn: () => getAvailableRentalCities(),
+    staleTime: 300000,
+    retry: 1,
+  });
+  const allCities = useMemo(
+    () => (cities.data ?? []).map(cityFromSlug).filter((c): c is string => !!c),
+    [cities.data],
+  );
+  const term = search.q?.toLowerCase().replace(/\s+/g," ").trim() ?? "";
+  const town = search.city?.toLowerCase().replace(/\s+/g," ").trim() ?? "";
+  const limit = fetchLimit(search, termsActive > 0);
+  const roomsQuery = useQuery({
+    queryKey:["public-browse",term,town,search.minRent,search.maxRent,search.type,search.occ,search.size,search.sort,limit],
+    staleTime: 30000,
+    gcTime: 180000,
+    retry: 1,
+    queryFn: async ({signal}) => {
+      const controller = new AbortController();
+      const cancel = () => controller.abort();
+      signal.addEventListener("abort",cancel);
+      const timeout = setTimeout(cancel,10000);
       try {
-        let q = supabase
-          .from("rooms")
-          .select(
-            "id, room_number, capacity, occupied_count, rent_amount, occupant_type, room_size, myr_amenities, myr_description, myr_photos, properties!inner(id, name, myr_city, myr_address, city, address, property_type, listing_details, myr_cover_photos, is_public_listing, verification_status, terms_summary)",
-            { count: "exact" },
-          )
-          .eq("is_public", true)
-          .eq("myr_available", true)
-          .eq("properties.is_public_listing", true);
-        if (search.city) q = q.or(cityOrFilter(search.city), { foreignTable: "properties" });
-        if (search.q) q = q.or(textOrFilter(search.q), { foreignTable: "properties" });
-        if (search.type) q = q.eq("properties.property_type", search.type);
+        const columns = "id, created_at, room_number, capacity, occupied_count, rent_amount, is_public, myr_available, occupant_type, room_size, myr_amenities, myr_description, myr_photos, properties!inner(id, name, myr_city, myr_address, city, address, property_type, listing_details, myr_cover_photos, is_public_listing, verification_status, terms_summary)";
+        let q = (town || term ? supabase.rpc("rentalos_search_rooms",{_q:term,_city:town,_type:search.type??""},{count:"exact"}).select(columns) :
+          supabase.from("rooms").select(columns,{count:"exact"}))
+          .eq("is_public",true).eq("myr_available",true);
+        if (!town && !term) {
+          q = q.eq("properties.is_public_listing",true);
+          if (search.type) q = q.eq("properties.property_type", search.type);
+        }
         if (search.occ) q = q.in("occupant_type", [search.occ, "anyone"]);
         if (search.size) q = q.eq("room_size", search.size);
         if (search.minRent !== undefined) q = q.gte("rent_amount", search.minRent);
@@ -343,28 +313,19 @@ function BrowsePage() {
         if (search.sort === "rent_asc") q = q.order("rent_amount", { ascending: true });
         else if (search.sort === "rent_desc") q = q.order("rent_amount", { ascending: false });
         else q = q.order("created_at", { ascending: false });
-        q = q.order("id").limit(fetchLimit(search, termsActive > 0));
-        const { data, error: err, count } = await q.abortSignal(controller.signal);
-        if (id !== reqId.current) return; // a newer search superseded this one
-        if (err) throw new Error(err.message);
-        setItems((data ?? []) as unknown as PublicRoom[]);
-        setTotal(count ?? null);
-      } catch (e) {
-        if (id !== reqId.current) return;
-        console.error("[browse] load failed:", e instanceof Error ? e.message : e);
-        setError("Couldn't load rooms. Check your connection and try again.");
+        const {data,error,count} = await q.order("id").limit(limit).abortSignal(controller.signal);
+        if (error) throw error;
+        return { rows:(data ?? []) as unknown as PublicRoom[], count };
       } finally {
         clearTimeout(timeout);
-        if (id === reqId.current) setLoading(false);
+        signal.removeEventListener("abort",cancel);
       }
-    })();
-    return () => {
-      reqId.current++;
-      clearTimeout(timeout);
-      controller.abort();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchKey captures every input
-  }, [fetchKey, retry]);
+    },
+  });
+  const items = roomsQuery.data?.rows ?? [];
+  const total = roomsQuery.data?.count ?? null;
+  const loading = roomsQuery.isPending;
+  const error = roomsQuery.isError ? "Couldn't load rooms. Check your connection and try again." : null;
 
   const apply = (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -557,7 +518,7 @@ function BrowsePage() {
             <p className="text-destructive">{error}</p>
             <button
               type="button"
-              onClick={() => setRetry((n) => n + 1)}
+              onClick={() => void roomsQuery.refetch()}
               className="mt-3 px-4 py-2 rounded-lg border border-border hover:bg-accent"
             >
               Try again

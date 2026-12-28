@@ -4,6 +4,7 @@
  * Never selects landlord or tenant personal data.
  */
 import { nonResidential, unitNumber } from "./property-types";
+import { publicCityCache, rankedCities } from "./city-cache.server";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { cityFromSlug, groupCities, isKnownCity, slugifyCity } from "@/lib/cities";
@@ -55,6 +56,12 @@ export type CityPageData = {
   otherCities: Array<{ slug: string; name: string; count: number }>;
 };
 
+export const loadCityCounts = publicCityCache(async () => {
+  const {data,error} = await publicClient().rpc("rentalos_city_counts");
+  if (error) throw new Error("City availability could not be loaded.");
+  return data ?? [];
+});
+
 export async function loadCityPage(slugInput: string): Promise<CityPageData | null> {
   const slug = slugifyCity(slugInput);
   const city = cityFromSlug(slug);
@@ -63,7 +70,7 @@ export async function loadCityPage(slugInput: string): Promise<CityPageData | nu
 
   // Exact, case-insensitive match; the pattern only ever contains [a-z0-9 ] (from the slug).
   const pattern = city.replace(/[^A-Za-z0-9 ]/g, "");
-  const { data } = await db
+  const [{ data, error }, counts] = await Promise.all([db
     .from("rooms")
     .select(
       "id, room_number, rent_amount, myr_amenities, myr_photos, properties!inner(name, myr_city, city, myr_address, address, property_type, myr_cover_photos)",
@@ -73,25 +80,15 @@ export async function loadCityPage(slugInput: string): Promise<CityPageData | nu
     .eq("properties.is_public_listing", true)
     .or(`myr_city.ilike.${pattern},city.ilike.${pattern}`, { foreignTable: "properties" })
     .order("rent_amount", { ascending: true })
-    .limit(200);
+    .limit(200), loadCityCounts().catch(() => [])]);
+  if (error) throw new Error("City listings could not be loaded.");
 
   const rows = ((data ?? []) as unknown as RoomRow[]).filter(
     (r) => slugifyCity(r.properties?.myr_city || r.properties?.city || "") === slug,
   );
 
   const known = isKnownCity(slug);
-  const { data: all } = await db
-    .from("rooms")
-    .select("properties!inner(myr_city, city)")
-    .eq("is_public", true)
-    .eq("myr_available", true)
-    .eq("properties.is_public_listing", true)
-    .limit(2000);
-  const otherCities = groupCities(
-    ((all ?? []) as unknown as Array<{ properties: { myr_city: string | null; city: string | null } | null }>).map(
-      (r) => r.properties?.myr_city || r.properties?.city,
-    ),
-  )
+  const otherCities = rankedCities(counts)
     .filter((c) => c.slug !== slug)
     .slice(0, 12);
 
