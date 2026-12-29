@@ -2,8 +2,8 @@
 export const internalApps = [
   {
     role: "tenant",
-    release: "1.5.8",
-    build: 17,
+    release: "1.5.9",
+    build: 18,
     title: "RentalOS",
     icon: "/brand/rentalos.webp",
     package: "in.rentalos.app",
