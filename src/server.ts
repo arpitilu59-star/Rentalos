@@ -165,9 +165,14 @@ export default {
         const { handlePasswordSignin } = await import("./lib/password-signin.server");
         return handlePasswordSignin(request);
       }
+      if (path === "/api/auth/whatsapp/reverse") {
+        const { handleReverseLogin } = await import("./lib/whatsapp/reverse-login.server");
+        return handleReverseLogin(request);
+      }
       if (path === "/api/auth/whatsapp/status" && request.method === "GET") {
         const { phoneLoginReady,phoneChannel } = await import("./lib/whatsapp/phone-auth.server");
-        return Response.json({ available: phoneLoginReady(),channel:phoneChannel() }, {headers: {"cache-control": "no-store"}});
+        const { reverseReady } = await import("./lib/whatsapp/reverse-login.server");
+        return Response.json({ available: phoneLoginReady(),channel:phoneChannel(),reverse:reverseReady() }, {headers: {"cache-control": "no-store"}});
       }
       if (path === "/api/auth/whatsapp/send") {
         const { handlePhoneHook } = await import("./lib/whatsapp/phone-auth.server");

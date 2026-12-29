@@ -1,0 +1,231 @@
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+import { z } from "zod";
+import { privateHash, readSmallJson, requestIp, sameSiteRequest } from "../request-safety.server";
+import { signupAddressIssue } from "../signup-address";
+import { getAdmin } from "./db";
+import { chatURL } from "./pairing.server";
+import { sendLoginConfirmation } from "./meta-client";
+const token = z.string().regex(/^[a-f0-9]{64}$/);
+const uuid = z.string().uuid();
+const bodySchema = z
+  .object({
+    action: z.enum(["start", "check", "cancel", "verify"]),
+    role: z.enum(["tenant", "landlord"]),
+    phone: z.string().regex(/^\+[1-9]\d{7,14}$/),
+    signup: z.boolean(),
+    email: z.string().trim().toLowerCase().email().max(254).optional(),
+    ref: uuid.optional(),
+    secret: token.optional(),
+    code: z
+      .string()
+      .regex(/^\d{6,10}$/)
+      .optional(),
+  })
+  .strict();
+const newSecret = () => randomBytes(32).toString("hex");
+const hash = (value: string) => createHash("sha256").update(value).digest("hex");
+const headers = { "cache-control": "private, no-store", "referrer-policy": "no-referrer" };
+const reply = (state: string, status = 200) => Response.json({ state }, { status, headers });
+const label = (role: string) => (role === "tenant" ? "Tenant" : "Partner");
+const message = (role: string, ref: string, signup: boolean) =>
+  (signup ? "I am signing up for RentalOS " : "I am signing in to RentalOS ") +
+  label(role) +
+  " on my device. Never forward this message. Ref " +
+  ref;
+export function reverseReady() {
+  return (
+    process.env.RENTALOS_REVERSE_LOGIN !== "off" &&
+    Boolean(
+      chatURL() &&
+      process.env.SUPABASE_URL &&
+      process.env.SUPABASE_PUBLISHABLE_KEY &&
+      process.env.SUPABASE_SERVICE_ROLE_KEY &&
+      (process.env.VERCEL_ENV !== "production" || process.env.META_WHATSAPP_WABA_ID),
+    )
+  );
+}
+
+// Called exclusively after Meta signature, WABA and business phone checks.
+// The public reference never suffices for redemption. A separate confirmation
+// is issued to the exact sender and an independent secret stays on the client.
+export async function confirmReverseMessage(
+  phone: string,
+  body: string,
+  timestamp?: string,
+  button = "",
+) {
+  if (!reverseReady() || !/^\d{10}$/.test(timestamp ?? "")) return;
+  const when = Number(timestamp) * 1000,
+    now = Date.now();
+  if (when > now + 30000 || when < now - 300000) return;
+  const number = privateHash("wa-number", phone);
+  const db = await getAdmin();
+  const fault = () => Error("Login confirmation temporarily unavailable");
+  if (button) {
+    const match = /^wa-login:(yes|no):([0-9a-f-]{36}):([a-f0-9]{64})$/.exec(button);
+    if (!match || !uuid.safeParse(match[2]).success) return;
+    const { error } = await db
+      .from("wa_login_attempts")
+      .update(
+        match[1] === "yes"
+          ? {
+              confirmed_at: new Date(now).toISOString(),
+              expires_at: new Date(now + 600000).toISOString(),
+            }
+          : { consumed_at: new Date(now).toISOString() },
+      )
+      .eq("ref", match[2])
+      .eq("number_hash", number)
+      .eq("question", hash(match[3]))
+      .is("confirmed_at", null)
+      .is("consumed_at", null)
+      .gt("expires_at", new Date(now).toISOString());
+    if (error) throw fault();
+    return;
+  }
+  const ref = body.slice(-36),
+    signup = body.startsWith("I am signing up");
+  const role =
+    body === message("tenant", ref, signup)
+      ? "tenant"
+      : body === message("landlord", ref, signup)
+        ? "landlord"
+        : null;
+  if (!role || !uuid.safeParse(ref).success) return;
+  const nonce = newSecret();
+  const { data, error } = await db
+    .from("wa_login_attempts")
+    .update({ question: hash(nonce) })
+    .eq("ref", ref)
+    .eq("portal", role)
+    .eq("signup", signup)
+    .eq("number_hash", number)
+    .is("question", null)
+    .is("confirmed_at", null)
+    .is("consumed_at", null)
+    .lte("created_at", new Date(when + 30000).toISOString())
+    .gt("expires_at", new Date(now).toISOString())
+    .select("ref")
+    .maybeSingle();
+  if (error) throw fault();
+  if (!data) return;
+  const result = await sendLoginConfirmation(phone, ref, nonce, label(role), signup);
+  if (!result.ok || result.mocked) {
+    await db
+      .from("wa_login_attempts")
+      .update({ question: null })
+      .eq("ref", ref)
+      .eq("question", hash(nonce));
+    throw fault();
+  }
+}
+
+// Never sign the shared service client into a user's account.
+function freshAuth() {
+  return createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  }).auth;
+}
+function signedIn({
+  access_token,
+  refresh_token,
+}: {
+  access_token: string;
+  refresh_token: string;
+}) {
+  return Response.json(
+    { state: "signedIn", session: { access_token, refresh_token } },
+    { headers },
+  );
+}
+export async function handleReverseLogin(request: Request): Promise<Response> {
+  if (request.method !== "POST") return reply("invalid", 405);
+  if (!sameSiteRequest(request)) return reply("invalid", 403);
+  if (!reverseReady()) return reply("unavailable", 503);
+  const parsed = bodySchema.safeParse(await readSmallJson(request, 2048).catch(() => null));
+  if (!parsed.success) return reply("invalid", 400);
+  const { action, role, phone, email, code, signup } = parsed.data;
+  if (phone.slice(1) === process.env.META_WHATSAPP_CHAT_NUMBER) return reply("invalid", 400);
+  if (signup ? !email || signupAddressIssue(email) : !!email) return reply("invalid", 400);
+  try {
+    const db = await getAdmin();
+    const ref = action === "start" ? randomUUID() : parsed.data.ref;
+    const secret = action === "start" ? newSecret() : parsed.data.secret;
+    if (!ref || !secret) return reply("invalid", 400);
+    const args = {
+      _ref: ref,
+      _portal: role,
+      _number: privateHash("wa-number", phone),
+      _proof: privateHash("wa-browser", JSON.stringify([ref, secret, role, phone, email, signup])),
+    };
+    if (action === "start") {
+      const { data, error } = await db.rpc("wa_login_start", {
+        ...args,
+        _source: privateHash("wa-ip", requestIp(request)),
+        _signup: signup,
+        _email: email ? hash(email) : null,
+      });
+      if (error) return reply("unavailable", 503);
+      if (!data) return reply("limited", 429);
+      return Response.json(
+        {
+          state: "waiting",
+          ref,
+          secret,
+          url: chatURL() + "?text=" + encodeURIComponent(message(role, ref, signup)),
+        },
+        { headers },
+      );
+    }
+    if (action === "verify" && (!code || !signup)) return reply("invalid", 400);
+    const ticket = signup && action === "check" ? newSecret() : null;
+    const step = async (op: string, uid?: string) => {
+      const { data, error } = await db.rpc("wa_login_step", {
+        ...args,
+        _action: op,
+        _phone: phone,
+        _ticket: ticket ? hash(ticket) : null,
+        _uid: uid ?? null,
+      });
+      if (error) throw Error("Login unavailable");
+      return data as string;
+    };
+    const state = await step(action);
+    if (["waiting", "cancelled"].includes(state)) return reply(state);
+    if (state === "useEmail") return reply(state, 403);
+    if (state === "email" && ticket) return Response.json({ state, ticket }, { headers });
+    if (!signup && action === "check" && uuid.safeParse(state).success) {
+      const account = (await db.auth.admin.getUserById(state)).data.user;
+      if (
+        account?.id !== state ||
+        !account.email_confirmed_at ||
+        !account.email ||
+        account.factors?.some((f) => f.status === "verified")
+      )
+        return reply("useEmail", 403);
+      const link = await db.auth.admin.generateLink({ type: "magiclink", email: account.email });
+      if (link.error || link.data.user.id !== state || !link.data.properties.hashed_token)
+        return reply("useEmail", 403);
+      const { data, error } = await freshAuth().verifyOtp({
+        token_hash: link.data.properties.hashed_token,
+        type: "email",
+      });
+      if (error || !data.session || data.user?.id !== state) return reply("useEmail", 403);
+      return signedIn(data.session);
+    }
+    if (action !== "verify" || state !== "verify" || !email || !code) return reply("expired", 410);
+    const { data, error } = await freshAuth().verifyOtp({ email, token: code, type: "email" });
+    if (
+      error ||
+      !data.session ||
+      !data.user?.email_confirmed_at ||
+      data.user.email?.toLowerCase() !== email
+    )
+      return reply("badCode", 400);
+    if ((await step("finish", data.user.id)) !== "done") return reply("useEmail", 403);
+    return signedIn(data.session);
+  } catch {
+    return reply("unavailable", 503);
+  }
+}

@@ -25,7 +25,7 @@ export type MetaMessage = {
   location?: {latitude?:number;longitude?:number};
   type: string;
   text?: { body?: string };
-  context?: { id?: string };
+  context?: { id?: string; forwarded?: boolean; frequently_forwarded?: boolean };
   interactive?: { type?: string; button_reply?: { id?: string } };
 };
 export type MetaStatus = {
@@ -95,7 +95,7 @@ export async function handleWebhookEvent(request: Request): Promise<Response> {
           // Receipt failures must never cause a command to run again.
           await markIncomingRead(msg.id);
         } catch (e) {
-          if(e instanceof Error && (e.message==="PG delivery unavailable"||e.message==="Tenant access unavailable"))pgRetry=true;
+          if(e instanceof Error && (e.message==="Login confirmation temporarily unavailable"||e.message==="PG delivery unavailable"||e.message==="Tenant access unavailable"))pgRetry=true;
           console.error("[whatsapp] inbound message failed:", e instanceof Error ? e.message : e);
         }
       }
@@ -153,6 +153,13 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
   if (!/^[1-9]\d{7,14}$/.test(msg.from)) return;
   const phone = "+" + msg.from;
   const body = msg.type === "text" ? (msg.text?.body?.replace(/[\u200b\u200e\u200f\ufeff]/g,"").trim() ?? "") : "";
+  const authReply = msg.type==="interactive" && msg.interactive?.type==="button_reply" ? msg.interactive.button_reply?.id??"" : "";
+  if (body.startsWith("I am signing in to RentalOS ") || body.startsWith("I am signing up for RentalOS ") || authReply.startsWith("wa-login:")) {
+    if(msg.context?.forwarded || msg.context?.frequently_forwarded)return;
+    const { confirmReverseMessage } = await import("./reverse-login.server");
+    await confirmReverseMessage(phone, body, msg.timestamp,authReply);
+    return;
+  }
   let pgStop=false;
   if(process.env.RENTALOS_PG_INVITES_ENABLED==="true"){
     const stage=await (await import("../pg-invites.server")).pgInbound(phone,msg.button?.payload||msg.button?.text||body,msg.id);

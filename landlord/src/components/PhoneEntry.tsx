@@ -1,72 +1,64 @@
+import React from "react";
+import { Linking, ScrollView, Pressable, View } from "react-native";
 import { Brand } from "@/components/Brand";
-import React, { useEffect, useState } from "react";
-import { Image, ScrollView, View } from "react-native";
+import { Button } from "@/components/ui";
 import { Text, TextInput } from "@/components/Text";
-import { Button, ErrorText } from "@/components/ui";
 import { LangPicker } from "@/components/LangPicker";
-import { supabase } from "@/lib/supabase";
-import { WEB } from "@/lib/api";
 import { useColors } from "@/theme";
+import { WEB } from "@/lib/api";
+import { supabase } from "@/lib/supabase";
+import { useReverseLogin } from "@/lib/use-reverse-login";
 
-export function PhoneEntry({ legacy }: { legacy: React.ReactNode }) {
+export function PhoneEntry({
+  role,
+  initialSignup,
+}: {
+  role: "tenant" | "landlord";
+  initialSignup: boolean;
+}) {
   const c = useColors();
-  const [channel,setChannel]=useState<"sms"|"whatsapp">("sms");
-  const [enabled, setEnabled] = useState<boolean | null>(null);
-  const [fallback, setFallback] = useState(false);
-  const [number, setNumber] = useState("");
-  const [sent, setSent] = useState("");
-  const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-  useEffect(() => {
-    const ac = new AbortController();
-    const timeout = setTimeout(() => { ac.abort(); setEnabled(false); }, 5000);
-    fetch(WEB + "/api/auth/whatsapp/status", { signal: ac.signal })
-      .then((r) => r.json())
-      .then((v) => {setChannel(v.channel==="whatsapp"?"whatsapp":"sms");setEnabled(v.available === true)})
-      .catch(() => {
-        if (!ac.signal.aborted) setEnabled(false);
-      })
-      .finally(() => clearTimeout(timeout));
-    return () => { clearTimeout(timeout); ac.abort(); };
-  }, []);
-  if (fallback || enabled === false) return <>{legacy}</>;
-  const input = {
+  const r = useReverseLogin({
+    role,
+    base: WEB,
+    auth: supabase.auth,
+    finish: async () => {},
+    initialSignup,
+    open: async (url) => {
+      try {
+        await Linking.openURL(url);
+      } catch {
+        throw Error("Open WhatsApp on this phone or continue with email.");
+      }
+    },
+  });
+  const field = {
     borderWidth: 1,
     borderColor: c.border,
-    backgroundColor: c.card,
+    backgroundColor: c.bg,
     color: c.text,
     borderRadius: 14,
     padding: 14,
     fontSize: 16,
   };
-  async function submit() {
-    if (!enabled || busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      if (!sent) {
-        const digits = number.trim().replace(/[\s()-]/g, "");
-        const phone = /^\d{10}$/.test(digits) ? "+91" + digits : digits;
-        if (!/^\+[1-9]\d{7,14}$/.test(phone))
-          throw new Error("Enter your number with country code.");
-        const { error } = await supabase.auth.signInWithOtp({
-          phone,
-          options: { channel, data: { intended_role: "landlord" } },
-        });
-        if (error) throw error;
-        setSent(phone);
-      } else {
-        const { error } = await supabase.auth.verifyOtp({ phone: sent, token: code, type: "sms" });
-        if (error) throw error;
-
-      }
-    } catch (e) {
-      setError(e);
-    } finally {
-      setBusy(false);
-    }
-  }
+  const link = (title: string, action: () => void) => (
+    <Pressable
+      disabled={r.busy}
+      accessibilityRole="button"
+      onPress={action}
+      style={{ minHeight: 44, justifyContent: "center" }}
+    >
+      <Text
+        style={{
+          color: c.primary,
+          fontWeight: "700",
+          textDecorationLine: "underline",
+          textAlign: "center",
+        }}
+      >
+        {title}
+      </Text>
+    </Pressable>
+  );
   return (
     <ScrollView
       keyboardShouldPersistTaps="handled"
@@ -74,62 +66,180 @@ export function PhoneEntry({ legacy }: { legacy: React.ReactNode }) {
         flexGrow: 1,
         justifyContent: "center",
         gap: 14,
-        padding: 24,
+        padding: 22,
         backgroundColor: c.bg,
       }}
     >
       <Brand />
-      <Image source={require("../../assets/editorial/home.webp")} accessible={false}
-        resizeMode="cover" style={{ width: "100%", height: sent ? 84 : 126, borderRadius: 18 }} />
-      <Text accessibilityRole="header" style={{ color: c.text, fontSize: 23, fontWeight: "700", letterSpacing: -0.45 }}>
-        Sign in or create an account
-      </Text>
       <LangPicker />
-      <Text style={{ color: c.text }}>WhatsApp mobile number</Text>
-      <TextInput
-        style={input}
-        value={number}
-        onChangeText={setNumber}
-        editable={!sent}
-        autoComplete="tel"
-        keyboardType="phone-pad"
-        placeholder="+91 98765 43210"
-        placeholderTextColor={c.muted}
-      />
-      {!!sent && (
-        <View style={{ gap: 10 }}>
-          <Text style={{ color: c.text }}>Enter the six-digit WhatsApp code</Text>
-          <TextInput
-            style={input}
-            value={code}
-            onChangeText={setCode}
-            maxLength={6}
-            autoComplete="one-time-code"
-            keyboardType="number-pad"
-          />
-          <Button
-            kind="ghost"
-            title="Change number or request a new code"
-            disabled={busy}
-            onPress={() => {
-              setSent("");
-              setCode("");
-              setError(null);
-            }}
-          />
+      <View
+        style={{
+          gap: 12,
+          backgroundColor: c.card,
+          borderRadius: 22,
+          padding: 18,
+          borderWidth: 1,
+          borderColor: c.border,
+        }}
+      >
+        <Text accessibilityRole="header" editorial style={{ fontSize: 26, color: c.text }}>
+          {r.sent
+            ? "Check your email"
+            : r.pending
+              ? "Confirm in WhatsApp"
+              : r.signup
+                ? "Create account"
+                : r.passwordMode
+                  ? "Password login"
+                  : "Sign in with OTP"}
+        </Text>
+        {r.sent ? (
+          <React.Fragment>
+            {r.signup && <Text style={{ color: c.ok }}>WhatsApp confirmed</Text>}
+            <Text verbatim style={{ color: c.text }}>
+              {r.email}
+            </Text>
+            <Text style={{ color: c.text }}>Email verification code</Text>
+            <TextInput
+              style={field}
+              keyboardType="number-pad"
+              autoComplete="one-time-code"
+              value={r.code}
+              maxLength={10}
+              onChangeText={r.setCode}
+              editable={!r.busy}
+            />
+            {link("Resend email code", r.resend)}
+          </React.Fragment>
+        ) : r.pending ? (
+          <React.Fragment>
+            <Text style={{ color: c.text }}>
+              Send the prepared message within 5 minutes from this number. Confirm in WhatsApp, then
+              return here.
+            </Text>
+            <Text verbatim style={{ color: c.text, fontWeight: "bold" }}>
+              {r.pending.phone} · {r.pending.ref.slice(-6)}
+            </Text>
+            <Text style={{ color: c.muted }}>
+              Only approve a request you started here. Never forward it.
+            </Text>
+            <Button title="Open WhatsApp" disabled={r.busy} kind="ghost" onPress={r.reopen} />
+          </React.Fragment>
+        ) : (
+          <React.Fragment>
+            {!r.signup && !r.passwordMode && (
+              <View style={{ flexDirection: "row", gap: 6 }}>
+                {(["whatsapp", "email"] as const).map((mode) => (
+                  <Pressable
+                    key={mode}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: r.mode === mode }}
+                    disabled={r.busy}
+                    onPress={() => r.change(mode)}
+                    style={{
+                      flex: 1,
+                      justifyContent: "center",
+                      minHeight: 46,
+                      backgroundColor: c.bg,
+                      borderRadius: 12,
+                      borderWidth: 1,
+                      borderColor: r.mode === mode ? c.primary : c.border,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        textAlign: "center",
+                        fontWeight: "700",
+                        color: r.mode === mode ? c.primary : c.muted,
+                      }}
+                    >
+                      {mode === "email" ? "Email OTP" : "WhatsApp"}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
+            {r.signup && (
+              <>
+                <Text style={{ color: c.muted }}>
+                  Verify your WhatsApp number first, then enter your email OTP.
+                </Text>
+                <Text style={{ color: c.text }}>Full name</Text>
+                <TextInput
+                  style={field}
+                  maxLength={120}
+                  autoComplete="name"
+                  value={r.name}
+                  onChangeText={r.setName}
+                  editable={!r.busy}
+                />
+              </>
+            )}
+            {!r.direct && !r.passwordMode && (
+              <>
+                <Text style={{ color: c.text }}>WhatsApp mobile number</Text>
+                <TextInput
+                  style={field}
+                  autoComplete="tel"
+                  keyboardType="phone-pad"
+                  placeholder="+91 98765 43210"
+                  placeholderTextColor={c.muted}
+                  value={r.number}
+                  onChangeText={r.setNumber}
+                  editable={!r.busy}
+                />
+              </>
+            )}
+            {r.mode !== "whatsapp" && (
+              <>
+                <Text style={{ color: c.text }}>Email address</Text>
+                <TextInput
+                  style={field}
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="email-address"
+                  value={r.email}
+                  onChangeText={r.setEmail}
+                  editable={!r.busy}
+                />
+              </>
+            )}
+            {r.passwordMode && (
+              <>
+                <Text style={{ color: c.text }}>Password</Text>
+                <TextInput
+                  style={field}
+                  secureTextEntry
+                  autoComplete="current-password"
+                  value={r.password}
+                  onChangeText={r.setPassword}
+                  editable={!r.busy}
+                />
+                {link("Forgot password?", r.resetPassword)}
+              </>
+            )}
+          </React.Fragment>
+        )}
+        {!!r.error && (
+          <Text accessibilityRole="alert" style={{ color: c.danger }}>
+            {r.error}
+          </Text>
+        )}
+        {!!r.info && <Text style={{ color: c.muted }}>{r.info}</Text>}
+        <Button title={r.title} onPress={r.submit} busy={r.busy} />
+        {(r.pending || r.sent) && link("Start again", () => r.change(r.mode))}
+        {r.pending && !r.signup && link("Use email OTP", () => r.change("email"))}
+      </View>
+      {!r.signup && !r.passwordMode ? (
+        <View
+          style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-around", gap: 8 }}
+        >
+          {link("Log in with password", () => r.change("password"))}
+          {link("Sign up", () => r.change("signup"))}
         </View>
-      )}
-      <ErrorText error={error} />
-      <Button
-        title={sent ? "Verify and continue" : "Send WhatsApp code"}
-        disabled={!enabled || (!!sent && code.length !== 6)}
-        busy={busy}
-        onPress={submit}
-      />
-      {enabled === null && (
-        <>
-          <Button kind="ghost" title="Continue with email" onPress={() => setFallback(true)} />
-        </>
+      ) : (
+        link("Back to OTP login", () => r.change("whatsapp"))
       )}
     </ScrollView>
   );

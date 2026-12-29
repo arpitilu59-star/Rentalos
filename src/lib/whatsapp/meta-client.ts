@@ -235,6 +235,16 @@ export async function sendMeterPhoto(phone:string,link:string,caption:string):Pr
 }
 
 /** Customer-initiated account linking. No OTP or outgoing template is sent here. */
+export async function sendLoginConfirmation(phone:string, ref:string, nonce:string, portal:string, signup:boolean) {
+  return post({to:phone.slice(1),type:"interactive",interactive:{
+    type:"button",body:{text:"RentalOS "+portal+" · "+(signup?"Create account":"Sign in")+"\nApprove only if YOU just started this request on your own device. Anyone who sent you a link could access your account. If unsure, cancel. Reference "+ref.slice(-6)},
+    action:{buttons:[
+      {type:"reply",reply:{id:"wa-login:yes:"+ref+":"+nonce,title:signup?"Confirm signup":"Approve login"}},
+      {type:"reply",reply:{id:"wa-login:no:"+ref+":"+nonce,title:"Cancel"}}
+    ]}
+  }},"login confirmation");
+}
+
 export async function sendPairingQuestion(phone: string, challenge: string, nonce: string, account = "RentalOS") {
   const to = toMetaPhone(phone);
   if (!to) throw new Error("Invalid WhatsApp number.");
