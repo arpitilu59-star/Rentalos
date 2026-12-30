@@ -3,7 +3,7 @@
     "name": "RentalOS",
     "slug": "rentalos",
     "scheme": "rentalos",
-    "version": "1.6.2",
+    "version": "1.6.4",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
@@ -14,7 +14,7 @@
     },
     "android": {
       "googleServicesFile": "./google-services.json",
-      "versionCode": 21,
+      "versionCode": 23,
       "package": "in.rentalos.app",
       "intentFilters": [
         {"action":"VIEW","autoVerify":true,"category":["BROWSABLE","DEFAULT"],

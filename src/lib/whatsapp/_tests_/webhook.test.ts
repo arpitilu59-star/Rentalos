@@ -123,7 +123,7 @@ describe("events", () => {
       expect(sendText.mock.calls[0]).not.toContain("₹");
       state.inserts=[];sendText.mockClear();
       await handleWebhookEvent(message("Hi"));
-      expect(sendText).toHaveBeenCalledWith("+919000000111", expect.stringContaining("Connect WhatsApp"));
+      expect(sendText).toHaveBeenCalledWith("+919000000111", expect.stringContaining("Verify with WhatsApp"));
       expect(state.inserts).toEqual([expect.objectContaining({event_type:"inbound:onboarding"})]);
       state.dupe=true;
       await handleWebhookEvent(message("Hi"));

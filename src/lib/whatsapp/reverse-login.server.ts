@@ -96,7 +96,7 @@ export async function confirmReverseMessage(
   const nonce = newSecret();
   const { data, error } = await db
     .from("wa_login_attempts")
-    .update({ question: hash(nonce) })
+    .update({ question: hash(nonce), chat_offered: true })
     .eq("ref", ref)
     .eq("portal", role)
     .eq("signup", signup)
@@ -114,7 +114,7 @@ export async function confirmReverseMessage(
   if (!result.ok || result.mocked) {
     await db
       .from("wa_login_attempts")
-      .update({ question: null })
+      .update({ question: null, chat_offered: false })
       .eq("ref", ref)
       .eq("question", hash(nonce));
     throw fault();
@@ -143,7 +143,42 @@ export async function handleReverseLogin(request: Request): Promise<Response> {
   if (request.method !== "POST") return reply("invalid", 405);
   if (!sameSiteRequest(request)) return reply("invalid", 403);
   if (!reverseReady()) return reply("unavailable", 503);
-  const parsed = bodySchema.safeParse(await readSmallJson(request, 2048).catch(() => null));
+  const input = await readSmallJson(request, 4096).catch(() => null);
+  // Google Play needs a repeatable sign-in without access to a customer's phone.
+  // Never issue a password-only session here for any other account or portal.
+  const review = z
+    .object({
+      action: z.literal("review"),
+      role: z.enum(["tenant", "landlord"]),
+      email: z.string().trim().toLowerCase().email().max(254),
+      password: z.string().min(1).max(512),
+    })
+    .strict()
+    .safeParse(input);
+  if (review.success) {
+    const denied = () => reply("reviewDenied", 403);
+    try {
+      const { email, password, role } = review.data;
+      const db = await getAdmin();
+      const { data: id, error } = await db.rpc("wa_play_reviewer", { _role: role, _email: email });
+      if (error || !uuid.safeParse(id).success) return denied();
+      const { handlePasswordSignin } = await import("../password-signin.server");
+      const response = await handlePasswordSignin(
+        new Request(request.url, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        }),
+      );
+      if (!response.ok) return denied();
+      const result = await response.json();
+      if (result.user?.id !== id || !result.access_token || !result.refresh_token) return denied();
+      return signedIn(result);
+    } catch {
+      return denied();
+    }
+  }
+  const parsed = bodySchema.safeParse(input);
   if (!parsed.success) return reply("invalid", 400);
   const { action, role, phone, email, code, signup } = parsed.data;
   if (phone.slice(1) === process.env.META_WHATSAPP_CHAT_NUMBER) return reply("invalid", 400);
@@ -191,6 +226,14 @@ export async function handleReverseLogin(request: Request): Promise<Response> {
       if (error) throw Error("Login unavailable");
       return data as string;
     };
+    async function connect(uid: string) {
+      const { data, error } = await db.rpc("wa_login_connect", {
+        ...args,
+        _phone: phone,
+        _uid: uid,
+      });
+      return !error && data === true;
+    }
     const state = await step(action);
     if (["waiting", "cancelled"].includes(state)) return reply(state);
     if (state === "useEmail") return reply(state, 403);
@@ -212,6 +255,7 @@ export async function handleReverseLogin(request: Request): Promise<Response> {
         type: "email",
       });
       if (error || !data.session || data.user?.id !== state) return reply("useEmail", 403);
+      if (!(await connect(state))) return reply("useEmail", 403);
       return signedIn(data.session);
     }
     if (action !== "verify" || state !== "verify" || !email || !code) return reply("expired", 410);
@@ -223,7 +267,8 @@ export async function handleReverseLogin(request: Request): Promise<Response> {
       data.user.email?.toLowerCase() !== email
     )
       return reply("badCode", 400);
-    if ((await step("finish", data.user.id)) !== "done") return reply("useEmail", 403);
+    if ((await step("finish", data.user.id)) !== "done" || !(await connect(data.user.id)))
+      return reply("useEmail", 403);
     return signedIn(data.session);
   } catch {
     return reply("unavailable", 503);

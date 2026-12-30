@@ -1,6 +1,7 @@
+import { regions } from "@/lib/calling-regions";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { MessageCircle, Mail, ShieldCheck } from "lucide-react";
+import { MessageCircle, ShieldCheck } from "lucide-react";
 import { PortalShell } from "./PortalShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useReverseLogin } from "@/lib/use-reverse-login";
@@ -43,8 +44,6 @@ export function ReverseLogin({
     };
   }, [url]);
   const field = "w-full rounded-xl bg-background border p-3 mt-1";
-  const choice =
-    "flex justify-center gap-2 items-center p-2.5 text-sm rounded-xl font-semibold aria-pressed:bg-card aria-pressed:shadow-sm";
   const link = "text-sm font-semibold text-primary underline underline-offset-4";
   return (
     <PortalShell role={role}>
@@ -57,9 +56,7 @@ export function ReverseLogin({
                 ? "Confirm in WhatsApp"
                 : r.signup
                   ? "Create account"
-                  : r.passwordMode
-                    ? "Password login"
-                    : "Sign in with OTP"}
+                  : "Sign in with WhatsApp"}
           </h2>
           <p className="text-sm text-muted-foreground break-words">
             {r.sent
@@ -70,33 +67,14 @@ export function ReverseLogin({
                   " within 5 minutes. Confirm the request in WhatsApp, then return here."
                 : r.signup
                   ? "Verify your WhatsApp number first, then enter your email OTP."
-                  : r.passwordMode
-                    ? "Use your registered email and password."
-                    : "Choose WhatsApp verification or an email code."}
+                  : "Use your own WhatsApp number."}
           </p>
+          {!r.sent && (
+            <p className="text-sm">
+              Approving connects this number to RentalOS chat. Notifications are optional.
+            </p>
+          )}
         </header>
-        {!r.signup && !r.passwordMode && !r.pending && !r.sent && (
-          <div className="grid grid-cols-2 bg-muted rounded-xl p-1">
-            <button
-              disabled={r.busy}
-              aria-pressed={!r.direct}
-              className={choice}
-              onClick={() => r.change("whatsapp")}
-            >
-              <MessageCircle size={16} />
-              WhatsApp
-            </button>
-            <button
-              disabled={r.busy}
-              aria-pressed={r.direct}
-              className={choice}
-              onClick={() => r.change("email")}
-            >
-              <Mail size={16} />
-              Email OTP
-            </button>
-          </div>
-        )}
         <form
           className="grid gap-4"
           onSubmit={(e) => {
@@ -169,20 +147,34 @@ export function ReverseLogin({
                   />
                 </label>
               )}
-              {!r.passwordMode && !r.direct && (
+              <div className="grid gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                <label className="text-sm font-medium">
+                  Country or region
+                  <select
+                    className={field + " h-12"}
+                    value={r.region}
+                    onChange={(e) => r.setRegion(e.target.value)}
+                  >
+                    {regions.map((c) => (
+                      <option key={c.iso} value={c.iso}>
+                        {c.name} ({c.dial})
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <label className="text-sm font-medium">
                   WhatsApp number
                   <input
-                    className={field}
+                    className={field + " h-12"}
                     type="tel"
-                    autoComplete="tel"
-                    placeholder="+91 98765 43210"
+                    autoComplete="tel-national"
+                    placeholder={r.region === "IN" ? "98765 43210" : "Mobile number"}
                     required
                     value={r.number}
                     onChange={(e) => r.setNumber(e.target.value)}
                   />
                 </label>
-              )}
+              </div>
               {r.mode !== "whatsapp" && (
                 <label className="text-sm font-medium">
                   Email address
@@ -195,24 +187,6 @@ export function ReverseLogin({
                     onChange={(e) => r.setEmail(e.target.value)}
                   />
                 </label>
-              )}
-              {r.passwordMode && (
-                <>
-                  <label className="text-sm font-medium">
-                    Password
-                    <input
-                      type="password"
-                      autoComplete="current-password"
-                      className={field}
-                      value={r.password}
-                      required
-                      onChange={(e) => r.setPassword(e.target.value)}
-                    />
-                  </label>
-                  <button type="button" className={link} onClick={r.resetPassword}>
-                    Forgot password?
-                  </button>
-                </>
               )}
             </fieldset>
           )}
@@ -230,7 +204,7 @@ export function ReverseLogin({
             disabled={r.busy}
             className="rounded-xl bg-primary text-primary-foreground py-3 font-semibold disabled:opacity-50"
           >
-            {r.busy ? "Please wait…" : r.title}
+            {r.busy ? "Please waitâ€¦" : r.title}
           </button>
         </form>
         {(r.pending || r.sent) && (
@@ -238,23 +212,13 @@ export function ReverseLogin({
             Start again
           </button>
         )}
-        {!r.signup && !r.passwordMode ? (
-          <div className="flex flex-wrap justify-between gap-3">
-            <button disabled={r.busy} className={link} onClick={() => r.change("password")}>
-              Log in with password
-            </button>
-            <button disabled={r.busy} className={link} onClick={() => r.change("signup")}>
-              Sign up
-            </button>
-          </div>
-        ) : (
-          <button disabled={r.busy} className={link} onClick={() => r.change("whatsapp")}>
-            Back to OTP login
-          </button>
-        )}
-        {r.pending && !r.signup && (
-          <button disabled={r.busy} className={link} onClick={() => r.change("email")}>
-            Use email OTP
+        {!r.pending && !r.sent && (
+          <button
+            disabled={r.busy}
+            className={link}
+            onClick={() => r.change(r.signup ? "whatsapp" : "signup")}
+          >
+            {r.signup ? "Back to WhatsApp login" : "Sign up"}
           </button>
         )}
       </section>

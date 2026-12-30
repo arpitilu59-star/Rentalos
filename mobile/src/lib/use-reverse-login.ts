@@ -1,4 +1,5 @@
 // Kept identical in all three independently built clients. See reverse-login.test.ts.
+import { normalizeLoginPhone } from "./calling-regions";
 import { useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 type Options = {
@@ -18,22 +19,24 @@ type Pending = {
   signup: boolean;
 };
 const errors: Record<string, string> = {
+  reviewDenied:
+    "Use your assigned Google Play review account. For personal accounts, verify with WhatsApp.",
   invalid: "Check your email and phone number.",
-  limited: "Too many requests. Wait before trying again or use email login.",
-  unavailable: "WhatsApp is unavailable. Try again or use email login.",
+  limited: "Too many requests. Wait before trying again.",
+  unavailable: "WhatsApp is unavailable. Try again.",
   expired: "Request expired, cancelled or already used. Start again.",
   badCode: "Use the latest email code. After five attempts, start again.",
   useEmail:
-    "Use email login. To register this number, choose Sign up with your existing email and verify both.",
+    "For an existing account, choose Sign up with your original email and verify both. If your number changed, contact support.",
 };
 export function useReverseLogin({ role, auth, base, open, finish, initialSignup }: Options) {
-  const [mode, setMode] = useState<"signup" | "whatsapp" | "email" | "password">(
+  const [mode, setMode] = useState<"signup" | "whatsapp" | "password">(
     initialSignup ? "signup" : "whatsapp",
   );
   const signup = mode === "signup",
-    direct = mode === "email",
     passwordMode = mode === "password";
   const [email, setEmail] = useState("");
+  const [region, setRegion] = useState("IN");
   const [number, setNumber] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -89,8 +92,7 @@ export function useReverseLogin({ role, auth, base, open, finish, initialSignup 
   };
   async function sendEmail() {
     checkEmail();
-    if (signup && !grant.current) throw Error("Confirm your WhatsApp number first.");
-    if (!direct && !signup) throw Error("Choose email login.");
+    if (!signup || !grant.current) throw Error("Confirm your WhatsApp number first.");
     if (Date.now() < retry.current) throw Error("Wait a minute before requesting another code.");
     retry.current = Date.now() + 60000;
     const { error } = await auth.signInWithOtp({
@@ -136,25 +138,20 @@ export function useReverseLogin({ role, auth, base, open, finish, initialSignup 
       if (sent && !/^\d{6,10}$/.test(code)) throw Error("Enter the complete email code.");
       if (passwordMode) {
         checkEmail();
-        const { error } = await auth.signInWithPassword({ email: address, password });
-        if (error) throw Error("Check your email and password or request a password reset.");
-        return finish();
-      }
-      if (direct) {
-        if (!sent) return sendEmail();
-        const { data, error } = await auth.verifyOtp({
-          email: address,
-          token: code,
-          type: "email",
-        });
-        if (error || !data.session) throw Error("Invalid or expired code. Use the latest email.");
+        const result = await request("review", { email: address, password });
+        if (
+          result.state !== "signedIn" ||
+          !result.session?.access_token ||
+          !result.session?.refresh_token
+        )
+          throw Error("Use your Google Play review account.");
+        const { error } = await auth.setSession(result.session);
+        if (error) throw Error("Could not open your review account.");
         return finish();
       }
       if (!pending) {
-        const raw = number.trim().replace(/[\s()-]/g, "");
-        const phone = /^[6-9]\d{9}$/.test(raw) ? "+91" + raw : raw;
-        if (!/^\+[1-9]\d{7,14}$/.test(phone))
-          throw Error("Enter your WhatsApp number with country code.");
+        const phone = normalizeLoginPhone(number, region);
+        if (!phone) throw Error("Check your country and WhatsApp number.");
         if (signup) {
           checkEmail();
           if (!name.trim() || name.trim().length > 120) throw Error("Enter your full name.");
@@ -186,19 +183,20 @@ export function useReverseLogin({ role, auth, base, open, finish, initialSignup 
       )
         throw Error(errors.unavailable);
       const { error } = await auth.setSession(result.session);
-      if (error) throw Error("Could not open your account. Continue with email.");
+      if (error) throw Error("Could not open your account. Please start again.");
       await finish();
     });
   return {
     mode,
     change,
     signup,
-    direct,
     passwordMode,
     email,
     setEmail,
     number,
     setNumber,
+    region,
+    setRegion,
     name,
     setName,
     password,
@@ -216,28 +214,14 @@ export function useReverseLogin({ role, auth, base, open, finish, initialSignup 
       run(async () => {
         if (open && pending) await open(pending.url);
       }),
-    resetPassword: () =>
-      run(async () => {
-        checkEmail();
-        if (Date.now() < retry.current)
-          throw Error("Wait a minute before requesting another email.");
-        retry.current = Date.now() + 60000;
-        const { error } = await auth.resetPasswordForEmail(address, {
-          redirectTo: (base || window.location.origin) + "/reset-password",
-        });
-        if (error) throw Error("Could not request a reset link. Try again later.");
-        setInfo("If registered, check your email for a password reset link.");
-      }),
     title: sent
       ? "Verify email and continue"
       : passwordMode
         ? "Sign in with password"
-        : direct
-          ? "Send email OTP"
-          : pending
-            ? signup
-              ? "I approved · Send email OTP"
-              : "I approved · Sign in"
-            : "Verify with WhatsApp",
+        : pending
+          ? signup
+            ? "I approved Â· Send email OTP"
+            : "I approved Â· Sign in"
+          : "Verify with WhatsApp",
   };
 }

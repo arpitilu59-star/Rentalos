@@ -11,6 +11,7 @@ describe("internal testing links", () => {
     const config = (app.role === "tenant" ? tenant : partner).expo;
     expect(app.build).toBeLessThanOrEqual(config.android.versionCode);
     if (app.build === config.android.versionCode) expect(app.release).toBe(config.version);
+    expect(l.closed).toBe("https://play.google.com/apps/testing/" + app.package);
     expect(app.track).toMatch(/^\d{19}$/);
     expect(vc.redirects.find((r) => r.source === "/test/" + app.role)?.destination).toBe(l.invite);
     expect(l.android).toContain("package=com.android.vending;");

@@ -5,6 +5,7 @@ import { handleReverseLogin } from "../reverse-login.server";
 import { handleWebhookEvent } from "../webhook";
 const s = vi.hoisted(() => ({
   rpc: vi.fn(),
+  password: vi.fn(),
   admin: { generateLink: vi.fn(), getUserById: vi.fn() },
   verifyOtp: vi.fn(),
   question: vi.fn(),
@@ -12,6 +13,7 @@ const s = vi.hoisted(() => ({
   eq: vi.fn(),
   read: vi.fn(),
 }));
+vi.mock("../../password-signin.server", () => ({ handlePasswordSignin: s.password }));
 vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({ auth: { verifyOtp: s.verifyOtp } }),
 }));
@@ -179,7 +181,8 @@ it("requires an actual confirmed email before completing signup", async () => {
   s.rpc
     .mockResolvedValueOnce({ data: "verify" })
     .mockResolvedValueOnce({ data: "verify" })
-    .mockResolvedValueOnce({ data: "done" });
+    .mockResolvedValueOnce({ data: "done" })
+    .mockResolvedValueOnce({ data: true });
   s.verifyOtp.mockResolvedValueOnce({
     data: { user: { ...user, email_confirmed_at: null }, session },
   });
@@ -188,10 +191,16 @@ it("requires an actual confirmed email before completing signup", async () => {
     state: "signedIn",
     session: { access_token: "qa", refresh_token: "qa" },
   });
-  expect(s.rpc.mock.calls.at(-1)![1]).toMatchObject({ _uid: id, _action: "finish" });
+  expect(s.rpc.mock.calls.at(-2)![1]).toMatchObject({ _uid: id, _action: "finish" });
+  expect(s.rpc).toHaveBeenLastCalledWith(
+    "wa_login_connect",
+    expect.objectContaining({ _uid: id, _portal: step.role, _phone: phone, _ref: step.ref }),
+  );
 });
 it("allows login without a second email only for the resolved verified account", async () => {
-  s.rpc.mockResolvedValue({ data: id });
+  s.rpc.mockImplementation(async (name: string) => ({
+    data: name === "wa_login_connect" ? true : id,
+  }));
   expect((await (await post(step)).json()).state).toBe("signedIn");
   expect(s.verifyOtp).toHaveBeenCalledWith({ token_hash: "qa-token", type: "email" });
   s.admin.getUserById.mockResolvedValueOnce({
@@ -228,4 +237,22 @@ it("keeps signup and login policy identical in both standalone Expo builds", () 
     );
     expect(source(app + "/app/login.tsx")).not.toContain(".signUp(");
   }
+});
+
+it("does not release a session if the confirmed number cannot be connected", async () => {
+  s.rpc.mockResolvedValueOnce({ data: id }).mockResolvedValueOnce({ data: false });
+  expect((await post(step)).status).toBe(403);
+});
+it("restricts repeatable Google Play access to the matching registered reviewer and role", async () => {
+  const req = { email, password: "test-password", action: "review", role: "tenant" };
+  s.rpc.mockResolvedValueOnce({ data: null });
+  expect((await post(req)).status).toBe(403);
+  expect(s.password).not.toHaveBeenCalled();
+  s.rpc.mockResolvedValueOnce({ data: id }).mockResolvedValueOnce({ data: id });
+  s.password
+    .mockResolvedValueOnce(Response.json({ ...session, user: { id: randomUUID() } }))
+    .mockResolvedValueOnce(Response.json({ ...session, user }));
+  expect((await post(req)).status).toBe(403);
+  expect((await (await post(req)).json()).state).toBe("signedIn");
+  expect(s.rpc).toHaveBeenCalledWith("wa_play_reviewer", { _email: email, _role: "tenant" });
 });

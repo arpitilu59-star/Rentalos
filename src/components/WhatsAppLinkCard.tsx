@@ -27,6 +27,7 @@ export function WhatsAppLinkCard({ role }: { role: Role }) {
   const linked = link?.verified && q.data?.activeRoles.includes(role);
   const active = linked && !!link?.chat_started_at;
   const app = role === "landlord" ? "RentalOS Partner" : "RentalOS";
+
   const other = role === "landlord" ? "Tenant" : "Partner";
   const command = !active
     ? "START"
@@ -74,23 +75,10 @@ export function WhatsAppLinkCard({ role }: { role: Role }) {
           )}
           {!linked ? (
             <>
-              <ol className="list-decimal space-y-2 pl-5 leading-relaxed">
-                <li>
-                  Sign in to <strong>{app}</strong> on Android. Open{" "}
-                  <strong>{role === "tenant" ? "Profile → WhatsApp" : "Settings → Profile → WhatsApp"}</strong>.
-                </li>
-                <li>
-                  Enter {link?.verified ? "the verified number above" : "your own WhatsApp number"}{" "}
-                  and tap <strong>Connect WhatsApp</strong>.
-                </li>
-                <li>
-                  Send the prepared message from that same number. Check the account in the reply
-                  and send <strong>START</strong> within 10 minutes.
-                </li>
-              </ol>
-              <p className="text-muted-foreground">
-                Use your personal number, not the RentalOS business number. Never forward a
-                connection message.
+              <p>
+                Sign in to {app} with WhatsApp to connect this profile. If you used email before,
+                choose Sign up with your existing email and verify both. Never forward a sign-in
+                request.
               </p>
               <Button asChild className="min-h-11">
                 <a href={download} download type="application/vnd.android.package-archive">

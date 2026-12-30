@@ -1,3 +1,4 @@
+import { CallingRegion } from "./CallingRegion";
 import React from "react";
 import { Linking, ScrollView, Pressable, View } from "react-native";
 import { Brand } from "@/components/Brand";
@@ -27,7 +28,7 @@ export function PhoneEntry({
       try {
         await Linking.openURL(url);
       } catch {
-        throw Error("Open WhatsApp on this phone or continue with email.");
+        throw Error("Open WhatsApp on this phone.");
       }
     },
   });
@@ -90,8 +91,8 @@ export function PhoneEntry({
               : r.signup
                 ? "Create account"
                 : r.passwordMode
-                  ? "Password login"
-                  : "Sign in with OTP"}
+                  ? "Google Play review"
+                  : "Sign in with WhatsApp"}
         </Text>
         {r.sent ? (
           <React.Fragment>
@@ -118,7 +119,7 @@ export function PhoneEntry({
               return here.
             </Text>
             <Text verbatim style={{ color: c.text, fontWeight: "bold" }}>
-              {r.pending.phone} · {r.pending.ref.slice(-6)}
+              {r.pending.phone} Â· {r.pending.ref.slice(-6)}
             </Text>
             <Text style={{ color: c.muted }}>
               Only approve a request you started here. Never forward it.
@@ -127,37 +128,10 @@ export function PhoneEntry({
           </React.Fragment>
         ) : (
           <React.Fragment>
-            {!r.signup && !r.passwordMode && (
-              <View style={{ flexDirection: "row", gap: 6 }}>
-                {(["whatsapp", "email"] as const).map((mode) => (
-                  <Pressable
-                    key={mode}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: r.mode === mode }}
-                    disabled={r.busy}
-                    onPress={() => r.change(mode)}
-                    style={{
-                      flex: 1,
-                      justifyContent: "center",
-                      minHeight: 46,
-                      backgroundColor: c.bg,
-                      borderRadius: 12,
-                      borderWidth: 1,
-                      borderColor: r.mode === mode ? c.primary : c.border,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        textAlign: "center",
-                        fontWeight: "700",
-                        color: r.mode === mode ? c.primary : c.muted,
-                      }}
-                    >
-                      {mode === "email" ? "Email OTP" : "WhatsApp"}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
+            {!r.passwordMode && (
+              <Text style={{ color: c.muted }}>
+                Approving connects this number to RentalOS chat. Notifications are optional.
+              </Text>
             )}
             {r.signup && (
               <>
@@ -175,19 +149,22 @@ export function PhoneEntry({
                 />
               </>
             )}
-            {!r.direct && !r.passwordMode && (
+            {!r.passwordMode && (
               <>
                 <Text style={{ color: c.text }}>WhatsApp mobile number</Text>
-                <TextInput
-                  style={field}
-                  autoComplete="tel"
-                  keyboardType="phone-pad"
-                  placeholder="+91 98765 43210"
-                  placeholderTextColor={c.muted}
-                  value={r.number}
-                  onChangeText={r.setNumber}
-                  editable={!r.busy}
-                />
+                <View style={{ flexDirection: "row", gap: 8 }}>
+                  <CallingRegion iso={r.region} onChange={r.setRegion} disabled={r.busy} />
+                  <TextInput
+                    style={[field, { flex: 1, minWidth: 0 }]}
+                    autoComplete="tel"
+                    keyboardType="phone-pad"
+                    placeholder={r.region === "IN" ? "98765 43210" : "Mobile number"}
+                    placeholderTextColor={c.muted}
+                    value={r.number}
+                    onChangeText={r.setNumber}
+                    editable={!r.busy}
+                  />
+                </View>
               </>
             )}
             {r.mode !== "whatsapp" && (
@@ -216,7 +193,6 @@ export function PhoneEntry({
                   onChangeText={r.setPassword}
                   editable={!r.busy}
                 />
-                {link("Forgot password?", r.resetPassword)}
               </>
             )}
           </React.Fragment>
@@ -229,17 +205,16 @@ export function PhoneEntry({
         {!!r.info && <Text style={{ color: c.muted }}>{r.info}</Text>}
         <Button title={r.title} onPress={r.submit} busy={r.busy} />
         {(r.pending || r.sent) && link("Start again", () => r.change(r.mode))}
-        {r.pending && !r.signup && link("Use email OTP", () => r.change("email"))}
       </View>
       {!r.signup && !r.passwordMode ? (
         <View
           style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-around", gap: 8 }}
         >
-          {link("Log in with password", () => r.change("password"))}
+          {link("Google Play review · Log in with password", () => r.change("password"))}
           {link("Sign up", () => r.change("signup"))}
         </View>
       ) : (
-        link("Back to OTP login", () => r.change("whatsapp"))
+        link("Back to WhatsApp login", () => r.change("whatsapp"))
       )}
     </ScrollView>
   );

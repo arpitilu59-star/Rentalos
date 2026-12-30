@@ -23,6 +23,7 @@ export function testingLinks(app: (typeof internalApps)[number]) {
   const listing = "https://play.google.com/store/apps/details?id=" + app.package;
   return {
     invite: "https://play.google.com/apps/internaltest/" + app.track,
+    closed: "https://play.google.com/apps/testing/" + app.package,
     listing,
     android:
       "intent://play.google.com/store/apps/details?id=" +

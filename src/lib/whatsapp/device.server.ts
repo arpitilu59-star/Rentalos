@@ -10,7 +10,7 @@ export const apps = {
 export type Portal = keyof typeof apps;
 export function trustedRelease(role:Portal,name:string,version:number,signer:string){
   const app=apps[role];
-  if (version === 18 || version === 19 || version === 20 || version === 21) return name === app.name && (signer === app.signer || signer === app.play);
+  if (version === 18 || version === 19 || version === 20 || version === 21 || version === 22 || version === 23) return name === app.name && (signer === app.signer || signer === app.play);
   return name===app.name && ((signer===app.signer && [14,15,16,17].includes(version)) ||
     (signer===app.play && [16,17].includes(version)));
 }

@@ -229,8 +229,8 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
     const tenant=/tenant|kirayedar|किरायेदार/i.test(body);
     const partner=/partner|landlord|owner|मालिक/i.test(body);
     const greeting=/[\u0900-\u097f]/.test(body)
-      ? "नमस्ते! किरायेदार या मकान मालिक? सही ऐप में साइन इन करें। प्रोफ़ाइल में WhatsApp जोड़ें। अपना नंबर डालें और इसी चैट में पुष्टि के बाद START भेजें। कोड या पासवर्ड साझा न करें।"
-      : "Welcome to RentalOS! In RentalOS open Profile, or in Partner open Settings → Profile. Tap Connect WhatsApp using your number ending in "+phone.slice(-2)+". Send the prepared message here, check the role and reply START within 10 minutes. Never share your password or code.";
+      ? "नमस्ते! अपने फ़ोन पर RentalOS में WhatsApp से साइन इन करें। तैयार संदेश भेजकर अनुरोध की पुष्टि करें। खाता बनाते समय ईमेल भी सत्यापित करें। पासवर्ड या कोड साझा न करें।"
+      : "Welcome to RentalOS! Choose Verify with WhatsApp at sign-in or signup, send the prepared message and approve it here. For signup, finish email verification too. Chat connects automatically. Never share your password or code.";
     await replyTo([greeting,!partner&&"Tenant "+siteUrl()+"/downloads/tenant.apk",!tenant&&"Partner "+siteUrl()+"/downloads/landlord.apk","Support · support@rentalos.in"].filter(Boolean).join("\n"));
     return;
   }
