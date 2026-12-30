@@ -17,12 +17,12 @@
     },
     {
       "source": "/test/tenant",
-      "destination": "https://play.google.com/apps/internaltest/4700419892470828856",
+      "destination": "https://play.google.com/apps/testing/in.rentalos.app",
       "permanent": false
     },
     {
       "source": "/test/partner",
-      "destination": "https://play.google.com/apps/internaltest/4700073935716878377",
+      "destination": "https://play.google.com/apps/testing/in.rentalos.rentdesk",
       "permanent": false
     }
   ],

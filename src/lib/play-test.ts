@@ -1,28 +1,25 @@
-// Update these only after Play confirms availability on the internal track.
-export const internalApps = [
+// India closed testing. Match the submitted Play bundles, including while in review.
+export const testApps = [
   {
     role: "tenant",
-    release: "1.6.1",
-    build: 20,
+    release: "1.6.4",
+    build: 23,
     title: "RentalOS",
     icon: "/brand/rentalos.webp",
     package: "in.rentalos.app",
-    track: "4700419892470828856",
   },
   {
     role: "partner",
-    release: "1.6.1",
-    build: 20,
+    release: "1.6.4",
+    build: 23,
     title: "RentalOS Partner",
     icon: "/brand/partner.webp",
     package: "in.rentalos.rentdesk",
-    track: "4700073935716878377",
   },
 ] as const;
-export function testingLinks(app: (typeof internalApps)[number]) {
+export function testingLinks(app: (typeof testApps)[number]) {
   const listing = "https://play.google.com/store/apps/details?id=" + app.package;
   return {
-    invite: "https://play.google.com/apps/internaltest/" + app.track,
     closed: "https://play.google.com/apps/testing/" + app.package,
     listing,
     android:

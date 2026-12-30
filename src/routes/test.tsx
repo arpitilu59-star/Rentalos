@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowUpRight, Download, Smartphone } from "lucide-react";
 import { useEffect, useState } from "react";
-import { internalApps, testingLinks } from "@/lib/play-test";
+import { testApps, testingLinks } from "@/lib/play-test";
 
 export const Route = createFileRoute("/test")({
   validateSearch: (s: Record<string, unknown>) => ({
@@ -23,8 +23,7 @@ export const Route = createFileRoute("/test")({
   component: TestApps,
 });
 function TestApps() {
-  const { track, app: filter } = Route.useSearch();
-  const closed = track === "closed";
+  const { app: filter } = Route.useSearch();
   const [hi, setHi] = useState(false);
   const [android, setAndroid] = useState(false);
   const [copy, setCopy] = useState<{ role: string; ok: boolean } | null>(null);
@@ -51,14 +50,10 @@ function TestApps() {
         <div className="py-7 sm:py-10">
           <p className="flex items-center gap-2 text-sm font-semibold text-[#79283e]">
             <Smartphone size={17} />
-            {closed
-              ? t("Android · Closed testing · India", "एंड्रॉइड · सीमित परीक्षण · भारत")
-              : t("Android · Internal testing", "एंड्रॉइड · आंतरिक परीक्षण")}
+            {t("Android · Closed testing · India", "एंड्रॉइड · सीमित परीक्षण · भारत")}
           </p>
           <h1 className="my-3 text-3xl font-bold tracking-tight sm:text-5xl">
-            {closed
-              ? t("Join the RentalOS closed test", "RentalOS के सीमित परीक्षण में शामिल हों")
-              : t("Which app are you testing?", "आप कौन सा ऐप जाँचना चाहते हैं?")}
+            {t("Join the RentalOS closed test", "RentalOS के सीमित परीक्षण में शामिल हों")}
           </h1>
           <p className="max-w-2xl leading-relaxed">
             {t(
@@ -67,29 +62,27 @@ function TestApps() {
             )}
           </p>
         </div>
-        {closed && (
-          <div className="mb-5 rounded-2xl border border-[#d2b575] bg-[#fff5dd] p-5 leading-relaxed">
-            <strong>{t("Already an internal tester?", "पहले से आंतरिक परीक्षक हैं?")}</strong>
-            <p>
-              {t(
-                "Wait for the closed release to be live. Then leave the internal test for this app before joining the closed test. Keep the same Google account enrolled for at least 14 consecutive days and try the app regularly.",
-                "सीमित परीक्षण शुरू होने के बाद ही इस ऐप का आंतरिक परीक्षण छोड़ें। फिर उसी गूगल खाते से सीमित परीक्षण में शामिल हों। कम से कम 14 दिन लगातार जुड़े रहें और नियमित रूप से ऐप आज़माएँ।",
-              )}
-            </p>
-            <p>
-              {t(
-                "Before Google approves the release, the invitation may show “App not available”.",
-                "गूगल की मंज़ूरी से पहले आमंत्रण पर “App not available” दिख सकता है।",
-              )}
-            </p>
-          </div>
-        )}
+        <div className="mb-5 rounded-2xl border border-[#d2b575] bg-[#fff5dd] p-5 leading-relaxed">
+          <strong>{t("Already an internal tester?", "पहले से आंतरिक परीक्षक हैं?")}</strong>
+          <p>
+            {t(
+              "Internal testing has ended. Keep your Play Store app installed. Once the closed test is available, join each app separately below. Stay enrolled for at least 14 consecutive days and try the apps regularly.",
+              "आंतरिक परीक्षण समाप्त हो गया है। प्ले स्टोर से इंस्टॉल किया गया ऐप न हटाएँ। सीमित परीक्षण शुरू होने पर नीचे दोनों ऐप के लिए अलग-अलग शामिल हों। कम से कम 14 दिन लगातार जुड़े रहें और नियमित रूप से ऐप आज़माएँ।",
+            )}
+          </p>
+          <p>
+            {t(
+              "Before Google approves the release, the invitation may show “App not available”.",
+              "गूगल की मंज़ूरी से पहले आमंत्रण पर “App not available” दिख सकता है।",
+            )}
+          </p>
+        </div>
         <section className={filter ? "mx-auto grid max-w-md" : "grid gap-5 sm:grid-cols-2"}>
-          {internalApps
+          {testApps
             .filter((a) => !filter || a.role === filter)
             .map((app) => {
               const links = testingLinks(app);
-              const invite = closed ? links.closed : links.invite;
+              const invite = links.closed;
               const owner = app.role === "partner";
               return (
                 <article
@@ -113,27 +106,10 @@ function TestApps() {
                       <h2 className="text-xl font-bold sm:text-2xl">{app.title}</h2>
                     </div>
                   </div>
-                  {closed ? (
-                    <a
-                      href={links.invite}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="my-4 text-sm underline underline-offset-4"
-                    >
-                      {t("Check or leave internal testing", "आंतरिक परीक्षण देखें या छोड़ें")}
-                    </a>
-                  ) : (
-                    <>
-                      <p className="mb-1 mt-4 text-sm font-semibold text-[#174e3b]">
-                        {t("Play test version", "परीक्षण संस्करण")} {app.release} ·{" "}
-                        {t("Build", "बिल्ड")} {app.build}
-                      </p>
-                      <p className="mb-4 text-sm text-[#48655e]">
-                        {t("Google Play may show", "प्ले स्टोर में यह नाम दिख सकता है")}{" "}
-                        <strong className="break-all">{app.package} (unreviewed)</strong>
-                      </p>
-                    </>
-                  )}
+                  <p className="my-4 text-sm font-semibold text-[#174e3b]">
+                    {t("Closed test version", "सीमित परीक्षण का संस्करण")} {app.release} ·{" "}
+                    {t("Build", "बिल्ड")} {app.build}
+                  </p>
                   <a
                     href={invite}
                     target="_blank"
@@ -184,7 +160,7 @@ function TestApps() {
                           "लिंक कॉपी हो गया। आमंत्रित खाते से क्रोम में खोलें।",
                         )
                       ) : (
-                        <span className="select-all">{links.invite}</span>
+                        <span className="select-all">{invite}</span>
                       ))}
                   </div>
                 </article>
@@ -192,10 +168,7 @@ function TestApps() {
             })}
         </section>
         {filter && (
-          <a
-            href={closed ? "/test?track=closed" : "/test"}
-            className="block py-4 text-center underline"
-          >
+          <a href="/test?track=closed" className="block py-4 text-center underline">
             {t("Show both apps", "दोनों ऐप देखें")}
           </a>
         )}
