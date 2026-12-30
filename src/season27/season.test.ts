@@ -45,6 +45,9 @@ describe("winter 2027", () => {
     expect(webMoment(LAUNCH, true, false)).toBe("live");
     expect(webMoment(LAUNCH, false, false)).toBe("welcome");
     expect(webMoment(LAUNCH + 7000, true, true)).toBe("none");
+    expect(phase(APP_TIMER - 1).app.copy).toBeNull();
+    expect(phase(LAUNCH - 1).app.copy).toBe("New Year in");
+    expect(phase(LAUNCH).app.copy).toBe("Happy New Year 2027");
     expect(appMoment(LAUNCH, true, true, null)).toBe("none");
     expect(appMoment(LAUNCH, false, true, false)).toBe("none");
     expect(appMoment(LAUNCH, true, true, false)).toBe("live");

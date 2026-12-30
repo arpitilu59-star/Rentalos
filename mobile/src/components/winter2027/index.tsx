@@ -667,8 +667,13 @@ function WinterSky({ fx }: { fx: FX }) {
                 />
               );
             })}
-            <Burst phase={0.18} x="75%" y="17%" r={22} />
-            <Burst phase={0.31} x="92%" y="29%" r={17} />
+          </>
+        )}
+        {fx.moving && fx.stage !== "winter" && (
+          <>
+            <Burst phase={0.15} x="65%" y="43%" r={23} />
+            <Burst phase={0.51} x="90%" y="40%" r={19} />
+            <Burst phase={0.78} x="77%" y="32%" r={15} />
           </>
         )}
       </View>
@@ -811,7 +816,7 @@ export function WinterGreeting({
         {fx.timer && fx.foreground ? (
           <Countdown fx={fx} hi={hi} />
         ) : (
-          fx.stage !== "winter" && (
+          fx.stage === "newYear" && (
             <>
               <Title
                 verbatim
@@ -822,13 +827,7 @@ export function WinterGreeting({
                   color: fx.palette.ink,
                 }}
               >
-                {fx.stage === "eve"
-                  ? hi
-                    ? "स्वागत है"
-                    : "Welcome"
-                  : hi
-                    ? "नव वर्ष की शुभकामनाएँ"
-                    : "Happy New Year"}
+                {hi ? "नव वर्ष की शुभकामनाएँ" : "Happy New Year"}
               </Title>
               <Title
                 verbatim
@@ -906,12 +905,21 @@ export function PressSpark({ pressed }: { pressed: boolean }) {
 function Burst({ phase, x, y, r }: { phase: number; x: `${number}%`; y: `${number}%`; r: number }) {
   const fx = useWinter();
   if (!fx?.moving) return null;
-  const ticks = [0, phase, phase + 0.04, phase + 0.12, phase + 0.18, 1];
-  const opacity = fx.reveal.interpolate({ inputRange: ticks, outputRange: [0, 0, 1, 0.68, 0, 0] });
-  const scale = fx.reveal.interpolate({
-    inputRange: ticks,
-    outputRange: [0.01, 0.01, 0.52, 0.95, 1.16, 1.16],
-  });
+  // Five staggered cycles use the shared 32-second native clock. Unlike
+  // the once-only welcome burst, this restarts after foregrounding.
+  const ticks = [0],
+    alpha = [0],
+    sizes = [0.01];
+  for (let k = 0; k < 5; k++) {
+    ticks.push(...[0, 0.038, 0.12, 0.2].map((t) => (k + phase + t) / 5));
+    alpha.push(0, 1, 0.7, 0);
+    sizes.push(0.01, 0.54, 1, 1.27);
+  }
+  ticks.push(1);
+  alpha.push(0);
+  sizes.push(0.01);
+  const opacity = fx.clock.interpolate({ inputRange: ticks, outputRange: alpha });
+  const scale = fx.clock.interpolate({ inputRange: ticks, outputRange: sizes });
   return (
     <Animated.View
       {...hidden}
@@ -935,7 +943,7 @@ function Burst({ phase, x, y, r }: { phase: number; x: `${number}%`; y: `${numbe
               borderRadius: 1,
               height: i % 2 ? 7 : 5,
               width: 1.5,
-              backgroundColor: i % 3 ? "#ffe4a3" : "#ffffff",
+              backgroundColor: i % 3 ? (fx.night ? "#ffe4a3" : "#c4452a") : "#ffffff",
             }}
           />
         </View>

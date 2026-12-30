@@ -47,7 +47,7 @@ export function phase(now: number) {
             ? "Happy New Year 2027"
             : now >= APP_TIMER
               ? "New Year in"
-              : "Welcome 2027",
+              : null,
     },
   } as const;
 }
