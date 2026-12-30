@@ -1,3 +1,4 @@
+import { Frost, GoldSweep, PressSpark, useWinter } from "@/components/winter2027";
 import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 import { Text } from "@/components/Text";
@@ -31,8 +32,10 @@ export function Button({
     }catch(error){lock.current.running=false;throw error}
   };
   const c = useColors();
-  const bg = kind === "primary" ? c.primary : kind === "danger" ? c.danger : c.card;
-  const fg = kind === "primary" ? c.onPrimary : kind === "danger" ? c.onDanger : c.text;
+  const winter = useWinter();
+  const rent = winter && title === "Pay rent";
+  const bg = rent ? "#ffda8a" : kind === "primary" ? c.primary : kind === "danger" ? c.danger : c.card;
+  const fg = rent ? "#461631" : kind === "primary" ? c.onPrimary : kind === "danger" ? c.onDanger : c.text;
   return (
     <Pressable
       accessibilityRole="button"
@@ -55,6 +58,10 @@ export function Button({
         style,
       ]}
     >
+      {({ pressed }) => <>
+      {rent && <GoldSweep />}
+      {winter && kind !== "danger" && !busy && <Frost phase={title.length} capSize={rent ? 17 : 0} />}
+      <PressSpark pressed={pressed} />
       {busy ? (
         <ActivityIndicator color={fg} />
       ) : (
@@ -64,12 +71,14 @@ export function Button({
           {title}
         </Text>
       )}
+      </>}
     </Pressable>
   );
 }
 
 export function Card({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
   const c = useColors();
+  const phase = React.useId().split("").reduce((value, ch) => value + ch.charCodeAt(0), 0);
   return (
     <View
       style={[
@@ -83,6 +92,7 @@ export function Card({ children, style }: { children: React.ReactNode; style?: V
         style,
       ]}
     >
+      {style?.backgroundColor !== c.hero && <Frost phase={phase} />}
       {children}
     </View>
   );
@@ -111,6 +121,7 @@ export function Chip({
         borderColor: active ? c.primary : c.border,
       }}
     >
+      {active && <Frost phase={label.length} />}
       <Text style={{ color: active ? c.onPrimary : c.text, fontSize: 13, fontWeight: "600" }}>
         {label}
       </Text>

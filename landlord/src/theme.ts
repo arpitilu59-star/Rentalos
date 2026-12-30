@@ -1,3 +1,4 @@
+import { useWinter } from "@/components/winter2027";
 import { activeLocale } from "@/lib/current-language";
 import { createContext, useContext } from "react";
 import { useColorScheme } from "react-native";
@@ -51,6 +52,16 @@ export type Colors = typeof light;
 export function useColors(): Colors {
   const mode = useContext(ThemeModeContext);
   const system = useColorScheme();
+  const winter = useWinter();
+  if (winter) {
+    const p = winter.palette;
+    return {
+      ...(winter.night ? dark : light),
+      bg: p.bg, card: p.card, soft: p.chip, border: p.edge, text: p.ink,
+      muted: p.muted, primary: p.accent, onPrimary: p.onAccent, hero: p.hero,
+      heroLine: winter.night ? p.edge : "#bf7286", heroMuted: "#fff2dd",
+    };
+  }
   return (mode === "system" ? system : mode) === "dark" ? dark : light;
 }
 export const R = { s: 10, m: 14, l: 18 };

@@ -1,3 +1,4 @@
+import {Gallery,useScenes} from "@/season27/Scenes";
 import { useEffect, useState, useRef } from "react";
 import { PROPERTY_NAMES, PROPERTY_TYPES } from "@/lib/property-types";
 export const empty = { where: "", kind: "", rent: "", sort: "" };
@@ -220,6 +221,9 @@ export function Hero({
     [playing, play] = useState(true),
     [editing, setEditing] = useState(false);
   const root = useRef<HTMLElement>(null);
+  const scenes=useScenes(slide);
+  const {count,p}=scenes;
+  useEffect(()=>{if(p.regional)change(0)},[p.regional]);
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const stop = () => {
@@ -230,24 +234,23 @@ export function Hero({
     return () => mq.removeEventListener("change", stop);
   }, []);
   useEffect(() => {
-    if (!playing || editing || modal) return;
+    if (!playing || editing || modal || p.gate) return;
     const timer = window.setInterval(() => {
       if (
         !document.hidden &&
         (root.current?.getBoundingClientRect().bottom ?? 0) > 70 &&
-        !document.querySelector("dialog[open]")
+        !document.querySelector("dialog[open],.ros-stage,.ros-welcome,[aria-modal=true],input:focus,textarea:focus,select:focus")
       )
-        change((s) => (s + 1) % 3);
-    }, 3600);
+        change((s) => (s + 1) % count);
+    }, p.active ? 9000 : 3600);
     return () => clearInterval(timer);
-  }, [playing, editing, modal]);
+  }, [playing, editing, modal,count,p.gate,p.active]);
   return (
     <section aria-labelledby="title" className="hero" ref={root}>
-      <div aria-hidden="true" className="gallery">
-        {["first", "second", "third"].map((name, i) => (
-          <div key={name} className={"frame " + name + (slide === i ? " active" : "")} />
-        ))}
-      </div>
+      <Gallery scenes={scenes}/>
+      {p.winter && <div aria-hidden="true" className="ros-chimes">
+        <i>✧</i><i>❄︎</i><i>✦</i><i>❄︎</i><i>✧</i>
+      </div>}
       <div className="wrap cover">
         <div className="eyebrow appear">
           <svg>
@@ -295,12 +298,13 @@ export function Hero({
           <a href="/for-landlords#demo">Try Demo Without Registration</a>
           <a href="#roommates">Find a roommate</a>
         </div>
-        <div aria-label="Interior gallery" className="slides" role="group">
-          {["Sunlit bedroom", "Shared room", "Living room"].map((name, i) => (
+        <div aria-label={p.regional?"Regional home illustrations":"Interior gallery"} className="slides" role="group">
+          {scenes.names.map((name, i) => (
             <button
               key={name}
               aria-label={name}
-              aria-pressed={slide === i}
+              data-slide={i}
+              aria-pressed={scenes.active === i}
               onClick={() => {
                 change(i);
                 play(false);

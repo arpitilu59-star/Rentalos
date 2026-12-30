@@ -1,3 +1,5 @@
+import { Ionicons } from "@expo/vector-icons";
+import { WinterGreeting, RentTrim, useWinter, Frost } from "@/components/winter2027";
 import { activeLocale } from "@/lib/current-language";
 import React from "react";
 import { AppState, Image, Pressable, RefreshControl, ScrollView, View } from "react-native";
@@ -34,18 +36,20 @@ type Home = {
 
 export default function HomeTab() {
   const c = useColors();
+  const winter=useWinter();
   const router = useRouter();
   const invites=useQuery({queryKey:["pg-pending"],enabled:process.env.EXPO_PUBLIC_PG_INVITES==="true",retry:false,queryFn:()=>api<{invites:unknown[]}>("pg/pending")});
   const q = useQuery({ queryKey: ["home"], queryFn: () => api<Home>("home") });
+  const [greetingVisible, setGreetingVisible] = React.useState(true);
   const [heroVisible, setHeroVisible] = React.useState(true);
   const d = q.data;
   const due = d?.nextDue ? (d.nextDue.total_amount ?? 0) - (d.nextDue.amount_paid ?? 0) : 0;
 
   return (
     <ScrollView
-      contentContainerStyle={screen.pad}
+      contentContainerStyle={winter ? {paddingHorizontal:14,paddingBottom:24,gap:12} : screen.pad}
       scrollEventThrottle={120}
-      onScroll={({nativeEvent}) => setHeroVisible(nativeEvent.contentOffset.y < 260)}
+      onScroll={({nativeEvent}) => { setGreetingVisible(nativeEvent.contentOffset.y < 50); setHeroVisible(nativeEvent.contentOffset.y < 260); }}
       refreshControl={
         <RefreshControl
           refreshing={q.isRefetching}
@@ -54,8 +58,14 @@ export default function HomeTab() {
         />
       }
     >
-      {process.env.EXPO_PUBLIC_PG_INVITES==="true"&&<Button kind={invites.data?.invites.length?"primary":"ghost"} title={invites.data?.invites.length?"Review PG invitations":"Join your PG"} onPress={()=>router.push("/join" as never)}/>}
-      <View>
+
+      <WinterGreeting visible={greetingVisible}>{winter ? (
+        <View style={{flexDirection:"row",alignItems:"center",flexWrap:"wrap",gap:3,marginBottom:3}}>
+          <Text style={{fontSize:13,fontWeight:"700",color:c.text}}>Namaste,</Text>
+          <Text verbatim style={{fontSize:13,fontWeight:"700",color:c.text,flexShrink:1}}>{d?.name?.trim() || "Welcome"}</Text>
+          {d?.verified && <Ionicons name="checkmark-circle" size={15} color={winter.night?"#ffdc91":c.primary} accessibilityLabel="Verified"/>}
+        </View>
+      ) : <>
         <Text style={{ color: c.muted, fontSize: 14 }}>Namaste</Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <Text editorial style={{ color: c.text, fontSize: 30, letterSpacing: -0.8, fontWeight: "800" }}>
@@ -78,7 +88,8 @@ export default function HomeTab() {
             </Text>
           )}
         </View>
-      </View>
+</>}
+      </WinterGreeting>
       {d && d.tenancies.length === 0 && d.pendingBookings.length === 0 && (
         <View style={{ borderRadius: 18, overflow: "hidden", backgroundColor: c.hero }}>
           <FeaturedRoom visible={heroVisible} />
@@ -108,11 +119,12 @@ export default function HomeTab() {
       )}
       <ErrorText error={q.error} />
       {d && d.tenancies.length > 0 && (
-        <Card style={{ backgroundColor: c.hero, borderColor: c.hero, padding: 22 }}>
-          <Text style={{ color: c.goldLight, fontSize: 12, fontWeight: "700" }}>
+        <Card style={{ backgroundColor: c.hero, borderColor: winter ? "#f2ca8280":c.hero, padding: winter?15:22 }}>
+            <RentTrim />
+          <Text style={{ color: winter?"#ffe29a":c.goldLight, fontSize: 12, fontWeight: "700" }}>
             {due > 0 ? "Next bill" : "ALL CLEAR"}
           </Text>
-          <Text style={{ color: c.heroText, fontSize: 34, fontWeight: "800", marginTop: 4 }}>
+          <Text style={{ color: c.heroText, fontSize: winter?31:34, fontWeight: "800", marginTop: 4, ...(winter ? {paddingRight:80,letterSpacing:-1}: {}) }}>
             {due > 0 ? inr(due) : "No dues"}
           </Text>
           {d.nextDue && due > 0 && (
@@ -128,14 +140,16 @@ export default function HomeTab() {
             <Button
               title="Pay rent"
               kind="ghost"
-              style={{ marginTop: 18 }}
+              style={{ marginTop: winter?10:18 }}
               onPress={() => router.push("/bills")}
             />
           )}
         </Card>
       )}
+      {process.env.EXPO_PUBLIC_PG_INVITES==="true"&&<Button kind={invites.data?.invites.length?"primary":"ghost"} title={invites.data?.invites.length?"Review PG invitations":"Join your PG"} onPress={()=>router.push("/join" as never)}/>}
       {d?.tenancies.map((t) => (
-        <Card key={t.id}>
+        <Card key={t.id} style={winter?{padding:13}:undefined}>
+          {winter && <View pointerEvents="none" style={{position:"absolute",top:0,left:6,width:68}}><Frost phase={2}/></View>}
           <Text style={{ color: c.text, fontWeight: "700", fontSize: 16 }}>
             {t.rooms?.properties?.name ?? "Your room"}
           </Text>
@@ -218,7 +232,7 @@ export default function HomeTab() {
           Apni aadaton se match karein. Chat aur video call app ke andar — number share nahi hota.
         </Text>
         <Button
-          kind="ghost"
+          kind={winter?"primary":"ghost"}
           title="Find a roommate"
           style={{ marginTop: 12 }}
           onPress={() => router.push("/(tabs)/roommates")}

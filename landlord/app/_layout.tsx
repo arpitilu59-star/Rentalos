@@ -1,3 +1,4 @@
+import { WinterRoot } from "@/components/winter2027";
 import { EditorialType } from "@/components/Text";
 import { BrandIntro } from "@/components/Brand";
 import { withAccountDeadline } from "@/lib/account-deadline";
@@ -133,7 +134,7 @@ export default function Root() {
     <QueryClientProvider client={qc}>
       <EditorialType><ThemeProvider><LangProvider><AuthProvider>
         <StatusBar style="auto" />
-        <Gate /><BrandIntro />
+        <WinterRoot app="partner"><Gate /><BrandIntro /></WinterRoot>
       </AuthProvider></LangProvider></ThemeProvider></EditorialType>
     </QueryClientProvider>
   );

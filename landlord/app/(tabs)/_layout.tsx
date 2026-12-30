@@ -1,3 +1,4 @@
+import { WinterTab, WinterHeader, useWinter } from "@/components/winter2027";
 import { Brand } from "@/components/Brand";
 import { useAuth } from "@/lib/auth";
 import React, { useEffect } from "react";
@@ -18,6 +19,7 @@ type Home = { pending: { bookings: number; payments: number; meters: number; tic
 export default function TabsLayout() {
   const userId = useAuth().session?.user.id;
   const c = useColors();
+  const winter=useWinter();
   const t = useT();
   const me = useQuery({ queryKey: ["me"], queryFn: () => api<{ landlord: boolean }>("l/me") });
   const home = useQuery({
@@ -86,8 +88,8 @@ export default function TabsLayout() {
   const badge = (n?: number) => (n && n > 0 ? n : undefined);
   const icon =
     (name: keyof typeof Ionicons.glyphMap) =>
-    ({ color, size }: { color: import("react-native").ColorValue; size: number }) => (
-      <Ionicons name={name} color={color} size={size} />
+    ({ color, size, focused }: { focused: boolean; color: import("react-native").ColorValue; size: number }) => (
+      <WinterTab focused={focused}><Ionicons name={name} color={color} size={size} /></WinterTab>
     );
   return (
     <Tabs
@@ -104,7 +106,7 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: c.bg },
       }}
     >
-      <Tabs.Screen name="index" options={{ headerTitle: () => <Brand compact />, title: "RentalOS Partner", tabBarLabel: t("Home"), tabBarIcon: icon("home-outline") }} />
+      <Tabs.Screen name="index" options={{ ...(winter ? {headerBackground: ()=><WinterHeader/>, headerTitleAlign:"left" as const}:{}), headerTitle: () => <Brand compact />, title: "RentalOS Partner", tabBarLabel: t("Home"), tabBarIcon: icon("home-outline") }} />
       <Tabs.Screen name="rooms" options={{ title: t("Rooms"), tabBarIcon: icon("bed-outline") }} />
       <Tabs.Screen
         name="requests"

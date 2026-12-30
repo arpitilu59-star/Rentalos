@@ -1,3 +1,4 @@
+import { WinterRoot } from "@/components/winter2027";
 import { EditorialType } from "@/components/Text";
 import { BrandIntro } from "@/components/Brand";
 import { withAccountDeadline } from "@/lib/account-deadline";
@@ -14,6 +15,7 @@ import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-quer
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { useColors } from "@/theme";
 import { keepPushRegistration, listenForNotificationTaps, signOutFromDevice } from "@/lib/push";
+import { period, clock } from "@/components/winter2027/clock";
 import { playVibe } from "@/lib/vibe";
 import { biometricAvailable, getBiometricOn, unlock } from "@/lib/security";
 import { Button } from "@/components/ui";
@@ -56,7 +58,8 @@ function Gate() {
   useEffect(() => {
     if (lock === "open" && !played.current) {
       played.current = true;
-      void playVibe();
+      const event = period(clock.now());
+      if (!event.timer && !event.greeting) void playVibe();
     }
   }, [lock]);
 
@@ -216,9 +219,11 @@ export default function Root() {
       <EditorialType><ThemeProvider><LangProvider>
         <AuthProvider>
           <StatusBar style="auto" />
+          <WinterRoot app="tenant">
           <OnboardingProvider>
             <Gate /><BrandIntro />
           </OnboardingProvider>
+          </WinterRoot>
         </AuthProvider>
       </LangProvider></ThemeProvider></EditorialType>
     </QueryClientProvider>

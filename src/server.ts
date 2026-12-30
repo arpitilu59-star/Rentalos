@@ -147,7 +147,7 @@ export default {
         const {joinLanding}=await import("./lib/pg-landing.server");
         return joinLanding(path);
       }
-      if(path==="/api/ready"&&request.method==="GET")return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
+      if(path==="/api/ready"&&request.method==="GET")return new Response(null,{status:204,headers:{"cache-control":"no-store","x-rentalos-time":String(Date.now())}});
       const near=path.match(/^\/api\/rooms\/([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})\/nearby$/i);
       if(near && request.method==="GET"){
         const {nearby}=await import("./lib/nearby.server");

@@ -5,10 +5,17 @@ function applyLaunchTheme(android) {
   const styles = path.join(res, "values/styles.xml");
   const xml = fs.readFileSync(styles, "utf8");
   if (!xml.includes('name="Theme.App.SplashScreen"')) throw new Error("Launch theme missing");
-  // Reuse the original adaptive icon at its native density instead of stretching it.
+  // Android masks its launcher foreground. Keep both launch themes on the regular mark.
+  const winter = process.env.RENTALOS_LAUNCHER_ICON === "winter-2027";
+  const mark = winter ? "@drawable/rentalos_original_mark" : "@mipmap/ic_launcher_foreground";
+  if (winter) {
+    const dest = path.join(res, "drawable-xxxhdpi");
+    fs.mkdirSync(dest, {recursive: true});
+    fs.copyFileSync(path.join(__dirname, "../assets/adaptive-icon.png"), path.join(dest, "rentalos_original_mark.png"));
+  }
   fs.writeFileSync(path.join(res, "drawable/rentalos_start.xml"), `<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/rentalos_start_background" />
-    <item android:gravity="center" android:width="68dp" android:height="68dp" android:drawable="@mipmap/ic_launcher_foreground" />
+    <item android:gravity="center" android:width="68dp" android:height="68dp" android:drawable="${mark}" />
 </layer-list>`);
   for (const [dir, bg] of [["values", "#FFFAF8"], ["values-night", "#20151A"]]) {
     fs.mkdirSync(path.join(res, dir), { recursive: true });
@@ -18,7 +25,7 @@ function applyLaunchTheme(android) {
     `$1
     <item name="android:windowBackground">@drawable/rentalos_start</item>
     <item name="android:windowSplashScreenBackground">@color/rentalos_start_background</item>
-    <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+    <item name="android:windowSplashScreenAnimatedIcon">${mark}</item>
   </style>`));
 }
 if (require.main === module) applyLaunchTheme(path.resolve(__dirname, "../android"));

@@ -1,3 +1,4 @@
+import { WinterGreeting, RentTrim, useWinter, Frost } from "@/components/winter2027";
 import { InsightsCard } from "@/components/InsightsCard";
 import React from "react";
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
@@ -27,6 +28,7 @@ type Home = {
 
 export default function HomeTab() {
   const c = useColors();
+  const winter=useWinter();
   const t = useT();
   const router = useRouter();
   const me = useQuery({
@@ -65,11 +67,14 @@ export default function HomeTab() {
             flexDirection: "row",
             gap: 12,
             alignItems: "center",
-            borderLeftWidth: 4,
-            borderLeftColor: tone,
+            borderLeftWidth: winter?1:4,
+            ...(winter?{padding:12}:{}),
+            borderLeftColor: winter?c.border:tone,
           }}
         >
-          <Ionicons name={icon} size={22} color={tone} />
+          {winter ? <View style={{padding:7,borderRadius:10,backgroundColor:c.soft}}>
+            <Frost phase={4}/><Ionicons name={icon} size={18} color={tone}/>
+          </View> : <Ionicons name={icon} size={22} color={tone} />}
           <Text style={{ color: c.text, fontWeight: "700", flex: 1 }}>{text}</Text>
           <Ionicons name="chevron-forward" size={18} color={c.muted} />
         </Card>
@@ -115,36 +120,52 @@ export default function HomeTab() {
         ),
       ].filter(Boolean)
     : [];
+  const [greetingVisible, setGreetingVisible] = React.useState(true);
   return (
     <ScrollView
-      contentContainerStyle={{ padding: 16, gap: 12 }}
+      scrollEventThrottle={100}
+      onScroll={({nativeEvent}) => setGreetingVisible(nativeEvent.contentOffset.y < 50)}
+      contentContainerStyle={winter ? {paddingHorizontal:14,paddingBottom:24,gap:12} : { padding: 16, gap: 12 }}
       refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => q.refetch()} />}
     >
-      <View>
+      <WinterGreeting visible={greetingVisible}>{winter ? (
+        <View style={{flexDirection:"row",alignItems:"center",flexWrap:"wrap",gap:3,marginBottom:3}}>
+          <Text style={{fontSize:13,fontWeight:"700",color:c.text}}>Namaste,</Text>
+          <Text verbatim style={{fontSize:13,fontWeight:"700",color:c.text,flexShrink:1}}>{me.data?.name || "Landlord"}</Text>
+
+        </View>
+      ) : <>
         <Text style={{ color: c.muted }}>Namaste</Text>
         <Text editorial style={{ color: c.text, fontSize: 30, fontWeight: "800", letterSpacing: -0.8 }}>
           {me.data?.name ?? "Landlord"}
         </Text>
-      </View>
+</>}
+      </WinterGreeting>
       <ErrorText error={q.error ?? me.error} />
       {!d ? (
         <SkeletonList n={3} height={80} />
       ) : (
         <>
-          <Pressable accessibilityRole="button" onPress={() => router.push("/money" as never)} style={{backgroundColor:c.hero, borderRadius:18, padding:20, gap:6}}>
-            <Text style={{color:c.heroMuted, fontSize:15}}>Is mahine collect hua</Text>
-            <Text style={{color:c.heroText, fontSize:32, fontWeight:"700",letterSpacing:-1}}>{inr(d.collected)}</Text>
+          <Pressable accessibilityRole="button" onPress={() => router.push("/money" as never)} style={{backgroundColor:c.hero, borderRadius:18, padding:20, gap:6,...(winter?{paddingLeft:16,paddingRight:87,minHeight:108,borderWidth:1,borderColor:"#f6dfad80",justifyContent:"center" as const}:{})}}>
+            <RentTrim />
+            <Text style={{color:winter?"#ffe6ac":c.heroMuted,fontWeight:winter?"700":"400",fontSize:winter?13:15}}>Is mahine collect hua</Text>
+            <Text style={{color:c.heroText, fontSize:winter?28:32, fontWeight:"700",letterSpacing:-1}}>{inr(d.collected)}</Text>
           </Pressable>
-          <View style={{marginBottom:8}}>
+          <View style={winter?{backgroundColor:c.card,borderRadius:19,borderWidth:1,borderColor:c.border,paddingHorizontal:12,paddingVertical:3}:{marginBottom:8}}>
+            {winter&&<Frost phase={3}/>}
             {([
               ["Bhare / khali beds",d.filled+" / "+d.vacant,"/tenants"],
               ["Booking requests",String(d.pending.bookings),"/requests"],
               ["Verify payments",String(d.pending.payments),"/money"],
               ["Maintenance",String(d.pending.tickets),"/requests"],
-            ] as const).map(([label,value,dest])=>(
+            ] as const).map(([label,value,dest],index)=>(
               <Pressable key={label} accessibilityRole="button" onPress={()=>router.push(dest as never)}
-                style={{flexDirection:"row",alignItems:"center",gap:12,minHeight:52,paddingVertical:10,borderBottomWidth:1,borderBottomColor:c.border}}>
-                <Text style={{flex:1,fontSize:16,color:c.text}}>{label}</Text>
+                style={{flexDirection:"row",alignItems:"center",gap:winter?9:12,minHeight:winter?48:52,paddingVertical:winter?6:10,borderBottomWidth:winter&&index===3?0:1,borderBottomColor:winter?c.border+"75":c.border}}>
+                {winter&&<View style={{height:32,width:32,borderRadius:10,justifyContent:"center",alignItems:"center",backgroundColor:c.soft}}>
+                  <Ionicons name={(['bed-outline','calendar-outline','shield-checkmark-outline','construct-outline'] as const)[index]} size={17} color={c.primary}/>
+                  <Frost phase={index+1} capSize={index===0?14:0} side="left"/>
+                </View>}
+                <Text style={{flex:1,fontSize:winter?14:16,color:c.text}}>{label}</Text>
                 <Text style={{fontWeight:"700",fontSize:16,color:c.text}}>{value}</Text>
                 <Ionicons name="chevron-forward" size={15} color={c.muted}/>
               </Pressable>

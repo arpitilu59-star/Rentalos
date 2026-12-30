@@ -1,0 +1,1576 @@
+/* Public palette. Component-level values stay scoped to the original marketing shell. */
+html[data-ros-palette] {
+  --winter-bg: var(--regional-bg, #fff6e6);
+  --winter-ink: #281727;
+  --winter-fg: var(--regional-accent, #762238);
+  --winter-card: color-mix(in srgb, var(--winter-bg), white 63%);
+  --winter-muted: #604c50;
+  --winter-edge: color-mix(in srgb, var(--winter-fg) 20%, var(--winter-card));
+  --winter-action: #fff;
+  --winter-gold: #f5bd59;
+  --background: var(--winter-bg);
+  --card: var(--winter-card);
+  --foreground: var(--winter-ink);
+  --primary: var(--winter-fg);
+  --primary-foreground: var(--winter-action);
+  --muted-foreground: var(--winter-muted);
+  --border: var(--winter-edge);
+  --card-foreground: var(--winter-ink);
+  --input: var(--winter-edge);
+  --ring: var(--winter-fg);
+  --muted: var(--winter-edge);
+  --popover: var(--winter-card);
+  --popover-foreground: var(--winter-ink);
+}
+html[data-ros-palette="night"] {
+  --winter-bg: var(--regional-bg, #071535);
+  --winter-fg: var(--regional-accent, #ffe1a0);
+  --winter-card: color-mix(in srgb, var(--winter-bg), #83a0dd 11%);
+  --winter-muted: #ced7ea;
+  --winter-action: #13152e;
+  --winter-ink: #fff9ec;
+  --winter-gold: #ffdd92;
+  color-scheme: dark;
+}
+html[data-ros-palette] .rental-life {
+  --paper: var(--winter-bg);
+  --line: var(--winter-edge);
+  --wine: var(--winter-fg);
+  --ink: var(--winter-ink);
+  --muted: var(--winter-muted);
+  background: var(--paper);
+  color: var(--ink);
+}
+html[data-ros-palette]
+  .rental-life
+  :is(
+    header,
+    .nav,
+    .plan,
+    .card,
+    .panel,
+    .questions details,
+    .steps button,
+    .stageInfo,
+    .pricing,
+    .journey,
+    footer,
+    .storyLink,
+    .directory,
+    .pg-card,
+    #find,
+    .cardline,
+    .citybox,
+    .feature,
+    .plan-list,
+    .ownerpanel,
+    .search,
+    .stories article,
+    .app-links,
+    .split,
+    .planbox,
+    .trio article
+  ) {
+  background-color: var(--winter-card);
+  color: var(--ink);
+  border-color: var(--line);
+}
+html[data-ros-palette]
+  .rental-life
+  :is(
+    header,
+    .nav,
+    footer,
+    .pricing,
+    .journey,
+    .card,
+    .cardline,
+    .plan,
+    #find,
+    .stageInfo,
+    .panel
+  ) {
+  background-image: none;
+}
+html[data-ros-palette]
+  .rental-life
+  :is(.cta, .steps button[aria-pressed="true"], .cta:hover, button[type="submit"]) {
+  background: var(--wine);
+  color: var(--winter-action);
+}
+html[data-ros-palette] .rental-life :is(.outline, .bookmarks, .save, .controls button):not(.on) {
+  color: var(--wine);
+  background: var(--winter-card);
+  border-color: var(--line);
+}
+html[data-ros-palette]
+  .rental-life
+  :is(.logo, nav a, .login, .footerrow a, .text, .label, .plan .price, .plan h3) {
+  color: var(--wine);
+}
+html[data-ros-palette]
+  .rental-life
+  :is(#find, .panel, .search)
+  :is(input, select, label, option, span) {
+  background: var(--winter-card);
+  color: var(--ink);
+}
+html[data-ros-palette] .rental-life :is(#find, .panel) input::placeholder {
+  color: var(--winter-muted);
+}
+html[data-ros-palette]
+  .rental-life
+  :is(.card, .stageInfo, .steps, .plan, footer, .pricing, .journey)
+  :is(p, small, .intro, .sub) {
+  color: var(--winter-muted);
+}
+html[data-ros-palette] .rental-life :is(.hero, .hero h1, .hero .lead) {
+  color: white;
+}
+html[data-ros-palette] .rental-life :focus-visible {
+  outline: 3px solid var(--wine);
+  outline-offset: 3px;
+}
+html[data-ros-palette] .rental-life .hero :focus-visible {
+  outline-color: var(--winter-gold);
+}
+html[data-ros-palette] .rental-life .gallery:after {
+  background: linear-gradient(90deg, #170f19a6, #17101c65 48%, transparent 80%);
+}
+html[data-ros-palette="day"] .rental-life .hero:has(.winter-home.active) .gallery:after {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--paper) 96%, transparent),
+    color-mix(in srgb, var(--paper) 82%, transparent) 39%,
+    transparent 73%
+  );
+}
+html[data-ros-palette="day"]
+  .rental-life
+  .hero:has(.winter-home.active)
+  :is(h1, .eyebrow, .lead, .herolinks a) {
+  color: var(--ink);
+  text-shadow: none;
+  text-decoration-color: currentColor;
+}
+html[data-ros-palette] .rental-life .winter-home {
+  background-color: var(--paper);
+}
+html[data-ros-homes] .rental-life .hero {
+  background: var(--paper);
+}
+html[data-ros-winter]
+  .rental-life
+  :is(
+    .logo,
+    .cta,
+    .outline,
+    #find,
+    .plan,
+    .steps button,
+    .storyLink,
+    .questions details,
+    .tilt,
+    .pg-card,
+    .citybox,
+    .feature,
+    .planbox,
+    .stageInfo,
+    .footerrow,
+    .controls button
+  ) {
+  position: relative;
+}
+html[data-ros-winter]
+  .rental-life
+  :is(
+    .cta,
+    .outline,
+    #find,
+    .card,
+    .plan,
+    .steps button,
+    .storyLink,
+    .questions details,
+    .tilt,
+    .pg-card,
+    .citybox,
+    .feature,
+    .planbox,
+    .stageInfo,
+    .footerrow,
+    .controls button,
+    .save
+  ):before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 0 auto auto 8%;
+  z-index: 3;
+  width: min(34%, 92px);
+  height: 6px;
+  opacity: 0.92;
+  border-radius: 8px;
+  background: radial-gradient(ellipse at 30% 0, #fff 25%, #def4ff 48%, transparent 52%) left top/50%
+    68% repeat-x;
+  filter: drop-shadow(0 1px 1px #6189a955);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 52%,
+    82% 45%,
+    79% 100%,
+    74% 46%,
+    37% 43%,
+    33% 93%,
+    30% 40%,
+    0 55%
+  );
+}
+html[data-ros-winter] .rental-life .logo:before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+  left: -6px;
+  top: -10px;
+  width: 28px;
+  height: 27px;
+  background: url(/season27/cap.webp) center/contain no-repeat;
+  transform: rotate(-16deg);
+  filter: drop-shadow(0 2px 2px #35132838);
+  clip-path: none;
+}
+html[data-ros-winter] .rental-life #find button[type="submit"] {
+  position: relative;
+}
+html[data-ros-winter] .rental-life :is(.cta, button, .outline):active {
+  box-shadow: inset 0 2px 12px #fff8;
+}
+html[data-ros-winter] .rental-life .hero:after {
+  content: "";
+  position: absolute;
+  left: 1.6%;
+  top: -6px;
+  width: 25px;
+  height: 82px;
+  background: url("/season27/RentalOS-Key.webp") center bottom/contain no-repeat;
+  pointer-events: none;
+  transform-origin: 50% top;
+  animation: ros-swing 2.65s ease-in-out infinite alternate;
+}
+@keyframes ros-swing {
+  from {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(7deg);
+  }
+}
+.house-lights {
+  position: absolute;
+  inset: 0 0 0 67%;
+  pointer-events: none;
+}
+.house-lights i {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  top: 50%;
+  left: 20%;
+  background: #fff4b1;
+  box-shadow: 0 0 14px 5px #ffbe49;
+  border-radius: 50%;
+  animation: ros-glow 3s infinite alternate ease-in-out;
+}
+.house-lights i:nth-child(2) {
+  left: 35%;
+  top: 44%;
+  animation-delay: 0.4s;
+}
+.house-lights i:nth-child(3) {
+  left: 54%;
+  top: 42%;
+  animation-delay: 0.8s;
+}
+.house-lights i:nth-child(4) {
+  left: 73%;
+  animation-delay: 1.2s;
+}
+.house-lights i:nth-child(5) {
+  left: 90%;
+  top: 56%;
+  animation-delay: 1.6s;
+}
+[data-place="Kashmir"] .house-lights {
+  top: 64%;
+  transform: scaleX(2);
+}
+[data-place="Kashmir"] .house-lights i {
+  height: 2px;
+  width: 16px;
+  background: #fff;
+  box-shadow: 0 0 8px #9cf;
+}
+[data-place="Arunachal"] .house-lights i {
+  background: pink;
+  border-radius: 80% 0;
+  animation-name: ros-petal;
+}
+[data-place="Kerala"] .house-lights i {
+  animation-name: ros-firefly;
+  animation-duration: 4s;
+}
+@keyframes ros-glow {
+  from {
+    opacity: 0.04;
+  }
+  to {
+    opacity: 0.89;
+  }
+}
+@keyframes ros-petal {
+  0% {
+    transform: translateY(-50px);
+  }
+  to {
+    transform: translate(-30px, 100px) rotate(270deg);
+    opacity: 0;
+  }
+}
+@keyframes ros-firefly {
+  50% {
+    transform: translate(-30px, 24px);
+    opacity: 0.1;
+  }
+  to {
+    transform: translate(9px, -9px);
+  }
+}
+.ros-weather,
+.ros-welcome,
+.ros-stage,
+.ros-gate {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  pointer-events: none;
+  z-index: 2147483645;
+}
+.ros-bomb {
+  position: fixed;
+  width: clamp(104px, 10vw, 158px);
+  aspect-ratio: 1;
+  right: max(15px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 39;
+  background: url(/season27/countdown.webp) center/contain no-repeat;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 7px #0a12345e);
+}
+.ros-bomb:after {
+  content: "";
+  position: absolute;
+  top: 1%;
+  left: 70%;
+  width: 21%;
+  height: 21%;
+  border-radius: 50%;
+  background: radial-gradient(white, #ffd7685e, transparent 72%);
+  animation: ros-glow 0.54s infinite alternate;
+}
+.ros-bomb > div {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 43%;
+  border: 1px solid #edca7c;
+  border-radius: 13px;
+  background: #061538ed;
+  padding: 6% 1%;
+  text-align: center;
+  box-shadow: 0 3px 10px #00103d77;
+}
+.ros-bomb strong,
+.ros-time strong {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  color: #fff7df;
+  font-family: DM, sans-serif;
+  line-height: 1.1;
+}
+.ros-bomb strong {
+  font-size: clamp(13px, 1.32vw, 21px);
+}
+.ros-bomb small,
+.ros-time small {
+  font:
+    600 clamp(7px, 0.63vw, 10px)/1.4 Arial,
+    sans-serif;
+  color: #ffda8a;
+  word-spacing: 0.8em;
+  display: block;
+}
+body:has(dialog[open], input:focus, textarea:focus, [aria-modal="true"], video:fullscreen)
+  .ros-bomb {
+  visibility: hidden;
+}
+.ros-gate {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  background: #061335;
+  pointer-events: auto;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+.ros-gate::backdrop {
+  background: #03112b;
+}
+.ros-gate .ros-stage {
+  height: var(--viewport, 100dvh);
+}
+.ros-stage {
+  --cut: 67%;
+  isolation: isolate;
+  overflow: hidden;
+  font-family: Lora, Georgia, serif;
+  color: #ffde92;
+  background: #05142f;
+  z-index: 2147483643;
+}
+.ros-drape {
+  position: absolute;
+  inset: 0 50% 0 0;
+  background: url(/season27/velvet.webp) left center/200% 100%;
+  box-shadow: inset -2px 0 #ddb96c7a;
+}
+.ros-drape.right {
+  inset: 0 0 0 50%;
+  background-position: right;
+  box-shadow: inset 2px 0 #ddb96c7a;
+}
+.ros-seal,
+.ros-wish,
+.ros-time,
+.ros-brand,
+.ros-band,
+.ros-seal > small,
+.ros-flash {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+}
+.ros-seal {
+  inset: 0;
+}
+.ros-time {
+  top: 8%;
+}
+.ros-time strong {
+  font-size: clamp(26px, min(11vw, 8dvh), 100px);
+}
+.ros-time small {
+  font-size: min(2.5vw, 1.6dvh);
+  letter-spacing: 0.17em;
+  word-spacing: 2em;
+}
+.ros-brand {
+  top: 22%;
+  font-size: min(17vw, 13.7dvh);
+  line-height: 1.1;
+  letter-spacing: -0.06em;
+  background: linear-gradient(#d39527, #fff1ac 57%, #ffdd80 82%, #c47d19);
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 6px #010615);
+}
+.ros-brand img,
+.ros-wish:before {
+  width: min(17vw, 10dvh);
+  height: min(17vw, 10dvh);
+  object-fit: contain;
+  margin: 0 auto 1.5dvh;
+  display: block;
+}
+.ros-seal > small {
+  bottom: max(env(safe-area-inset-bottom), 5%);
+  font:
+    600 min(2.6vw, 1.6dvh) Arial,
+    sans-serif;
+  letter-spacing: 0.28em;
+}
+.ros-band {
+  top: var(--cut);
+  height: 8%;
+  transform: translateY(-50%);
+  display: flex;
+}
+.ros-band {
+  --knot: 68%;
+}
+.ros-satin {
+  width: var(--knot);
+  height: 100%;
+  transform-origin: left;
+}
+.ros-satin:nth-child(2) {
+  width: calc(100% - var(--knot));
+  transform: scaleX(-1);
+  transform-origin: center;
+}
+.ros-satin svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 6px 7px #21001770);
+}
+.ros-bow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(72vw, 51dvh);
+  transform: translate(-50%, -39%);
+  filter: drop-shadow(0 6px 5px #12041985);
+}
+.ros-snips {
+  position: absolute;
+  left: var(--knot);
+  top: 50%;
+  width: min(25vw, 20.5dvh);
+  transform: translate(-50%, -34%);
+  filter: drop-shadow(0 4px 5px #0d092493);
+  animation: ros-arrive 1.85s calc(var(--delay) - 2s) cubic-bezier(0.25, 0.57, 0.24, 1) both;
+}
+.ros-snips svg {
+  width: 100%;
+  display: block;
+  overflow: visible;
+}
+@keyframes ros-arrive {
+  0% {
+    transform: translate(32vw, 50dvh) rotate(33deg);
+  }
+  56% {
+    transform: translate(-13%, 38%) rotate(-11deg);
+  }
+  88% {
+    transform: translate(-47%, -32%) rotate(2deg);
+  }
+  100% {
+    transform: translate(-50%, -34%);
+  }
+}
+.ros-spark,
+.ros-rays {
+  position: absolute;
+  left: var(--knot);
+  top: 50%;
+  width: min(35vw, 38vh);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  z-index: 2;
+  background:
+    radial-gradient(
+      closest-side,
+      #fff 0%,
+      #fffac1 3%,
+      #ffc94caa 11%,
+      #ffc23435 35%,
+      transparent 74%
+    ),
+    repeating-conic-gradient(from 13deg, #ffe39a99 0deg, transparent 1deg, transparent 11deg);
+  mask-image: radial-gradient(closest-side, black, transparent);
+}
+.ros-rays {
+  left: 50%;
+  width: min(125vw, 134dvh);
+  z-index: 1;
+}
+.ros-emblem {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(27vw, 27dvh);
+  height: auto;
+  filter: drop-shadow(0 0 23px #ffbf7199);
+  animation: ros-form 1.72s calc(var(--delay) + 1.25s) both;
+}
+@keyframes ros-form {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+  38%,
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -175%) scale(0.37);
+  }
+}
+.ros-flash {
+  top: 0;
+  bottom: 0;
+  background: radial-gradient(ellipse 22% 80%, #fff4b9, #ffa13285 40%, transparent);
+  opacity: 0;
+}
+.ros-stage.reveal27 {
+  background:
+    linear-gradient(#02122c66, #02122c95),
+    url(/season27/afterNight.webp) 76% center/cover #051a26;
+  animation: ros-out 6.25s var(--delay) both;
+}
+.reveal27 .ros-drape {
+  animation: ros-part 2.35s calc(var(--delay) + 0.34s) cubic-bezier(0.63, 0.05, 0.18, 1) both;
+  transform-origin: left;
+}
+.reveal27 .right {
+  transform-origin: right;
+}
+.reveal27 .ros-seal {
+  animation: ros-vanish 0.31s var(--delay) both;
+}
+.reveal27 .ros-flash {
+  animation: ros-flash 1.45s var(--delay) both;
+}
+.reveal27 .ros-spark {
+  animation: ros-burst 0.62s var(--delay) both;
+}
+.reveal27 .ros-rays {
+  animation: ros-burst 1.36s calc(var(--delay) + 0.04s) both;
+}
+@keyframes ros-burst {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.05);
+  }
+  19% {
+    opacity: 1;
+  }
+  56% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.4) rotate(12deg);
+  }
+}
+.reveal27 .ros-satin svg {
+  transform-origin: left center;
+  animation: ros-curl 1.15s calc(var(--delay) + 0.085s) cubic-bezier(0.38, 0.08, 0.53, 0.98) both;
+}
+.reveal27 .ros-satin path {
+  animation: ros-unfurl 0.94s calc(var(--delay) + 0.09s) both;
+}
+@keyframes ros-unfurl {
+  0% {
+    d: path("M0 0 C200 0 400 0 600 0 L600 50 C400 50 200 50 0 50Z");
+  }
+  28% {
+    d: path("M0 0 C200 0 400 10 600 -16 L600 34 C400 60 200 50 0 50Z");
+  }
+  74% {
+    d: path("M0 0 C235 235 330 -60 600 182 L600 232 C330 -10 235 285 0 50Z");
+  }
+  100% {
+    d: path("M0 0 C150 292 409 36 600 415 L600 465 C409 86 150 342 0 50Z");
+  }
+}
+.reveal27 .ros-bow {
+  animation: ros-drop 1.26s calc(var(--delay) + 0.095s) both;
+}
+.reveal27 .ros-snips {
+  animation: ros-away 0.98s var(--delay) both;
+}
+.reveal27 :is(#ros-left, #ros-right) {
+  transform-box: view-box;
+  transform-origin: 50% 56.34%;
+  animation: ros-snip 0.16s var(--delay) both;
+}
+.reveal27 #ros-left {
+  --opening: -26.36deg;
+}
+.reveal27 #ros-right {
+  --opening: 26.36deg;
+}
+@keyframes ros-snip {
+  from {
+    transform: rotate(var(--opening));
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+@keyframes ros-away {
+  0%,
+  36% {
+    transform: translate(-50%, -34%);
+  }
+  100% {
+    transform: translate(9vw, 56dvh) rotate(48deg);
+  }
+}
+@keyframes ros-out {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes ros-part {
+  65% {
+    transform: scaleX(0.25) skewY(3deg);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes ros-vanish {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes ros-flash {
+  28% {
+    opacity: 1;
+  }
+}
+@keyframes ros-curl {
+  0% {
+    transform: scaleX(1);
+  }
+  12% {
+    transform: scaleX(0.94);
+  }
+  53% {
+    transform: translateY(7dvh) scaleX(0.56) rotate(6deg);
+  }
+  100% {
+    transform: translateY(46dvh) scaleX(0.17) rotate(20deg);
+  }
+}
+@keyframes ros-drop {
+  0% {
+    transform: translate(-50%, -39%);
+  }
+  17% {
+    transform: translate(-63%, -41%) rotate(-6deg);
+  }
+  60% {
+    transform: translate(calc(-50% - 30vw), 7dvh) rotate(-32deg);
+  }
+  100% {
+    transform: translate(calc(-50% - 52vw), 53dvh) rotate(-66deg);
+  }
+}
+.ros-wish {
+  top: 50%;
+  transform: translateY(-50%);
+  font:
+    italic min(10vw, 10dvh)/1.1 Lora,
+    Georgia,
+    serif;
+  color: #fff8e4;
+  text-shadow: 0 3px 14px #000b;
+}
+.ros-wish:before {
+  content: "";
+  background: url(/season27/roof.webp) center/contain no-repeat;
+}
+.ros-wish strong {
+  display: block;
+  font:
+    normal min(24vw, 29dvh)/1 Lora,
+    Georgia,
+    serif;
+  letter-spacing: -0.06em;
+  color: #ffdf93;
+}
+.ros-stage .ros-wish {
+  animation: ros-rise 0.83s calc(var(--delay) + 2.54s) both;
+}
+@keyframes ros-rise {
+  from {
+    opacity: 0;
+    transform: translateY(-34%);
+  }
+}
+.ros-welcome {
+  display: grid;
+  place-items: center;
+  background: #0e0a213b;
+}
+.ros-welcome > div {
+  position: relative;
+  width: min(90%, 570px);
+  height: min(54vh, 326px);
+  border-radius: 24px;
+  border: 1px solid #ffdf93;
+  box-shadow: 0 12px 70px #02081859;
+  background:
+    linear-gradient(#09183060, #020d26a1),
+    url(/season27/afterNight-sm.webp) center/cover #06132b;
+  animation: ros-rise-card 0.4s both;
+}
+@keyframes ros-rise-card {
+  from {
+    transform: translateY(10px) scale(0.92);
+    opacity: 0;
+  }
+}
+.ros-welcome .ros-wish {
+  font-size: min(7vw, 6vh, 48px);
+}
+.ros-welcome .ros-wish strong {
+  font-size: min(19vw, 13vh, 110px);
+}
+.ros-welcome .ros-wish:before {
+  height: min(6vh, 42px);
+}
+.ros-welcome button {
+  pointer-events: auto;
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: #06132bb0;
+  width: 44px;
+  height: 44px;
+  font:
+    27px Arial,
+    sans-serif;
+  color: white;
+  border-radius: 50%;
+  cursor: pointer;
+  z-index: 2;
+}
+@media (max-width: 760px) {
+  html[data-ros-palette] .rental-life nav.open {
+    background: var(--paper);
+  }
+  html[data-ros-palette] .rental-life .hero:has(.winter-home.active) .gallery:after {
+    background: linear-gradient(105deg, #041332e0, #08132e80);
+  }
+  html[data-ros-palette="day"] .rental-life .hero:has(.winter-home.active) .gallery:after {
+    background: linear-gradient(112deg, #fff6e6f5, #fff6e697 73%, #fff6e63d);
+  }
+  html[data-ros-winter] .rental-life .hero:after {
+    display: none;
+  }
+  .ros-brand {
+    top: 26%;
+  }
+  .ros-bomb {
+    right: 8px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(
+    .ros-stage,
+    .ros-welcome,
+    .ros-bomb,
+    .house-lights,
+    .ros-stage *,
+    .ros-welcome *,
+    .house-lights *
+  ),
+  .ros-bomb:after,
+  html[data-ros-winter] .rental-life .hero:after {
+    animation: none !important;
+  }
+  .ros-stage.reveal27 .ros-emblem,
+  .ros-stage.reveal27 .ros-drape,
+  .ros-stage.reveal27 .ros-seal,
+  .ros-stage.reveal27 .ros-band,
+  .ros-snips {
+    display: none;
+  }
+  .rental-life .frame {
+    transition: none !important;
+  }
+}
+
+html[data-ros-palette="day"] .rental-life .hero:has(.winter-home.active) h1 em {
+  color: var(--wine);
+  text-shadow: none;
+}
+html[data-ros-palette]
+  .rental-life
+  :is(
+    .pg-price,
+    .pg-board,
+    .pg-fields input,
+    .pg-upload input:not([type="checkbox"]),
+    .pg-secondary:hover
+  ) {
+  background: var(--winter-card);
+  color: var(--ink);
+  border-color: var(--line);
+}
+html[data-ros-palette] .rental-life :is(.pg-primary, .pg-beds button[aria-pressed="true"]) {
+  background: var(--wine);
+  color: var(--winter-action);
+}
+html[data-ros-palette="night"] .rental-life .logo img {
+  mix-blend-mode: normal;
+  content: url(/season27/roof.webp);
+}
+html[data-ros-winter]
+  .rental-life
+  :is(.pg-price, .pg-board, .pg-primary, .pg-secondary, .pg-beds button) {
+  position: relative;
+}
+html[data-ros-winter]
+  .rental-life
+  :is(.pg-price, .pg-board, .pg-primary, .pg-secondary, .pg-beds button):before {
+  content: "✦";
+  position: absolute;
+  top: 2px;
+  right: 9px;
+  color: var(--winter-gold);
+  pointer-events: none;
+  font-size: 13px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.reveal27) .rental-life .hero h1 em svg {
+    animation: ros-glint 0.7s 5.35s ease-in-out;
+  }
+  @keyframes ros-glint {
+    50% {
+      filter: drop-shadow(0 0 6px #ffc763) brightness(1.9);
+    }
+  }
+}
+@media (max-height: 470px) and (orientation: landscape) {
+  .ros-brand {
+    top: 21%;
+  }
+  .ros-time {
+    top: 4%;
+  }
+  .ros-time strong {
+    font-size: 8dvh;
+  }
+}
+
+html[data-ros-palette]
+  .rental-life
+  :is(
+    .empty,
+    .bill span,
+    .miniNav button[aria-pressed="true"],
+    .outline:hover,
+    .light,
+    .card .save
+  ) {
+  color: var(--wine);
+  background-color: var(--winter-card);
+}
+html[data-ros-palette="night"] .rental-life .partner {
+  background: color-mix(in srgb, var(--winter-bg), #571a2e 30%);
+}
+html[data-ros-winter] .rental-life .card {
+  position: relative;
+}
+html[data-ros-winter]
+  .rental-life
+  :is(
+    .citybox,
+    .pg-price,
+    .card,
+    .stageInfo,
+    .panel,
+    .plan,
+    .questions details,
+    .storyLink,
+    .steps button
+  ) {
+  border-top-color: #d6edff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ros-stage.reveal27 {
+    display: none;
+  }
+  .ros-welcome > div,
+  .ros-snips * {
+    animation: none !important;
+  }
+}
+
+.ros-sound,
+.ros-welcome .ros-sound {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  width: 44px;
+  height: 44px;
+  z-index: 2147483646;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  background: #05122cdd;
+  border: 1px solid #eac67794;
+  border-radius: 50%;
+  color: #ffdf93;
+  pointer-events: auto;
+}
+.ros-sound:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 2px;
+}
+.ros-sound svg {
+  width: 20px;
+  height: 20px;
+}
+.ros-welcome .ros-sound {
+  position: absolute;
+  top: 8px;
+  right: auto;
+  left: 8px;
+}
+
+.ros-chimes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  color: #ffe4a4;
+}
+.ros-chimes i {
+  position: absolute;
+  top: -3px;
+  right: 2.3%;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  font:
+    26px/1 Georgia,
+    serif;
+  transform-origin: 50% 0;
+  animation: ros-chime 5.6s ease-in-out infinite;
+  text-shadow:
+    0 0 6px #ffcb59,
+    0 0 13px #ffbb555e;
+}
+.ros-chimes i:before {
+  content: "";
+  width: 1px;
+  height: 64px;
+  background: linear-gradient(transparent, currentColor 17%);
+}
+.ros-chimes i:nth-child(2) {
+  right: 5.5%;
+  font-size: 29px;
+  color: #dbf5ff;
+  animation-delay: -1.9s;
+  animation-duration: 4.4s;
+}
+.ros-chimes i:nth-child(2):before {
+  height: 33px;
+}
+.ros-chimes i:nth-child(3) {
+  right: 8%;
+  font-size: 19px;
+  animation-delay: -0.82s;
+}
+.ros-chimes i:nth-child(3):before {
+  height: 49px;
+}
+.ros-chimes i:nth-child(4) {
+  right: auto;
+  left: 3.8%;
+  animation-delay: -2.4s;
+  color: #ebfaff;
+  font-size: 27px;
+}
+.ros-chimes i:nth-child(4):before {
+  height: 34px;
+}
+.ros-chimes i:nth-child(5) {
+  right: auto;
+  left: 1%;
+  animation-delay: -0.5s;
+  font-size: 16px;
+}
+.ros-chimes i:nth-child(5):before {
+  height: 23px;
+}
+html[data-ros-palette="day"] .ros-chimes i {
+  color: #b5731d;
+  text-shadow: 0 0 6px #fff;
+}
+@keyframes ros-chime {
+  0%,
+  100% {
+    transform: rotate(-12deg);
+  }
+  50% {
+    transform: rotate(12deg);
+  }
+}
+.ros-starlight i {
+  position: absolute;
+  color: #fff2ba;
+  font-style: normal;
+  text-shadow:
+    0 0 10px #ffbf45,
+    0 0 18px #ffc254;
+  animation: ros-wink 3.25s ease-in-out infinite;
+}
+@keyframes ros-wink {
+  0%,
+  80%,
+  100% {
+    opacity: 0.09;
+    transform: scale(0.35);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+.ros-kicker {
+  position: absolute;
+  top: 4.4%;
+  width: 100%;
+  text-align: center;
+  color: #ffe2a5;
+  font: 600 min(2vw, 1.4dvh)/1.2 system-ui;
+  letter-spacing: 0.26em;
+}
+@media (max-width: 900px) {
+  .ros-chimes i:nth-child(n + 4) {
+    display: none;
+  }
+  .ros-chimes i:nth-child(2) {
+    right: 10%;
+  }
+  .ros-chimes i:nth-child(3) {
+    right: 17%;
+  }
+  .ros-chimes i:before {
+    height: 35px;
+  }
+  .ros-chimes i:nth-child(2):before {
+    height: 14px;
+  }
+  .ros-chimes i:nth-child(3):before {
+    height: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ros-chimes i,
+  .ros-starlight i {
+    animation: none;
+  }
+  .ros-starlight i {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-ros-palette] .rental-life .frame {
+    transition:
+      opacity 1.45s ease-in-out,
+      transform 9.5s linear;
+  }
+}
+html[data-ros-palette="night"] .rental-life :is(header, .nav) {
+  background-color: var(--winter-bg);
+}
+html[data-ros-palette="night"]:not([data-ros-homes]) .rental-life #find {
+  --winter-card: #fffdf7;
+  --winter-ink: #111e3b;
+  --winter-muted: #4a5270;
+  --winter-fg: #132342;
+  --winter-action: white;
+  --ink: #111e3b;
+  --muted: #4a5270;
+  --wine: #132342;
+  --winter-edge: #dfdee4;
+  --line: #dfdee4;
+  color-scheme: light;
+}
+
+html[data-ros-winter]
+  .rental-life
+  :is(.nav nav a, .login, .cta.list, #find button[type="submit"])::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  top: -2px;
+  left: 8%;
+  width: 42%;
+  height: 6px;
+  background: radial-gradient(ellipse at center, #fff 15%, #e6f2ff 55%, transparent 68%) left top /
+    53% 4px repeat-x;
+  filter: drop-shadow(0 1px 1px #6189a940);
+}
+html[data-ros-winter] .rental-life .nav nav a:before,
+html[data-ros-winter] .rental-life .login:before {
+  top: 6px;
+  left: 0;
+  width: 34%;
+}
+html[data-ros-palette] .rental-life .nav {
+  font-family: DM, sans-serif;
+  font-weight: 400;
+}
+html[data-ros-palette="night"] .rental-life .nav {
+  background: var(--winter-bg);
+  color: var(--winter-ink);
+}
+html[data-ros-palette="night"] .rental-life .nav :is(nav a, .login) {
+  color: var(--winter-ink);
+}
+html[data-ros-palette="night"] .rental-life .hero h1 em {
+  color: var(--winter-fg);
+}
+@media (min-width: 1100px) {
+  html[data-ros-palette] .rental-life .hero h1 {
+    font-size: clamp(62px, 5.33vw, 103px);
+    letter-spacing: -0.052em;
+    line-height: 1.06;
+    margin: 17px 0 20px;
+  }
+  html[data-ros-palette] .rental-life .hero .cover {
+    justify-content: flex-start;
+    padding-block: 4.9vw 5vw;
+    min-height: 42vw;
+  }
+  html[data-ros-palette] .rental-life .nav {
+    height: clamp(70px, 5.55vw, 94px);
+  }
+  html[data-ros-palette] .rental-life #find {
+    width: clamp(710px, 55vw, 1040px);
+    margin-top: 2.15vw;
+  }
+  html[data-ros-palette] .rental-life .slides {
+    right: 5%;
+    padding-inline: 14px 6px;
+    bottom: 3vw;
+    background: #07152d85;
+    border-radius: 48px;
+    border: 1px solid #fff4;
+  }
+}
+
+.ros-chimes i:is(:nth-child(2), :nth-child(4)) {
+  font-size: 0;
+}
+.ros-chimes i:is(:nth-child(2), :nth-child(4)):after {
+  content: "";
+  width: clamp(30px, 2.8vw, 42px);
+  aspect-ratio: 1;
+  background: url(/season27/crystal.png) center/contain no-repeat;
+  filter: drop-shadow(0 1px 3px #5485bf88);
+}
+@media (max-width: 600px) {
+  .ros-chimes i:nth-child(2) {
+    right: 8%;
+  }
+  .ros-chimes i:nth-child(3) {
+    right: 19%;
+  }
+}
+
+html[data-ros-winter] .rental-life .nav :is(nav a, .login):before {
+  top: 8px;
+  left: 1%;
+  height: 5px;
+  width: 31%;
+  background: linear-gradient(#fff, #dceeff);
+  clip-path: polygon(
+    0 40%,
+    17% 10%,
+    32% 20%,
+    51% 0,
+    72% 12%,
+    83% 4%,
+    100% 47%,
+    89% 54%,
+    74% 45%,
+    71% 98%,
+    66% 48%,
+    33% 52%,
+    31% 80%,
+    25% 48%,
+    2% 54%
+  );
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .ros-band {
+    --knot: 79%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-ros-palette] .rental-life,
+  html[data-ros-palette]
+    .rental-life
+    :is(
+      header,
+      .nav,
+      .hero,
+      .questions details,
+      footer,
+      .pricing,
+      .journey,
+      .directory,
+      .app-links
+    ) {
+    transition:
+      background-color 1.15s ease-in-out,
+      color 1.15s ease-in-out,
+      border-color 1.15s ease-in-out;
+  }
+}
+
+/* Before hydration the server still has the December gallery. Paint the
+   first regional scene immediately, including direct visits in January. */
+html[data-ros-homes] .rental-life .gallery {
+  --first-home: url("/season27/afterDay.webp");
+}
+html[data-ros-homes][data-ros-palette="night"] .rental-life .gallery {
+  --first-home: url("/season27/afterNight.webp");
+}
+@media (max-width: 699px) {
+  html[data-ros-homes] .rental-life .gallery {
+    --first-home: url("/season27/afterDay-sm.webp");
+  }
+  html[data-ros-homes][data-ros-palette="night"] .rental-life .gallery {
+    --first-home: url("/season27/afterNight-sm.webp");
+  }
+}
+html[data-ros-homes] .rental-life .gallery .frame:is(.first, [data-place="after"]) {
+  background-image: var(--first-home);
+  background-position: 76% center;
+}
+
+/* Keep fixed, sticky and absolutely positioned controls in their own layer.
+   The decorations add neither a hit target nor any layout width. */
+@layer base {
+  :where(
+    html[data-ros-winter]
+      body
+      :is(button, [role="button"], .cta, .outline, .pg-primary, .pg-secondary, .storyLink)
+  ) {
+    position: relative;
+  }
+}
+html[data-ros-winter]
+  body
+  :is(
+    button:not([data-slide]),
+    [role="button"],
+    .cta,
+    .outline,
+    .pg-primary,
+    .pg-secondary,
+    .storyLink,
+    .nav nav a,
+    .login
+  ):not(.ros-sound, .ros-welcome *, [role="switch"], [role="checkbox"], .ros-stage *)::before,
+html[data-ros-winter] .rental-life #find button[type="submit"]::before {
+  content: "";
+  position: absolute;
+  inset: -5px auto auto 9%;
+  width: min(53%, 78px);
+  height: 12px;
+  pointer-events: none;
+  z-index: 3;
+  background: url("/season27/frost.svg") center/100% 100% no-repeat;
+  filter: drop-shadow(0 1px 1px #30527a46);
+  clip-path: none;
+  border-radius: 0;
+  opacity: 1;
+}
+html[data-ros-winter]
+  body
+  .rental-life
+  :is(
+    .nav nav a,
+    .login,
+    .bookmarks,
+    .onlyMobile,
+    .close,
+    .save,
+    .controls button,
+    #toggle
+  )::before {
+  top: 1px;
+  height: 8px;
+  left: 6%;
+  width: min(66%, 44px);
+}
+html[data-ros-winter] .rental-life .slides button[data-slide]::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: calc(50% - 7px) auto auto 0;
+  width: 86%;
+  height: 7px;
+  background: url("/season27/frost.svg") center/100% 100% no-repeat;
+}
+html[data-ros-winter] .rental-life :is(.cta, .pg-primary, .pg-secondary, .outline)::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  top: -11px;
+  right: -3px;
+  z-index: 4;
+  width: 22px;
+  height: 22px;
+  transform: rotate(18deg);
+  background: url("/season27/cap.webp") center/contain no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-ros-winter]
+    .rental-life
+    :is(.cta, .pg-primary, .pg-secondary, .outline):is(:hover, :focus-visible)::after {
+    animation: ros-hat-tip 0.52s ease;
+  }
+}
+@keyframes ros-hat-tip {
+  50% {
+    transform: translateY(-3px) rotate(32deg);
+  }
+}
+
+/* Android showcase owns its contrast independently of the rotating city. */
+html[data-ros-palette] #android-apps {
+  --ink: #0a2148;
+  --wine: #981635;
+  --paper: #fffdf9;
+  --muted: #354867;
+  --line: #a4acbd;
+  --winter-card: #fff;
+  --winter-action: #fff;
+  color: var(--ink);
+  background: radial-gradient(ellipse at 76% 34%, #fff9f5, #f8ede7 56%, #f0e5e4);
+}
+html[data-ros-palette="night"] #android-apps {
+  --ink: #f5f8ff;
+  --wine: #ffadbb;
+  --paper: #0c2146;
+  --muted: #d2dff6;
+  --line: #617998;
+  --winter-card: #142d54;
+  background: radial-gradient(ellipse at 76% 34%, #203f71, #0d2247 52%, #06152e);
+}
+html[data-ros-palette]
+  #android-apps
+  :is(h2, h3, .mobilePreview, .rolepicker button, #screenpicker button, .miniNav button) {
+  color: var(--ink);
+}
+html[data-ros-palette] #android-apps :is(.appcopy p, .miniLine) {
+  color: var(--muted);
+}
+html[data-ros-palette] #android-apps :is(h2 em, .label, #launch, .launchbrand, .insideTop) {
+  color: var(--wine);
+}
+html[data-ros-palette] #android-apps :is(.rolepicker, #screenpicker button, .miniNav, .miniLine) {
+  border-color: var(--line);
+}
+html[data-ros-palette]
+  #android-apps
+  :is(.rolepicker, #screenpicker, .miniNav)
+  button[aria-pressed="true"],
+html[data-ros-palette] #android-apps .mobileSum {
+  background: #a01435;
+  color: #fff;
+  border-color: #a01435;
+}
+html[data-ros-palette] #android-apps .downloads a {
+  position: relative;
+  background: #0a2148;
+  color: #fff;
+  border: 1px solid #51688c;
+}
+html[data-ros-palette] #android-apps .downloads a small {
+  color: #dde9ff;
+  opacity: 1;
+}
+html[data-ros-winter] #android-apps .downloads a::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: -6px auto auto 9%;
+  width: 72px;
+  height: 13px;
+  background: url("/season27/frost.svg") center/contain no-repeat;
+}
+html[data-ros-palette="night"] #android-apps :is(.insideTop, .launchbrand) img {
+  mix-blend-mode: normal;
+  content: url("/season27/roof.webp");
+}
+
+/* One continuous navy band around the interactive electricity example. */
+html[data-ros-palette] #partner {
+  --wine: #123a74;
+  --ink: #081f46;
+  --line: #c3d3e9;
+  --muted: #395175;
+  background: radial-gradient(ellipse at 76% 32%, #193e71, #0b254f 54%, #071934);
+  color: #fff;
+}
+html[data-ros-palette="night"] #partner {
+  background: radial-gradient(ellipse at 74% 38%, #123668, #081d40 54%, #041126);
+}
+html[data-ros-palette] #partner .split {
+  background: transparent;
+  color: #fff;
+}
+html[data-ros-palette] #partner :is(h2, .text, summary, .warning b) {
+  color: #fff;
+}
+html[data-ros-palette] #partner :is(.label, h2 em, .warning svg) {
+  color: #b7dbff;
+}
+html[data-ros-palette] #partner .story p {
+  color: #e2edff;
+}
+html[data-ros-palette] #partner .warning {
+  background: #102f5c;
+  border-color: #5476a4;
+  color: white;
+}
+html[data-ros-palette] #partner .cta.light {
+  background: #f4f9ff;
+  color: #08224d;
+}
+html[data-ros-palette] #partner .bill {
+  background: #f5f9ff;
+  color: #081f46;
+  box-shadow: 0 16px 48px #020b2344;
+}
+html[data-ros-palette] #partner .bill :is(h3, label, output, strong, button) {
+  color: #0a2958;
+}
+html[data-ros-palette] #partner .bill :is(span, button) {
+  background: #e0edff;
+  border-color: #b5cce9;
+  color: #123a74;
+}
+html[data-ros-palette] #partner .bill button:enabled:hover {
+  background: #123a74;
+  color: white;
+}
+html[data-ros-palette] #partner .story :focus-visible {
+  outline-color: #bddfff;
+}

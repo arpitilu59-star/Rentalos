@@ -1,3 +1,4 @@
+import { WinterTab, WinterHeader, useWinter } from "@/components/winter2027";
 import { Brand } from "@/components/Brand";
 import React from "react";
 import { Tabs } from "expo-router";
@@ -9,12 +10,13 @@ import { supabase } from "@/lib/supabase";
 
 const icon =
   (name: React.ComponentProps<typeof Ionicons>["name"]) =>
-  ({ color, size }: { color: import("react-native").ColorValue; size: number }) => (
-    <Ionicons name={name} size={size} color={color} />
+  ({ color, size, focused }: { focused: boolean; color: import("react-native").ColorValue; size: number }) => (
+    <WinterTab focused={focused}><Ionicons name={name} size={size} color={color} /></WinterTab>
   );
 
 export default function TabsLayout() {
   const c = useColors();
+  const winter=useWinter();
   const t = useT();
   const unread = useQuery({
     queryKey: ["unread-count"],
@@ -48,7 +50,7 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: c.bg },
       }}
     >
-      <Tabs.Screen name="index" options={{ headerTitle: () => <Brand compact />, title: t("Home"), tabBarIcon: icon("home") }} />
+      <Tabs.Screen name="index" options={{ ...(winter ? {headerBackground: ()=><WinterHeader/>, headerTitleAlign:"left" as const}:{}), headerTitle: () => <Brand compact />, title: t("Home"), tabBarIcon: icon("home") }} />
       <Tabs.Screen name="explore" options={{ headerTitle: () => <Brand compact />, title: t("Explore"), tabBarIcon: icon("search") }} />
       <Tabs.Screen
         name="verify"

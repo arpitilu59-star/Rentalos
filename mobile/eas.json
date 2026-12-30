@@ -1,6 +1,14 @@
 {
   "cli": { "version": ">= 12.0.0" },
   "build": {
+    "winter-preview": {
+      "extends": "preview",
+      "env": { "RENTALOS_LAUNCHER_ICON": "winter-2027", "EXPO_PUBLIC_DISTRIBUTION": "direct" }
+    },
+    "winter-play": {
+      "extends": "production",
+      "env": { "RENTALOS_LAUNCHER_ICON": "winter-2027", "EXPO_PUBLIC_DISTRIBUTION": "play" }
+    },
     "preview": {
       "distribution": "internal",
       "env": { "EXPO_PUBLIC_DISTRIBUTION": "direct" },

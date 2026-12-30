@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-108 -160 216 284" fill="none">
+ <title>RentalOS ribbon scissors</title>
+ <defs>
+  <linearGradient id="ros-steel"><stop stop-color="#c29245"/><stop offset=".19" stop-color="#fff5cc"/><stop offset=".38" stop-color="#fff"/><stop offset=".6" stop-color="#b7bec5"/><stop offset=".85" stop-color="#fde4aa"/><stop offset="1" stop-color="#92511c"/></linearGradient>
+  <linearGradient id="ros-brass"><stop stop-color="#6f3906"/><stop offset=".22" stop-color="#ffce60"/><stop offset=".44" stop-color="#fff4bc"/><stop offset=".63" stop-color="#df9633"/><stop offset=".78" stop-color="#ffe1a5"/><stop offset="1" stop-color="#80430b"/></linearGradient>
+  <g id="ros-blade">
+   <path d="M-10 0 C-10 -35 -6 -124 0 -149 Q4 -136 6 -72 L9 0Z" fill="url(#ros-steel)"/>
+   <path d="M0 -145 L6 -10" stroke="#fff9dc" stroke-width="1.2"/>
+   <path d="M-8 -1 L8 -1 Q5 21 -21 40 L-30 46 Q-14 19 -8 -1Z" fill="url(#ros-brass)"/>
+   <ellipse transform="translate(-27 68) rotate(14.3)" rx="22" ry="32" stroke="url(#ros-brass)" stroke-width="9"/>
+  </g>
+ </defs>
+ <g id="ros-left" transform="rotate(-26.36)"><use href="#ros-blade" transform="scale(-1 1)"/></g>
+ <g id="ros-right" transform="rotate(26.36)"><use href="#ros-blade"/></g>
+ <circle r="12" fill="url(#ros-brass)"/><circle r="6" fill="#814717"/><circle r="4" fill="url(#ros-brass)"/>
+</svg>

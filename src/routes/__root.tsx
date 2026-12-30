@@ -1,3 +1,4 @@
+import { firstPaint, Season } from "@/season27/web";
 import { useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
@@ -91,7 +92,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-title", content: "RentalOS" },
       { name: "mobile-web-app-capable", content: "yes" },
     ],
-    scripts: [{ children: RECOVERY_REDIRECT_SCRIPT }],
+    scripts: [{ children: RECOVERY_REDIRECT_SCRIPT }, {children:firstPaint}],
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "manifest", href: "/manifest.webmanifest" },
@@ -107,8 +108,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <style>{"html[data-veil]::after{content:'';position:fixed;inset:0;background:#04112b;z-index:2147483647}html[data-veil]{overflow:hidden}"}</style>
         <HeadContent />
       </head>
       <body>
@@ -151,7 +153,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Outlet />
+      <Season><Outlet /></Season>
       <Toaster position="top-center" richColors closeButton />
     </QueryClientProvider>
   );
