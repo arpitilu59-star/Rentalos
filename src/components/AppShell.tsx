@@ -1,4 +1,5 @@
 import "./rental-life/portal.css";
+import { usePeriod } from "@/season27/web";
 import { BrandWordmark } from "@/components/BrandWordmark";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import {
@@ -72,7 +73,14 @@ const GROUPS = [
   },
   {
     label: "Account & tools",
-    paths: ["/verifications", "/verify-identity", "/partner-import", "/subscription", "/feedback", "/contact"],
+    paths: [
+      "/verifications",
+      "/verify-identity",
+      "/partner-import",
+      "/subscription",
+      "/feedback",
+      "/contact",
+    ],
   },
 ];
 const MOBILE_NAV = [
@@ -86,6 +94,7 @@ const MOBILE_NAV = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation();
   const nav = useNavigate();
+  const { day, regional } = usePeriod();
   const [dark, setDark] = useState(false);
   const [name, setName] = useState<string>("");
   const [menu, setMenu] = useState(false);
@@ -99,9 +108,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const saved = localStorage.getItem("theme");
     const isDark = saved
       ? saved === "dark"
-      : window.matchMedia("(prefers-color-scheme: dark)").matches;
+      : regional
+        ? !day
+        : window.matchMedia("(prefers-color-scheme: dark)").matches;
     setDark(isDark);
     document.documentElement.classList.toggle("dark", isDark);
+  }, [day, regional]);
+  useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       setName(data.user?.user_metadata?.full_name || data.user?.email?.split("@")[0] || "");
     });
@@ -112,6 +125,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setDark(next);
     document.documentElement.classList.toggle("dark", next);
     localStorage.setItem("theme", next ? "dark" : "light");
+    window.dispatchEvent(new Event("rentalos-theme"));
   };
 
   const logout = async () => {
@@ -123,7 +137,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="rental-portal min-h-screen flex flex-col md:flex-row bg-background text-foreground">
       <aside className="hidden md:flex w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
         <Link to="/" aria-label="RentalOS home" className="px-6 py-5 flex items-center gap-2">
-          <BrandWordmark role="Partner"/>
+          <BrandWordmark role="Partner" />
         </Link>
         <nav aria-label="RentalOS Partner" className="px-3 py-2 space-y-1">
           {GROUPS.map((group) => (
@@ -160,7 +174,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
         <div className="mt-auto p-3 space-y-1">
-          <Link to="/tenant/login" className="block rounded-lg px-3 py-2 text-sm hover:bg-accent">Switch to tenant</Link>
+          <Link to="/tenant/login" className="block rounded-lg px-3 py-2 text-sm hover:bg-accent">
+            Switch to tenant
+          </Link>
           <Link
             to="/profile"
             className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-sidebar-accent/60"
@@ -185,7 +201,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <header className="md:hidden flex items-center justify-between px-4 py-3 border-b border-border bg-sidebar relative">
         <Link to="/" aria-label="RentalOS home" className="flex items-center gap-2">
-          <BrandWordmark role="Partner"/>
+          <BrandWordmark role="Partner" />
         </Link>
         <div className="flex items-center gap-1">
           <button
@@ -229,7 +245,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   Profile
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem asChild><Link to="/tenant/login" className="min-h-11">Switch to tenant</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/tenant/login" className="min-h-11">
+                  Switch to tenant
+                </Link>
+              </DropdownMenuItem>
               <DropdownMenuItem onSelect={logout} className="min-h-11 text-destructive">
                 Sign out
               </DropdownMenuItem>

@@ -4,8 +4,10 @@ export function Weather({
   night,
   moment,
   quiet = false,
+  interactive = false,
 }: {
   quiet?: boolean;
+  interactive?: boolean;
   night: boolean;
   moment: { kind: "welcome" | "live"; start: number } | null;
 }) {
@@ -29,7 +31,28 @@ export function Weather({
     }
     resize();
     const crystal = new Image();
+    // Cache the blue edge once. A white crystal would disappear on a light card.
+    const edged = document.createElement("canvas");
+    edged.width = edged.height = 120;
+    const ink = edged.getContext("2d");
+    let outlined = false;
+    if (interactive && !night && ink)
+      crystal.onload = () => {
+        ink.drawImage(crystal, 6, 6, 108, 108);
+        ink.globalCompositeOperation = "source-in";
+        ink.fillStyle = "#28699c";
+        ink.fillRect(0, 0, 120, 120);
+        ink.globalCompositeOperation = "source-over";
+        ink.drawImage(crystal, 5, 3, 108, 108);
+        outlined = true;
+      };
     crystal.src = "/season27/crystal.png";
+    const clearings: { x: number; y: number; start: number }[] = [];
+    function clearAt(e: PointerEvent) {
+      if (!interactive || reduce.matches || !e.isPrimary || e.button !== 0) return;
+      if (clearings.length >= 5) clearings.shift();
+      clearings.push({ x: e.clientX, y: e.clientY, start: performance.now() });
+    }
     const flakes = Array.from(
       { length: quiet ? (w < 600 ? 18 : 36) : w < 600 ? 46 : 96 },
       (_, i) => ({
@@ -62,22 +85,24 @@ export function Weather({
       last = at;
       c.clearRect(0, 0, w, h);
       const t = at / (quiet ? 1800 : 1000);
+      const drift = interactive ? t * 0.73 : t;
       flakes.forEach(({ x, y, r, v }, i) => {
-        const a = w * x + Math.sin(t * 0.57 + i) * 13,
-          b = ((h * y + t * v) % (h + 60)) - 30;
+        const a = w * x + Math.sin(drift * 0.57 + i) * 13,
+          b = ((h * y + drift * v) % (h + 60)) - 30;
         c.globalAlpha = x > 0.16 && x < 0.84 ? 0.49 : 0.9;
-        c.fillStyle = night ? "#fffbec" : "#a9d6ed";
+        c.fillStyle = night ? "#fffbec" : interactive ? "#4f8cb9" : "#a9d6ed";
         if (i % 7 === 0) {
           const size = w < 700 ? (i % 2 ? 30 : 38) : i % 2 ? 36 : 46;
           const radius = size / 2;
           // Keep large branches subtle over reading areas and the floating timer.
           c.globalAlpha =
             b < 78 || (a > w - 190 && b > h - 184) ? 0.14 : x < 0.076 || x > 0.66 ? 0.79 : 0.32;
+          if (interactive && x > 0.08 && x < 0.92) c.globalAlpha *= quiet ? 0.32 : 0.5;
           c.save();
           c.translate(Math.min(w - radius, Math.max(radius, a)), b);
-          c.rotate(t * 0.23 + i);
+          c.rotate(drift * 0.19 + i);
           if (crystal.naturalWidth) {
-            c.drawImage(crystal, -radius, -radius, size, size);
+            c.drawImage(outlined && !night ? edged : crystal, -radius, -radius, size, size);
           } else {
             c.font = size + "px serif";
             c.textAlign = "center";
@@ -91,7 +116,39 @@ export function Weather({
           c.fill();
         }
       });
-      if (quiet) return;
+      // Only erase the decorative canvas. Links, scroll and text selection stay native.
+      if (clearings.length) {
+        c.save();
+        for (let i = clearings.length - 1; i >= 0; i--) {
+          const { x, y, start } = clearings[i];
+          const age = Math.max(0, at - start);
+          if (age >= 2600) {
+            clearings.splice(i, 1);
+            continue;
+          }
+          const ripple = Math.min(1, age / 430);
+          const radius = 22 + (w < 600 ? 110 : 182) * (1 - (1 - ripple) ** 3);
+          c.globalCompositeOperation = "destination-out";
+          c.globalAlpha = Math.min(1, (2600 - age) / 950);
+          const fade = c.createRadialGradient(x, y, 0, x, y, radius);
+          fade.addColorStop(0, "#000");
+          fade.addColorStop(0.76, "#000");
+          fade.addColorStop(1, "#0000");
+          c.fillStyle = fade;
+          c.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
+          if (ripple < 1) {
+            c.globalCompositeOperation = "source-over";
+            c.strokeStyle = night ? "#f6d39d" : "#256593";
+            c.globalAlpha = (1 - ripple) ** 2 * 0.4;
+            c.lineWidth = 1.5;
+            c.beginPath();
+            c.arc(x, y, 6 + 46 * ripple, 0, Math.PI * 2);
+            c.stroke();
+          }
+        }
+        c.restore();
+      }
+      if (quiet || (interactive && !night)) return;
       // Comets and glints share the snowfall canvas and its pause/reduce lifecycle.
       function shine(x: number, y: number, r: number, a: number) {
         c.globalAlpha = a;
@@ -110,7 +167,7 @@ export function Weather({
         }
         c.fill();
       }
-      for (let n = 0; n < (w < 600 ? 6 : 14); n++) {
+      for (let n = 0; n < (interactive ? 0 : w < 600 ? 6 : 14); n++) {
         const amount = Math.max(0, Math.cos(t * 2.1 + n * 3.4));
         if (amount > 0.2)
           shine(
@@ -120,8 +177,8 @@ export function Weather({
             amount * 0.85,
           );
       }
-      const pass = Math.floor((t + 0.55) / 6.2);
-      const progress = ((t + 0.55) % 6.2) / 2.85;
+      const pass = Math.floor((drift + 0.55) / 6.2);
+      const progress = ((drift + 0.55) % 6.2) / 2.85;
       if (progress < 1) {
         const a = Math.sin(progress * Math.PI) ** 0.65;
         const x = w * (0.94 - 0.47 * progress - (pass % 2) * 0.23);
@@ -243,20 +300,24 @@ export function Weather({
       if (!document.hidden && !reduce.matches) frame = requestAnimationFrame(draw);
     }
     resume();
+    if (interactive)
+      window.addEventListener("pointerdown", clearAt, { passive: true, capture: true });
     window.addEventListener("resize", resize);
     reduce.addEventListener("change", resume);
     document.addEventListener("visibilitychange", resume);
     return () => {
       cancelAnimationFrame(frame);
+      crystal.onload = null;
+      window.removeEventListener("pointerdown", clearAt, true);
       window.removeEventListener("resize", resize);
       reduce.removeEventListener("change", resume);
       document.removeEventListener("visibilitychange", resume);
     };
-  }, [night, moment, quiet]);
+  }, [night, moment, quiet, interactive]);
   return (
     <canvas
       className="ros-weather"
-      style={quiet ? { opacity: 0.55, zIndex: 20 } : undefined}
+      style={quiet ? { opacity: interactive ? 0.8 : 0.55, zIndex: 20 } : undefined}
       ref={ref}
       aria-hidden="true"
     />

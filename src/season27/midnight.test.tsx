@@ -84,4 +84,19 @@ it.each([
   expect(find(".ros-stage")).toBeNull();
   expect(find("canvas.ros-weather")).toBeTruthy();
   expect(document.documentElement.dataset.rosWinter).toBeUndefined();
+  expect(document.documentElement.dataset.rosWorkspace).toBe("night");
+  act(() => {
+    vi.advanceTimersByTime(6 * 3600000);
+  });
+  expect(document.documentElement.dataset.rosWorkspace).toBe("day");
+  act(() => {
+    window.localStorage.setItem("theme", "dark");
+    window.dispatchEvent(new Event("rentalos-theme"));
+  });
+  expect(document.documentElement.dataset.rosWorkspace).toBe("night");
+  window.localStorage.removeItem("theme");
+  route.location.pathname = "/tenant/login";
+  render();
+  expect(document.documentElement.dataset.rosWorkspace).toBeUndefined();
+  expect(find("canvas.ros-weather")).toBeNull();
 });

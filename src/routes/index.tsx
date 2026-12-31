@@ -1,3 +1,4 @@
+import { VisitGuide } from "@/components/rental-life/VisitGuide";
 import { OwnerIntro } from "@/components/rental-life/OwnerIntro";
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
@@ -211,6 +212,7 @@ function MyrLanding() {
             location={search.where || (city && city !== "Jaipur" ? city : "")}
             modal={!!filters}
           />
+          <VisitGuide />
           <OwnerIntro />
           <Stories />
           <Journey />

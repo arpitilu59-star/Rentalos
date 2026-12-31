@@ -1,0 +1,74 @@
+/* Live workspace colour follows the website's clock. Form, status and chart semantics stay intact. */
+html[data-ros-workspace] {
+  --background: #fff6e9;
+  --foreground: #222239;
+  --card: #fffdf9;
+  --card-foreground: var(--foreground);
+  --primary: #803340;
+  --primary-foreground: white;
+  --muted-foreground: #655258;
+  --accent: #f3e6d9;
+  --muted: #f6eee7;
+  --border: #e3d8cb;
+  --input: var(--border);
+  --ring: var(--primary);
+  --accent-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  color-scheme: light;
+  --room-wall: url("/season27/afterDay.webp");
+}
+html[data-ros-workspace="night"] {
+  --background: #071535;
+  --foreground: #fff9ec;
+  --card: #122444;
+  --primary: #ffe1a0;
+  --primary-foreground: #101e34;
+  --muted-foreground: #c3d3ec;
+  --border: #344969;
+  --muted: #1e3453;
+  --accent: #243957;
+  --room-wall: url("/season27/afterNight.webp");
+  color-scheme: dark;
+}
+html[data-ros-workspace] .rental-portal .portal-hero::before {
+  background:
+    linear-gradient(100deg, #081936f5, #0c1e39ce 40%, #0c1e3911 83%),
+    var(--room-wall) center 54% / cover;
+}
+html[data-ros-workspace] .rental-portal :is(.portal-hero em, .portal-tag) {
+  color: #ffe1a0;
+}
+html[data-ros-workspace] .rental-portal .room-insights {
+  background: linear-gradient(118deg, #0c1f40, #24466b);
+}
+html[data-ros-workspace] .rental-portal .portal-hero .portal-link:first-child {
+  background: #ffe1a0;
+  color: #0c1f40;
+}
+@media (max-width: 700px) {
+  html[data-ros-workspace] {
+    --room-wall: url("/season27/afterDay-sm.webp");
+  }
+  html[data-ros-workspace="night"] {
+    --room-wall: url("/season27/afterNight-sm.webp");
+  }
+  html[data-ros-workspace] .rental-portal .portal-hero::before {
+    background:
+      linear-gradient(90deg, #081936ed, #09173490),
+      var(--room-wall) 66% center/cover;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:is([data-ros-homes], [data-ros-workspace])
+    :is(.rental-life, .rental-portal)
+    :where(button:enabled, a[href], summary):active {
+    scale: 0.974;
+    transition: scale 95ms ease-out;
+  }
+}

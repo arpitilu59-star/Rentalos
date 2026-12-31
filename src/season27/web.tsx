@@ -16,6 +16,7 @@ import { useFilmSound } from "./sound";
 import { Weather } from "./weather";
 import scissors from "./scissors.svg?raw";
 import "./winter.css";
+import "./workspace.css";
 
 // Installed before body parsing. Independent timeout also lifts the opaque fallback when hydration fails.
 export const firstPaint = DECORATE
@@ -45,6 +46,25 @@ export function Season({ children }: { children: ReactNode }) {
       path,
     );
   const [p, set] = useState(initial);
+  const [theme, setTheme] = useState<string | null>(null);
+  useLayoutEffect(() => {
+    if (!dashboard) return;
+    const read = () => {
+      try {
+        setTheme(window.localStorage.getItem("theme"));
+      } catch {
+        setTheme(null);
+      }
+    };
+    read();
+    window.addEventListener("rentalos-theme", read);
+    window.addEventListener("storage", read);
+    return () => {
+      window.removeEventListener("rentalos-theme", read);
+      window.removeEventListener("storage", read);
+    };
+  }, [dashboard]);
+  const night = theme === "dark" || (theme !== "light" && !p.day);
   useLayoutEffect(() => {
     const html = document.documentElement;
     if (!visible && !dashboard) {
@@ -98,22 +118,31 @@ export function Season({ children }: { children: ReactNode }) {
   }, [visible, dashboard, path]);
   useLayoutEffect(() => {
     const root = document.documentElement;
+    if (dashboard && p.regional) {
+      root.dataset.rosWorkspace = night ? "night" : "day";
+      return () => {
+        delete root.dataset.rosWorkspace;
+      };
+    }
     if (!visible || !p.active) return;
     root.dataset.rosPalette = p.day ? "day" : "night";
-    if (p.winter) root.dataset.rosWinter = "on";
+    if (p.winter && !p.regional) root.dataset.rosWinter = "on";
     if (p.regional) root.dataset.rosHomes = "on";
     return () => {
       delete root.dataset.rosPalette;
       delete root.dataset.rosWinter;
       delete root.dataset.rosHomes;
     };
-  }, [visible, p]);
+  }, [visible, dashboard, p, night]);
   return (
     <Context.Provider value={p}>
       {children}
       {dashboard &&
         p.winter &&
-        createPortal(<Weather night={!p.day} moment={null} quiet />, document.body)}
+        createPortal(
+          <Weather night={night} moment={null} interactive={p.regional} quiet />,
+          document.body,
+        )}
       {visible && p.winter && <Atmosphere landing={path === "/"} />}
     </Context.Provider>
   );
@@ -200,7 +229,11 @@ function Atmosphere({ landing }: { landing: boolean }) {
           </div>
         </div>
       )}
-      <Weather night={!p.day} moment={landing ? moment : null} />
+      <Weather
+        night={!p.day}
+        moment={landing ? moment : null}
+        interactive={p.regional && !moment}
+      />
     </>,
     document.body,
   );
@@ -400,7 +433,7 @@ function Stage({ start }: { start?: number }) {
           <img alt="" src="/season27/roof.webp" />
           RentalOS
         </div>
-        <small>01 JANUARY 2027　✦　MIDNIGHT IST</small>
+        <small>01 JANUARY 2027&#x3000;✦&#x3000;MIDNIGHT IST</small>
       </div>
       <div className="ros-band">
         {[0, 1].map((side) => (

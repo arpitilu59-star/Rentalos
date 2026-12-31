@@ -193,7 +193,7 @@ export function Roommates() {
     <section className="wrap roommates reveal" id="roommates">
       <div className="scene">
         <div
-          aria-label="Two flatmates talking over chai at home"
+          aria-label="Friends spending time together"
           className="picture friends"
           role="img"
         ></div>
@@ -496,7 +496,7 @@ export function Footer() {
           <a href="tel:+919252199283">+91 92521 99283</a>
         </div>
         <p>
-          © RentalOS · The interiors in our guides are illustrations. Property cards show media from
+          © RentalOS · Guide photos are examples. Property cards show media from
           the listing.
         </p>
       </div>
