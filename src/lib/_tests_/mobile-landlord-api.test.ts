@@ -599,6 +599,7 @@ describe("meter analysis, KYC submit, inquiries", () => {
       mode: "created",
     });
     expect(db.myr_verifications[0].status).toBe("pending");
+    await expect(kycSubmit(ME, { field: "id_doc_path", path: good })).rejects.toThrow("48 hours");
     await expect(
       kycSubmit(ME, { field: "selfie_path", path: `${ME}/landlord-selfie_path-12345678-bbbb.png` }),
     ).resolves.toMatchObject({ mode: "updated" });
@@ -822,7 +823,7 @@ describe("receipt email + tenant verification requests", () => {
     await expect(createOwnVerification(ME, base)).resolves.toHaveProperty("id");
     expect(db.verification_documents).toHaveLength(1);
     db.verifications[0].status = "pending";
-    await expect(createOwnVerification(ME, base)).rejects.toThrow(/review mein/);
+    await expect(createOwnVerification(ME, base)).rejects.toThrow(/48 hours/);
   });
 });
 

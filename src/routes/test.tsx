@@ -63,17 +63,17 @@ function TestApps() {
           </p>
         </div>
         <div className="mb-5 rounded-2xl border border-[#d2b575] bg-[#fff5dd] p-5 leading-relaxed">
-          <strong>{t("Already an internal tester?", "पहले से आंतरिक परीक्षक हैं?")}</strong>
+          <strong>{t("Closed testing is live", "सीमित परीक्षण शुरू हो गया है")}</strong>
           <p>
             {t(
-              "Internal testing has ended. Keep your Play Store app installed. Once the closed test is available, join each app separately below. Stay enrolled for at least 14 consecutive days and try the apps regularly.",
-              "आंतरिक परीक्षण समाप्त हो गया है। प्ले स्टोर से इंस्टॉल किया गया ऐप न हटाएँ। सीमित परीक्षण शुरू होने पर नीचे दोनों ऐप के लिए अलग-अलग शामिल हों। कम से कम 14 दिन लगातार जुड़े रहें और नियमित रूप से ऐप आज़माएँ।",
+              "Internal testing has ended. Keep your Play Store app installed. Join each app separately below, then install or update it through Google Play. Stay enrolled for at least 14 consecutive days and try the apps regularly.",
+              "आंतरिक परीक्षण समाप्त हो गया है। प्ले स्टोर से इंस्टॉल किया गया ऐप न हटाएँ। नीचे हर ऐप के परीक्षण में अलग-अलग शामिल हों, फिर प्ले स्टोर से ऐप इंस्टॉल या अपडेट करें। कम से कम 14 दिन लगातार जुड़े रहें और नियमित रूप से ऐप आज़माएँ।",
             )}
           </p>
           <p>
             {t(
-              "Before Google approves the release, the invitation may show “App not available”.",
-              "गूगल की मंज़ूरी से पहले आमंत्रण पर “App not available” दिख सकता है।",
+              "If Google Play still lists you as an internal tester, leave that test first. Only invited accounts in India can join.",
+              "यदि प्ले स्टोर पर अब भी आंतरिक परीक्षक दिख रहा है तो पहले वह परीक्षण छोड़ें। केवल भारत में आमंत्रित खाते शामिल हो सकते हैं।",
             )}
           </p>
         </div>

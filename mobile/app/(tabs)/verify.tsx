@@ -1,6 +1,7 @@
+import { reviewTime } from "@/lib/review-time";
 import { activeLocale } from "@/lib/current-language";
 import {router} from "expo-router";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Image, ScrollView, View } from "react-native";
 import { Text } from "@/components/Text";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -32,11 +33,17 @@ export default function Verify() {
       if (r.assets[0].base64.length > 4 * 1024 * 1024) { setErr("Photo 3 MB se badi hai. Chhoti photo chunen."); return; }
       setImg({ uri: r.assets[0].uri, b64: r.assets[0].base64 }); setErr(null); }
   };
+  const sending = useRef(false);
   const up = useMutation({
     mutationFn: () => api("kyc/upload", { doc_type: type, image_base64: img!.b64, mime: "image/jpeg" }),
-    onSuccess: () => { void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); setImg(null); qc.invalidateQueries({ queryKey: ["kyc"] }); qc.invalidateQueries({ queryKey: ["home"] }); },
+    onSuccess: () => { void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); setImg(null); qc.invalidateQueries({ queryKey: ["home"] }); },
+    onSettled: async () => {
+      await qc.invalidateQueries({ queryKey: ["kyc"] });
+      sending.current = false;
+    },
   });
   const d = q.data;
+  const pending = d?.docs.some(x => x.status === "pending" && x.doc_type !== "photo");
   const col = (s: string) => (s === "verified" ? c.primary : s === "rejected" ? c.danger : c.warn);
 
   return (
@@ -46,15 +53,15 @@ export default function Verify() {
       <Card style={{ backgroundColor: d?.verified ? c.soft : c.card, flexDirection: "row", gap: 12, alignItems: "center" }}>
         <Ionicons name={d?.verified ? "shield-checkmark" : "shield-outline"} size={40} color={d?.verified ? c.primary : c.muted} />
         <View style={{ flex: 1 }}>
-          <Text style={{ color: c.text, fontWeight: "800", fontSize: 17 }}>{d?.verified ? "Verified tenant ✔" : "Abhi verified nahi"}</Text>
-          <Text style={{ color: c.muted, marginTop: 2 }}>{d?.verified ? "Owners ko aapke naam ke saath Verified badge dikhta hai." : "Ek ID ki photo upload karein. RentalOS team review karegi aur status yahin dikhega."}</Text>
+          <Text style={{ color: c.text, fontWeight: "800", fontSize: 17 }}>{d?.verified ? "Verified tenant ✔" : pending ? "Pending verification" : "Abhi verified nahi"}</Text>
+          <Text style={{ color: c.muted, marginTop: 2 }}>{d?.verified ? "Owners ko aapke naam ke saath Verified badge dikhta hai." : pending ? reviewTime() : "Ek ID ki photo upload karein. RentalOS team review karegi aur status yahin dikhega."}</Text>
         </View>
       </Card>
 
-      {!d?.verified && (
+      {d && !q.isError && !d.verified && !pending && (
         <Card style={{ gap: 12 }}>
           <Text style={{ color: c.text, fontWeight: "800" }}>Document upload karein</Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 8 }}>{TYPES.map(([k, l]) => <Chip key={k} label={l} active={type === k} onPress={() => setType(k)} />)}</View>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 8 }}>{TYPES.map(([k, l]) => <Chip key={k} label={l} active={type === k} onPress={() => { if (!sending.current) { setImg(null); setType(k); } }} />)}</View>
           <View style={{ flexDirection: "row", gap: 8 }}>
             <Button kind="ghost" title="📷 Camera" style={{ flex: 1 }} onPress={() => pick(true)} />
             <Button kind="ghost" title="🖼 Gallery" style={{ flex: 1 }} onPress={() => pick(false)} />
@@ -62,7 +69,7 @@ export default function Verify() {
           {img && <Image source={{ uri: img.uri }} style={{ height: 190, borderRadius: 12, backgroundColor: c.soft }} resizeMode="contain" />}
           <Text style={{ color: c.muted, fontSize: 12 }}>Maximum 3 MB. Photo saaf ho, poora document dikhe aur naam padha jaaye. Aapki file private rehti hai — sirf Rentalos admin dekhta hai.</Text>
           <ErrorText error={err ?? up.error} />
-          <Button title="Upload karein" busy={up.isPending} disabled={!img || !!d?.docs.some(x => x.doc_type === type && x.status === "pending")} onPress={() => { setErr(null); up.mutate(); }} />
+          <Button title="Upload karein" busy={up.isPending} disabled={!img || !!d?.docs.some(x => x.doc_type === type && x.status === "pending")} onPress={() => { if (!sending.current) { sending.current = true; setErr(null); up.mutate(); } }} />
         </Card>
       )}
 
@@ -74,6 +81,7 @@ export default function Verify() {
             <Text style={{ color: col(x.status), fontWeight: "800", textTransform: "capitalize" }}>{x.status === "pending" ? "Review me" : x.status}</Text>
           </View>
           <Text style={{ color: c.muted, fontSize: 12 }}>{new Date(x.created_at).toLocaleDateString(activeLocale())}</Text>
+          {x.status === "pending" && x.doc_type === "photo" && <Text style={{ color: c.text }}>{reviewTime()}</Text>}
           {x.status === "rejected" && x.admin_note ? <Text style={{ color: c.danger }}>Reason: {x.admin_note}. Dobara upload karein.</Text> : null}
         </Card>
       ))}

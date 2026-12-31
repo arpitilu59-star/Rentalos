@@ -1,3 +1,4 @@
+import { reviewTime } from "./review-time";
 /* eslint-disable @typescript-eslint/no-explicit-any -- joined rows from the service client */
 /**
  * Tenant features of the mobile app (/api/app/*): booking with terms, bills + UPI payment proof,
@@ -550,8 +551,9 @@ export async function kycUpload(me: string, body: Record<string, unknown>) {
   const { error } = await a.rpc("register_tenant_document",{_user:me,_type:type,_path:path});
   if (error) {
     // Remove only after a definite database rejection. A network timeout may follow a commit.
-    if (error.code === "P0001") {
+    if (error.code === "P0001" || error.code === "23505") {
       await storage.remove([path]);
+      if (error.code === "23505" || error.message.includes("waiting for review")) throw new Error(reviewTime);
       throw new Error(error.message);
     }
     throw new Error("Could not confirm submission. Refresh your documents before retrying.");

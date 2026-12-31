@@ -1,3 +1,4 @@
+import { reviewTime } from "@/lib/review-time";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -144,7 +145,13 @@ export function VerificationUploader() {
         file,
         existing: records,
       });
-      if (!res.ok) return patch(slot.field, { error: res.error, retry: file });
+      if (!res.ok) {
+        if (res.error === reviewTime) await load();
+        return patch(slot.field, {
+          error: res.error,
+          retry: res.error === reviewTime ? null : file,
+        });
+      }
       patch(slot.field, { picked: null });
       await load(); // re-read so the UI reflects what is actually saved
     } catch (e) {
@@ -191,6 +198,7 @@ export function VerificationUploader() {
           const path = record?.[slot.field] ?? null;
           const st = state[slot.field];
           const busy = !!st?.busy;
+          const waiting = !!path && record?.status === "pending";
           return (
             <div key={slot.field} className="rounded-2xl border border-border bg-card p-5">
               <div className="flex items-start justify-between gap-2">
@@ -212,19 +220,25 @@ export function VerificationUploader() {
                 </p>
               )}
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => inputs.current[slot.field]?.click()}
-                  className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 text-xs text-primary-foreground disabled:opacity-60"
-                >
-                  {busy ? (
-                    <Loader2 className="size-3 animate-spin" />
-                  ) : (
-                    <Upload className="size-3" />
-                  )}
-                  {busy ? "Uploading…" : path ? "Replace" : "Upload"}
-                </button>
+                {waiting ? (
+                  <p role="status" className="text-sm">
+                    {reviewTime}
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy || !!loadError}
+                    onClick={() => inputs.current[slot.field]?.click()}
+                    className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 text-xs text-primary-foreground disabled:opacity-60"
+                  >
+                    {busy ? (
+                      <Loader2 className="size-3 animate-spin" />
+                    ) : (
+                      <Upload className="size-3" />
+                    )}
+                    {busy ? "Uploading…" : path ? "Replace" : "Upload"}
+                  </button>
+                )}
                 {path && !busy && (
                   <button
                     type="button"
@@ -234,7 +248,7 @@ export function VerificationUploader() {
                     <Eye className="size-3" /> View
                   </button>
                 )}
-                {st?.retry && !busy && (
+                {st?.retry && !waiting && !busy && (
                   <button
                     type="button"
                     onClick={() => void upload(slot, st.retry!)}

@@ -10,7 +10,11 @@ import { Button, Card, Empty, ErrorText } from "@/components/ui";
 import { Choice, Field, Pill } from "@/lib/ui2";
 import { useColors, dmy } from "@/theme";
 
+import { reviewTime } from "@/lib/review-time";
+
 type Item = {
+  tenant_id: string | null;
+  property_id: string | null;
   id: string;
   kind: string;
   status: string;
@@ -56,6 +60,8 @@ export default function TenantVerify() {
   const [docs, setDocs] = useState<Array<{ doc_type: string; storage_path: string }>>([]);
   const [type, setType] = useState<string | null>(null);
 
+  const waiting = target && list.data?.items.some(v => v.kind === kind && v.status === "pending" &&
+    (kind === "tenant" ? v.tenant_id : v.property_id) === target);
   const addDoc = useMutation({
     mutationFn: async () => {
       if (!type) throw new Error("Pehle document ka type chunein.");
@@ -96,7 +102,7 @@ export default function TenantVerify() {
       setNotes("");
       setTarget(null);
       qc.invalidateQueries({ queryKey: ["own-verifications"] });
-      showAlert("Bhej diya", "Rentalos team review karegi.");
+      showAlert("Pending verification", reviewTime());
     },
   });
   const targets: Array<[string, string]> =
@@ -133,7 +139,7 @@ export default function TenantVerify() {
         required
         value={target}
         options={targets}
-        onChange={setTarget}
+        onChange={(next) => { if (target !== next) setDocs([]); setTarget(next); }}
       />
       <Choice
         label="Document type"
@@ -145,7 +151,7 @@ export default function TenantVerify() {
         kind="ghost"
         title="📎 Photo chunein aur jodein"
         busy={addDoc.isPending}
-        disabled={!type}
+        disabled={!type || !target || !!waiting || !list.data || submit.isPending}
         onPress={() => addDoc.mutate()}
       />
       {docs.map((d, i) => (
@@ -160,11 +166,12 @@ export default function TenantVerify() {
         multiline
         maxLength={2000}
       />
-      <ErrorText error={addDoc.error ?? submit.error} />
+      {waiting && <Text style={{ color: c.text }}>{reviewTime()}</Text>}
+      <ErrorText error={addDoc.error ?? submit.error ?? list.error} />
       <Button
         title="Review ke liye bhejein"
         busy={submit.isPending}
-        disabled={!target || !docs.length}
+        disabled={!target || !docs.length || !!waiting || !list.data || addDoc.isPending}
         onPress={() => submit.mutate()}
       />
       <Text style={{ color: c.text, fontSize: 16, fontWeight: "800", marginTop: 4 }}>
@@ -182,6 +189,7 @@ export default function TenantVerify() {
           <Text style={{ color: c.muted, fontSize: 12 }}>
             {dmy(v.created_at)} · {v.verification_documents.length} doc
           </Text>
+          {v.status === "pending" && <Text style={{ color: c.muted }}>{reviewTime()}</Text>}
           {v.rejection_reason ? (
             <Text style={{ color: c.danger, fontSize: 12 }}>Wajah: {v.rejection_reason}</Text>
           ) : null}

@@ -3,6 +3,7 @@ import {UpdateButton} from "@/components/AppUpdate";
 import { signOutFromDevice } from "@/lib/push";
 import { WhatsAppProfile } from "@/components/WhatsAppProfile";
 import {ProfileEmail} from "@/components/ProfileEmail";
+import { reviewTime } from "@/lib/review-time";
 import React, { useEffect, useState } from "react";
 import { Alert, Linking, ScrollView, Switch, View } from "react-native";
 import { showAlert } from "@/lib/localized-alert";
@@ -119,7 +120,7 @@ export default function Profile() {
           <Text style={{color:c.text,fontWeight:"700"}}>Document verification</Text>
           <ErrorText error={docs.error} />
           {docs.data && <Text style={{color:c.muted}}>{docs.data.verified ? "Verified" :
-            docs.data.docs.some(doc=>doc.status==="pending") ? "Pending verification" :
+            docs.data.docs.some(doc=>doc.status==="pending") ? reviewTime() :
             docs.data.docs.length ? "Review your documents" : "No documents uploaded yet."}</Text>}
           <Button kind="ghost" title={docs.data?.docs.length ? "View documents" : "Verify identity with a document"} onPress={() => router.push("/(tabs)/verify")} />
           <Button kind="ghost" title="Documents & receipts" onPress={() => router.push("/documents")} />

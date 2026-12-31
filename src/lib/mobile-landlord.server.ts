@@ -1,3 +1,4 @@
+import { reviewTime } from "./review-time";
 import { addressParts, addressIssue, pgRent } from "./property-types";
 import {proofPhotos} from "./proof-photos.server";
 import { propertyPayload, propertyIssue, nonResidential, fullHome, homeSize } from "./property-types";
@@ -2371,6 +2372,7 @@ export async function kycSubmit(me: string, body: Record<string, unknown>) {
   const list = (rows ?? []) as any[];
   const pending = list.find((r) => r.status === "pending");
   if (pending) {
+    if (pending[field]) throw new Error(reviewTime);
     const { error } = await a
       .from("myr_verifications")
       .update({ [field]: path })
@@ -2386,6 +2388,7 @@ export async function kycSubmit(me: string, body: Record<string, unknown>) {
   const { error } = await a
     .from("myr_verifications")
     .insert({ user_id: me, kind, status: "pending", ...carry, [field]: path });
+  if (error?.code === "23505") throw new Error(reviewTime);
   if (error) throw new Error(cleanDb(error.message));
   return { ok: true, mode: "created" };
 }
@@ -2745,7 +2748,7 @@ export async function ownVerifications(me: string) {
   const { data } = await a
     .from("verifications")
     .select(
-      "id, kind, status, notes, rejection_reason, created_at, tenants(name), properties(name), verification_documents(doc_type)",
+      "id, kind, tenant_id, property_id, status, notes, rejection_reason, created_at, tenants(name), properties(name), verification_documents(doc_type)",
     )
     .eq("owner_id", me)
     .order("created_at", { ascending: false })
@@ -2797,12 +2800,13 @@ export async function createOwnVerification(me: string, body: Record<string, unk
     .eq("status", "pending");
   dup = kind === "tenant" ? dup.eq("tenant_id", tenant_id) : dup.eq("property_id", property_id);
   const { data: existing } = await dup.limit(1);
-  if ((existing ?? []).length) throw new Error("Iske liye request pehle se review mein hai.");
+  if ((existing ?? []).length) throw new Error(reviewTime);
   const { data: v, error } = await a
     .from("verifications")
     .insert({ kind, tenant_id, property_id, owner_id: me, notes: str(body.notes, 2000) || null })
     .select("id")
     .single();
+  if (error?.code === "23505") throw new Error(reviewTime);
   if (error) throw new Error(cleanDb(error.message));
   const { error: e2 } = await a
     .from("verification_documents")

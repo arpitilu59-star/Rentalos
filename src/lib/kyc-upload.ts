@@ -6,6 +6,7 @@
  * If saving the record fails, the just-uploaded object is removed so we
  * never leave an orphan file that no record points at.
  */
+import { reviewTime } from "./review-time";
 export const KYC_BUCKET = "myr-kyc";
 export const KYC_MAX_BYTES = 5 * 1024 * 1024;
 export const KYC_MIME_TO_EXT: Record<string, string> = {
@@ -126,6 +127,9 @@ export type SubmitResult =
  *   previous (decided) record is preserved untouched for audit.
  */
 export async function submitKycDocument(a: SubmitArgs): Promise<SubmitResult> {
+  if (a.existing.some(r => r.kind === a.kind && r.status === "pending" && r[a.field])) {
+    return { ok: false, error: reviewTime };
+  }
   const invalid = validateKycFile(a.file, a.field);
   if (invalid) return { ok: false, error: invalid };
 
@@ -172,6 +176,7 @@ export async function submitKycDocument(a: SubmitArgs): Promise<SubmitResult> {
     } catch {
       /* best effort */
     }
+    if (/48 hours|one_pending_kyc/.test(dbError.message)) return { ok: false, error: reviewTime };
     return {
       ok: false,
       error: `The file uploaded but we couldn't save it: ${friendlyUploadError(dbError).replace(/^Upload failed: /, "")}. Please retry.`,

@@ -3,7 +3,9 @@ import { clock } from "./clock";
 export function Weather({
   night,
   moment,
+  quiet = false,
 }: {
+  quiet?: boolean;
   night: boolean;
   moment: { kind: "welcome" | "live"; start: number } | null;
 }) {
@@ -28,17 +30,21 @@ export function Weather({
     resize();
     const crystal = new Image();
     crystal.src = "/season27/crystal.png";
-    const flakes = Array.from({ length: w < 600 ? 46 : 96 }, (_, i) => ({
-      x:
-        i % 7 === 0
-          ? [0.031, 0.83, 0.97, 0.34, 0.72, 0.045, 0.56, 0.91, 0.19, 0.64, 0.98, 0.028, 0.48, 0.78][
-              i / 7
-            ]
-          : Math.random(),
-      y: Math.random(),
-      r: 0.7 + Math.random() * 1.6,
-      v: 12 + Math.random() * 17,
-    }));
+    const flakes = Array.from(
+      { length: quiet ? (w < 600 ? 18 : 36) : w < 600 ? 46 : 96 },
+      (_, i) => ({
+        x:
+          i % 7 === 0
+            ? [
+                0.031, 0.83, 0.97, 0.34, 0.72, 0.045, 0.56, 0.91, 0.19, 0.64, 0.98, 0.028, 0.48,
+                0.78,
+              ][i / 7]
+            : Math.random(),
+        y: Math.random(),
+        r: 0.7 + Math.random() * 1.6,
+        v: 12 + Math.random() * 17,
+      }),
+    );
     const foil = ["#ffe7a0", "#fffdf2", "#ff747e", "#80e2fa", "#ffb644", "#f69bd7", "#a5f9d7"];
     // Normalized paths survive a resize. No particles are allocated on ordinary visits.
     const pop = Array.from({ length: !moment ? 0 : w < 600 ? 208 : 384 }, (_, i) => ({
@@ -55,7 +61,7 @@ export function Weather({
       if (at - last < (moment ? 24 : 41)) return;
       last = at;
       c.clearRect(0, 0, w, h);
-      const t = at / 1000;
+      const t = at / (quiet ? 1800 : 1000);
       flakes.forEach(({ x, y, r, v }, i) => {
         const a = w * x + Math.sin(t * 0.57 + i) * 13,
           b = ((h * y + t * v) % (h + 60)) - 30;
@@ -85,6 +91,7 @@ export function Weather({
           c.fill();
         }
       });
+      if (quiet) return;
       // Comets and glints share the snowfall canvas and its pause/reduce lifecycle.
       function shine(x: number, y: number, r: number, a: number) {
         c.globalAlpha = a;
@@ -245,6 +252,13 @@ export function Weather({
       reduce.removeEventListener("change", resume);
       document.removeEventListener("visibilitychange", resume);
     };
-  }, [night, moment]);
-  return <canvas className="ros-weather" ref={ref} aria-hidden="true" />;
+  }, [night, moment, quiet]);
+  return (
+    <canvas
+      className="ros-weather"
+      style={quiet ? { opacity: 0.55, zIndex: 20 } : undefined}
+      ref={ref}
+      aria-hidden="true"
+    />
+  );
 }

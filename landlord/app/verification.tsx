@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import { reviewTime } from "@/lib/review-time";
+import React, { useRef, useState } from "react";
 import * as ImagePicker from "expo-image-picker";
 import { showAlert } from "@/lib/localized-alert";
 import { useRouter } from "expo-router";
@@ -76,6 +77,7 @@ function Documents() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["kyc"], queryFn: () => api<Kyc>("l/kyc") });
   const [busy, setBusy] = useState<string | null>(null);
+  const sending = useRef(false);
   const up = useMutation({
     mutationFn: async (s: (typeof SLOTS)[number]) => {
       const perm = s.camera
@@ -103,9 +105,10 @@ function Documents() {
       await api("l/kyc/submit", { field: s.field, path });
     },
     onMutate: (s) => setBusy(s.field),
-    onSettled: () => {
+    onSettled: async () => {
+      await qc.invalidateQueries({ queryKey: ["kyc"] });
+      sending.current = false;
       setBusy(null);
-      qc.invalidateQueries({ queryKey: ["kyc"] });
       qc.invalidateQueries({ queryKey: ["verification"] });
     },
     onError: (e) => showAlert("Upload", (e as Error).message),
@@ -144,13 +147,17 @@ function Documents() {
             {has && r?.status === "rejected" && r.rejection_reason ? (
               <Text style={{ color: c.danger, fontSize: 12 }}>Wajah: {r.rejection_reason}</Text>
             ) : null}
+            {has && r?.status === "pending" ? (
+              <Text accessibilityLiveRegion="polite" style={{ color: c.text }}>{reviewTime()}</Text>
+            ) : (
             <Button
               kind="ghost"
+              disabled={!q.data || q.isError || !!busy}
               title={has ? "Dobara upload karein" : s.camera ? "📷 Selfie lein" : "Photo chunein"}
               busy={busy === s.field}
-              onPress={() => up.mutate(s)}
+              onPress={() => { if (!sending.current) { sending.current = true; up.mutate(s); } }}
               style={{ paddingVertical: 9 }}
-            />
+            />)}
           </Card>
         );
       })}

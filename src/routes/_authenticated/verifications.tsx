@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { reviewTime } from "@/lib/review-time";
+import { useState, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AppShell } from "@/components/AppShell";
@@ -40,6 +41,23 @@ function VerificationsPage() {
   const list = useQuery({ queryKey: ["verifications"], queryFn: () => fetchList() });
 
   const [kind, setKind] = useState<"tenant" | "property">("tenant");
+  const sending = useRef(false);
+  const targets = useQuery({
+    queryKey: ["verification-targets", kind],
+    queryFn: async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) throw new Error("Please sign in again.");
+      const { data, error } = await supabase
+        .from(kind === "tenant" ? "tenants" : "properties")
+        .select("id, name")
+        .eq("owner_id", user.id)
+        .order("name");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
   const [tenantId, setTenantId] = useState("");
   const [propertyId, setPropertyId] = useState("");
   const [notes, setNotes] = useState("");
@@ -70,7 +88,18 @@ function VerificationsPage() {
     }
   };
 
+  const target = (kind === "tenant" ? tenantId : propertyId).trim().toLowerCase();
+  const waiting =
+    !!target &&
+    list.data?.items.some(
+      (v) =>
+        v.kind === kind &&
+        v.status === "pending" &&
+        (kind === "tenant" ? v.tenant_id : v.property_id) === target,
+    );
   const submit = async () => {
+    if (sending.current || busy || uploading || waiting || !target || !docs.length) return;
+    sending.current = true;
     setBusy(true);
     setErr(null);
     try {
@@ -91,6 +120,7 @@ function VerificationsPage() {
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Failed");
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   };
@@ -114,28 +144,47 @@ function VerificationsPage() {
             {(["tenant", "property"] as const).map((k) => (
               <button
                 key={k}
-                onClick={() => setKind(k)}
+                disabled={busy || uploading}
+                onClick={() => {
+                  if (kind !== k) {
+                    setDocs([]);
+                    setKind(k);
+                    setErr(null);
+                    setNotes("");
+                  }
+                }}
                 className={`px-3 py-2 rounded-lg border text-sm capitalize ${kind === k ? "bg-primary text-primary-foreground border-primary" : "bg-background border-border"}`}
               >
                 {k}
               </button>
             ))}
           </div>
-          {kind === "tenant" && (
-            <input
-              value={tenantId}
-              onChange={(e) => setTenantId(e.target.value)}
-              placeholder="Tenant ID (UUID)"
-              className="w-full px-3 py-2 rounded-lg bg-background border border-input text-sm font-mono"
-            />
-          )}
-          {kind === "property" && (
-            <input
-              value={propertyId}
-              onChange={(e) => setPropertyId(e.target.value)}
-              placeholder="Property ID (UUID)"
-              className="w-full px-3 py-2 rounded-lg bg-background border border-input text-sm font-mono"
-            />
+          <label className="block text-sm">
+            {kind === "tenant" ? "Tenant" : "Property"}
+            <select
+              className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2"
+              value={target}
+              disabled={busy || uploading || !targets.data}
+              onChange={(e) => {
+                setDocs([]);
+                setNotes("");
+                setErr(null);
+                (kind === "tenant" ? setTenantId : setPropertyId)(e.target.value);
+              }}
+            >
+              <option value="">Select a {kind}</option>
+              {targets.data?.map((row) => (
+                <option key={row.id} value={row.id}>
+                  {row.name} · {row.id.slice(-6)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {targets.error && (
+            <p role="alert">
+              Could not load your records.{" "}
+              <button onClick={() => void targets.refetch()}>Retry</button>
+            </p>
           )}
           <textarea
             value={notes}
@@ -156,6 +205,7 @@ function VerificationsPage() {
               >
                 <Upload className="size-3.5" /> Upload {t.replace("_", " ")}
                 <input
+                  disabled={!target || waiting || uploading || busy || !list.data}
                   type="file"
                   accept="image/*,application/pdf"
                   onChange={(e) => upload(e, t)}
@@ -174,9 +224,10 @@ function VerificationsPage() {
             </div>
           )}
           {err && <p className="text-xs text-destructive">{err}</p>}
+          {waiting && <p role="status">{reviewTime}</p>}
           <button
             onClick={submit}
-            disabled={busy || uploading}
+            disabled={busy || uploading || waiting || !target || !docs.length || !list.data}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium disabled:opacity-60"
           >
             {(busy || uploading) && <Loader2 className="size-4 animate-spin" />} Submit verification
@@ -207,6 +258,7 @@ function VerificationsPage() {
                     {v.status}
                   </span>
                 </div>
+                {v.status === "pending" && <p className="mt-2 text-sm">{reviewTime}</p>}
                 {v.notes && <div className="text-xs text-muted-foreground mt-1">{v.notes}</div>}
                 {v.rejection_reason && (
                   <div className="text-xs text-destructive mt-1">Reason: {v.rejection_reason}</div>

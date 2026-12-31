@@ -34,11 +34,20 @@ const isPublic = (path: string) =>
   );
 export function Season({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const ownerArea = useRouterState({
+    select: (s) => s.matches.some((m) => m.routeId === "/_authenticated"),
+  });
   const visible = isPublic(path);
+  const dashboard =
+    !visible &&
+    (ownerArea || /^\/(tenant|myr)(?:\/|$)/.test(path)) &&
+    !/(?:^|\/)(?:login|onboard|onboarding|verify-identity|payment|payments|roommate-chat|messages|checkout|admin)(?:\/|$)/.test(
+      path,
+    );
   const [p, set] = useState(initial);
   useLayoutEffect(() => {
     const html = document.documentElement;
-    if (!visible) {
+    if (!visible && !dashboard) {
       html.removeAttribute("data-veil");
       return;
     }
@@ -86,7 +95,7 @@ export function Season({ children }: { children: ReactNode }) {
       window.removeEventListener("focus", resume);
       document.removeEventListener("visibilitychange", resume);
     };
-  }, [visible, path]);
+  }, [visible, dashboard, path]);
   useLayoutEffect(() => {
     const root = document.documentElement;
     if (!visible || !p.active) return;
@@ -102,6 +111,9 @@ export function Season({ children }: { children: ReactNode }) {
   return (
     <Context.Provider value={p}>
       {children}
+      {dashboard &&
+        p.winter &&
+        createPortal(<Weather night={!p.day} moment={null} quiet />, document.body)}
       {visible && p.winter && <Atmosphere landing={path === "/"} />}
     </Context.Provider>
   );

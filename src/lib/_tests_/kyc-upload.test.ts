@@ -73,6 +73,12 @@ describe("submitKycDocument", () => {
     uuid: "z",
   };
 
+  it("keeps an existing pending attachment and skips a second storage upload", async () => {
+    const d = deps();
+    const result = await submitKycDocument({ ...base, ...d.as, existing: [rec({ id_doc_path: "u1/id.jpg" })] });
+    expect(result).toEqual({ ok: false, error: expect.stringContaining("48 hours") });
+    expect(d.storage.upload).not.toHaveBeenCalled();
+  });
   it("no record yet -> uploads then INSERTS a pending record", async () => {
     const d = deps();
     const r = await submitKycDocument({ ...base, ...d.as, existing: [] });

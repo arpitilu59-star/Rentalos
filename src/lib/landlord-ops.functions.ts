@@ -1,3 +1,4 @@
+import { reviewTime } from "./review-time";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -23,6 +24,15 @@ export const createVerification = createServerFn({ method: "POST" })
   .inputValidator((d) => CreateVerificationInput.parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
+    if (data.kind !== "landlord") {
+      const tenant = data.kind === "tenant";
+      const id = tenant ? data.tenant_id : data.property_id;
+      if (!id || !data.documents.length) throw new Error("Choose a record and attach a document.");
+      const { data: owned } = await supabase.from(tenant ? "tenants" : "properties")
+        .select("id").eq("owner_id",userId).eq("id",id).maybeSingle();
+      if (!owned || data.documents.some(d => !d.storage_path.startsWith(userId + "/") || d.storage_path.includes("..")))
+        throw new Error("Check your selection and uploaded files.");
+    }
     const { data: v, error } = await supabase
       .from("verifications")
       .insert({
@@ -35,6 +45,7 @@ export const createVerification = createServerFn({ method: "POST" })
       })
       .select()
       .single();
+    if (error?.code === "23505") throw new Error(reviewTime);
     if (error) throw new Error(error.message);
     if (data.documents.length > 0) {
       const rows = data.documents.map((d) => ({
