@@ -1,3 +1,6 @@
+import { RoomFlow } from "@/components/rental-life/RoomFlow";
+import { returning } from "@/components/rental-life/CardMotion";
+import { usePeriod } from "@/season27/web";
 import { VisitGuide } from "@/components/rental-life/VisitGuide";
 import { OwnerIntro } from "@/components/rental-life/OwnerIntro";
 import { useEffect, useRef, useState } from "react";
@@ -72,6 +75,7 @@ const formatINR = (n: number) =>
   }).format(n);
 
 function MyrLanding() {
+  const { regional } = usePeriod();
   const [user, setUser] = useState<string | null>(null);
   const [draft, setDraft] = useState(empty),
     [search, setSearch] = useState(empty);
@@ -115,7 +119,7 @@ function MyrLanding() {
           : supabase.from("rooms");
         let query = source
           .select(
-            "id, created_at, room_number, capacity, occupied_count, rent_amount, is_public, myr_available, myr_photos, properties!inner(name, property_type, myr_address, myr_city, city, myr_cover_photos, is_public_listing, verification_status)",
+            "id, created_at, room_number, capacity, occupied_count, rent_amount, myr_deposit, cleaning_amount, additional_charges, water_per_person, electricity_per_unit, is_public, myr_available, myr_photos, properties!inner(locality:location_details->>locality, listing_details, name, property_type, myr_address, myr_city, city, myr_cover_photos, is_public_listing, verification_status)",
           )
           .eq("is_public", true)
           .eq("myr_available", true);
@@ -193,6 +197,15 @@ function MyrLanding() {
     document.getElementById("homes")?.scrollIntoView({ block: "start" });
   };
   const [more, setMore] = useState(false);
+  const [from] = useState(() => typeof window === "undefined" ? undefined :
+    returning()?.filters as {draft:Search;search:Search;more:boolean;onlySaved:boolean}|undefined);
+  useEffect(() => {
+    if (!from) return;
+    setSearch(from.search);
+    setDraft(from.draft);
+    setMore(from.more);
+    setOnlySaved(from.onlySaved);
+  }, [from]);
   return (
     <>
       <div className="rental-life" id="top" ref={root}>
@@ -268,6 +281,11 @@ function MyrLanding() {
                     Try loading homes again
                   </button>
                 </div>
+              ) : entries.length && regional ? (
+                <RoomFlow rooms={entries.slice(0, more || onlySaved ? entries.length : 3)}
+                  filters={{ draft, search, more, onlySaved }}
+                  save={{ ids: saved.data, busy:save.isPending || (!!user && saved.isPending), toggle:id=>save.mutate(id) }}
+                />
               ) : entries.length ? (
                 entries.slice(0, more || onlySaved ? entries.length : 3).map((r, i) => {
                   const p = r.properties;

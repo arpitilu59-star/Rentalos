@@ -20,3 +20,10 @@ export const getAvailableRentalCities = createServerFn({ method: "GET" }).handle
   const { rankedCities } = await import("./city-cache.server");
   return rankedCities(await loadCityCounts()).map((row) => row.slug);
 });
+
+export const getPostcard = createServerFn({ method: "GET" })
+  .validator((d) => z.object({slug:z.string().max(60).regex(/^[a-z0-9-]+$/)}).parse(d))
+  .handler(async ({data})=>{
+    const {loadPostcard}=await import("./city-listing.server");
+    return loadPostcard(data.slug);
+  });

@@ -1,3 +1,5 @@
+import { RoomFlow } from "@/components/rental-life/RoomFlow";
+import { usePeriod } from "@/season27/web";
 import { SiteNavbar } from "@/components/SiteNavbar";
 import { LiveFeedCover } from "@/components/LiveFeedCover";
 import photos from "@/lib/city-photos.json";
@@ -71,6 +73,7 @@ export const Route = createFileRoute("/rooms-in/$city")({
 });
 
 function CityPage() {
+  const { regional } = usePeriod();
   const d = Route.useLoaderData();
   const about = cityAbout(d.city);
   const place = photos.find((p) => slugifyCity(p.city) === slugifyCity(d.city));
@@ -130,7 +133,10 @@ function CityPage() {
           </figcaption>
         </figure>}
         </section>
-        {d.rooms.length > 0 ? (
+        {regional && d.rooms.length ? (
+          <RoomFlow rooms={d.rooms.map(r=>({...r.costs, id:r.id, title:r.title, rent_amount:r.rent, myr_photos:[r.cover], properties:{name:r.title, locality:r.areaName, city:d.city,property_type:r.type,listing_details:{rent_basis:r.basis}}}))}
+            summary={room=><p className="text-center text-sm">{d.rooms.find(x=>x.id===room.id)?.amenities.join(" · ")}</p>} />
+        ) : d.rooms.length > 0 ? (
           <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {d.rooms.map((r,i) => (
               <Link

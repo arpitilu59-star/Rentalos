@@ -1,3 +1,5 @@
+import { ReviewDeck } from "./rental-life/Decks";
+import { usePeriod } from "@/season27/web";
 import { useState, useEffect, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -80,6 +82,7 @@ function Invitation({ form }: { form: SurveyForm }) {
 }
 
 export function Community({editorial=false}:{editorial?:boolean}={}) {
+  const { regional } = usePeriod();
   const anchor = useRef<HTMLElement>(null);
   const rail = useRef<HTMLDivElement>(null);
   function scroll(direction: number) {
@@ -140,11 +143,12 @@ export function Community({editorial=false}:{editorial?:boolean}={}) {
   const survey = useSurvey(undefined, near);
   const count = survey.data?.count;
   const form = survey.data?.form;
+  const deck=regional && !all && !q.isError && !!rows.length;
   if(editorial)return (
     <section id="reviews" ref={anchor} className="wrap block reviews reveal">
       <div className="heading"><h2>RentalOS <em>reviews.</em></h2>
         <div className="controls">
-          {rows.length>1 && !all && <>
+          {rows.length>1 && !all && !deck && <>
             <button className="outline" aria-label="Previous reviews" onClick={()=>scroll(-1)}>←</button>
             <button className="outline" aria-label="Next reviews" onClick={()=>scroll(1)}>→</button>
           </>}
@@ -152,13 +156,13 @@ export function Community({editorial=false}:{editorial?:boolean}={}) {
           {q.data?.googleUrl && <a className="text" href={q.data.googleUrl} target="_blank" rel="noreferrer">Review on Google</a>}
         </div>
       </div>
-      <div ref={rail} id="review-rail" role="region" aria-label="All RentalOS reviews" tabIndex={0} className={"trio"+(all?" expanded":"")}>
+      {deck ? <ReviewDeck rows={rows}/> : <div ref={rail} id="review-rail" role="region" aria-label="All RentalOS reviews" tabIndex={0} className={"trio"+(all?" expanded":"")}>
         {q.isError ? <button className="text" onClick={()=>void q.refetch()}>Retry reviews</button>:q.isPending?<p>Loading reviews…</p>:!rows.length?<p>Share your experience with RentalOS.</p>:rows.map((r,i)=><figure key={i}>
           <span aria-label={r.stars+" out of 5 stars"}>{"★".repeat(r.stars)}</span>
           <blockquote>“{r.body}”</blockquote>
           <figcaption>{r.display_name} · <time dateTime={r.consented_at}>{new Date(r.consented_at).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"short",year:"numeric"})}</time></figcaption>
         </figure>)}
-      </div>
+      </div>}
       <div className="feedback">
         <p>{form?"What would make you trust a rental?":"How was your experience?"} {typeof count==="number"&&form&&<small> · {count} {count===1?"survey response":"survey responses"}</small>}</p>
         {form&&<><a className="text" href="/survey?source=landing">Take the survey</a><a className="text" href="/survey?lang=hi&source=landing" lang="hi">हिन्दी</a></>}

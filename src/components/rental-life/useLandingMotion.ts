@@ -47,7 +47,7 @@ export function useLandingMotion(ref: RefObject<HTMLElement | null>) {
         el.style.removeProperty("--tip");
       };
       const move = (e: PointerEvent) => {
-        if (motion.matches || !fine.matches) return;
+        if (motion.matches || !fine.matches || tile.closest("[data-magnetic]")) return;
         cancelAnimationFrame(frame);
         frame = requestAnimationFrame(() => {
           const box = tile.getBoundingClientRect();
@@ -67,6 +67,60 @@ export function useLandingMotion(ref: RefObject<HTMLElement | null>) {
         reset();
         tile.removeEventListener("pointermove", move);
         tile.removeEventListener("pointerleave", reset);
+      });
+    });
+    // Rotate the entire linked story, never its controls or the room carousel.
+    root.querySelectorAll<HTMLElement>(".stories .storyLink").forEach((tile) => {
+      let raf = 0;
+      let bounds: DOMRect | undefined;
+      const reset = () => {
+        cancelAnimationFrame(raf);
+        bounds = undefined;
+        tile.style.removeProperty("--magnet");
+        tile.removeAttribute("data-follow");
+      };
+      const move = (event: PointerEvent) => {
+        if (
+          event.pointerType !== "mouse" ||
+          !fine.matches ||
+          !tile.parentElement?.dataset.magnetic ||
+          motion.matches ||
+          document.documentElement.dataset.motion === "off"
+        )
+          return;
+        const { clientX, clientY } = event;
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(() => {
+          bounds ??= tile.getBoundingClientRect();
+          const clamp = (n: number) => Math.max(-1, Math.min(1, n));
+          const x = clamp((2 * (clientX - bounds.left)) / bounds.width - 1);
+          const y = clamp((2 * (clientY - bounds.top)) / bounds.height - 1);
+          tile.dataset.follow = "on";
+          tile.style.setProperty(
+            "--magnet",
+            "perspective(950px) translate3d(" +
+              x * 5 +
+              "px,-5px,0) rotateX(" +
+              y * -4.5 +
+              "deg) rotateY(" +
+              x * 7 +
+              "deg)",
+          );
+        });
+      };
+      const stop = ["pointerleave", "pointercancel", "focusin", "pointerdown", "blur"];
+      for (const ev of stop) tile.addEventListener(ev, reset);
+      tile.addEventListener("pointermove", move);
+      motion.addEventListener("change", reset);
+      window.addEventListener("resize", reset);
+      window.addEventListener("scroll", reset, { passive: true });
+      cleanup.push(() => {
+        reset();
+        for (const ev of stop) tile.removeEventListener(ev, reset);
+        tile.removeEventListener("pointermove", move);
+        motion.removeEventListener("change", reset);
+        window.removeEventListener("resize", reset);
+        window.removeEventListener("scroll", reset);
       });
     });
     return () => {

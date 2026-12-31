@@ -24,6 +24,9 @@ type Props = {
   preloadPreview?: boolean;
   onVerification?: (at: string | null) => void;
   expandOnClick?: boolean;
+  /** Side covers share poster resolution but never start a video decoder. */
+  posterOnly?: boolean;
+  decorative?: boolean;
 };
 
 export function LiveFeedCover({
@@ -37,6 +40,8 @@ export function LiveFeedCover({
   preloadPreview = false,
   onVerification,
   expandOnClick = true,
+  posterOnly = false,
+  decorative = false,
 }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const getId = useServerFn(getCoverVideoId),
@@ -201,7 +206,7 @@ export function LiveFeedCover({
     },
     [current.id],
   );
-  const source = isFull ? current.assets.url : current.assets.previewUrl;
+  const source = posterOnly ? null : isFull ? current.assets.url : current.assets.previewUrl;
   const canExpand = !isFull && expandOnClick && !!current.assets.url;
 
   return (
@@ -215,6 +220,8 @@ export function LiveFeedCover({
           <img
             src={poster}
             alt={alt || ""}
+            onError={decorative ? (event) => { event.currentTarget.style.visibility="hidden" } : undefined}
+            onLoad={decorative ? (event) => { event.currentTarget.style.visibility="visible" } : undefined}
             loading={priority ? "eager" : "lazy"}
             decoding="async"
             fetchPriority={priority ? "high" : "auto"}
@@ -238,7 +245,7 @@ export function LiveFeedCover({
               className={`absolute inset-0 w-full h-full ${isFull ? "object-contain bg-black" : "object-cover"}`}
             />
           )
-        ) : current.error ? (
+        ) : current.error && !decorative ? (
           <div
             className="absolute inset-0 grid place-items-center bg-black/60 text-white text-center p-3"
             role="status"
@@ -276,7 +283,7 @@ export function LiveFeedCover({
             </div>
           ))
         )}
-        {source && (
+        {source && !decorative && (
           <div className="pointer-events-none absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-black/70 text-white text-[10px]">
             <ShieldCheck className="size-3 text-green-400" />
             Room video

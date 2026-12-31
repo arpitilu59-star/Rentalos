@@ -1,3 +1,4 @@
+import { usePeriod } from "@/season27/web";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -9,6 +10,7 @@ import type { EntRow, FeatureRow, PlanRow } from "./plan-view";
 /** Public pricing grid, rendered from the same database matrix the app enforces. */
 import { planLines } from "./plan-view";
 export function PublicPlans({ editorial = false }: { editorial?: boolean } = {}) {
+  const { regional } = usePeriod();
   const fetchPlans = useServerFn(getPublicPlans);
   const q = useQuery({
     queryKey: ["public-plans"],
@@ -46,7 +48,7 @@ export function PublicPlans({ editorial = false }: { editorial?: boolean } = {})
             const properties = p.lines.find((l) => l.key === "max_properties")?.text;
             const rooms = p.lines.find((l) => l.key === "max_rooms")?.text;
             return (
-              <article className={"plan" + (p.code === "RENTDESK" ? " primary" : "")} key={p.id}>
+              <article data-ros={regional?"price":undefined} className={"plan" + (p.code === "RENTDESK" ? " primary" : "")} key={p.id}>
                 <h3>{p.name}</h3>
                 <p className="price">
                   ₹{Number(p.price_inr).toLocaleString("en-IN")}

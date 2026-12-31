@@ -1,3 +1,6 @@
+import { usePeriod } from "@/season27/web";
+import { FeatureStack } from "@/components/rental-life/FeatureStack";
+import { useRoomArrival } from "@/components/rental-life/CardMotion";
 import { BrandWordmark } from "@/components/BrandWordmark";
 import { unitNumber } from "@/lib/property-types";
 import { bedSummary } from "@/lib/property-types";
@@ -161,12 +164,14 @@ const formatDate = (iso: string) =>
 
 function RoomDetail() {
   const { id } = Route.useParams();
+  const { regional } = usePeriod();
   const nav = useNavigate();
   const doReport = useServerFn(reportMismatch);
 
   const doListReviews = useServerFn(listRoomReviews);
 
   const r = Route.useLoaderData().details as unknown as RoomDetailData | undefined;
+  const arrival = useRoomArrival(id, regional && !!r);
   const [showBook, setShowBook] = useState(false);
   const [verifiedAt, setVerifiedAt] = useState<string | null>(null);
   const [showReport, setShowReport] = useState(false);
@@ -205,12 +210,22 @@ function RoomDetail() {
     r.properties?.myr_city ||
     r.properties?.city;
 
+  const reportLink = (
+        <div>
+          <button
+            onClick={() => setShowReport(true)}
+            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-destructive"
+          >
+            <Flag className="size-3.5" /> Visit karke lagta hai kuch match nahi karta? Report karein
+          </button>
+        </div>
+  );
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card/60 backdrop-blur sticky top-0 z-30">
         <div className="max-w-5xl mx-auto px-4 h-16 md:h-20 flex items-center justify-between">
           <button
-            onClick={() => nav({ to: "/myr/browse" })}
+            onClick={() => arrival.from.current ? history.back() : nav({ to: "/myr/browse" })}
             className="inline-flex items-center gap-1 text-sm hover:underline"
           >
             <ArrowLeft className="size-4" /> Back
@@ -224,7 +239,7 @@ function RoomDetail() {
       </header>
 
       <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
-        <div className="grid md:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] gap-6 md:gap-10 items-start">
+        <div ref={arrival.ref} className="grid md:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] gap-6 md:gap-10 items-start">
           <div className="min-w-0 space-y-3">
             <LiveFeedCover
               key={r.id}
@@ -291,7 +306,7 @@ function RoomDetail() {
           </div>
         </div>
 
-        <RentalCost room={r}/>
+        {!regional && <RentalCost room={r}/>}
           </div>
         </div>
         {/* #9 — money-back guarantee, policy text only */}
@@ -312,7 +327,14 @@ function RoomDetail() {
           </p>
         )}
 
-        <Places roomId={id}/>
+        <FeatureStack enabled={regional} summary={<>
+          <span>{r.properties?.myr_city||r.properties?.city}</span>
+          <strong>{r.properties?.name} · {unitNumber(r.room_number)}</strong>
+          <p>{formatINR(r.rent_amount)} / month</p>
+          <a href="/rental-policy">Read rental policy ↗</a>
+        </>}>
+        {regional && <RentalCost room={r}/>}
+        {!regional && <Places roomId={id}/>}
         {r.myr_amenities && r.myr_amenities.length > 0 && (
           <section>
             <h2 className="font-semibold mb-2">Amenities</h2>
@@ -329,16 +351,8 @@ function RoomDetail() {
           </section>
         )}
 
-        {/* #6 — report mismatch */}
-        <div>
-          <button
-            onClick={() => setShowReport(true)}
-            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-destructive"
-          >
-            <Flag className="size-3.5" /> Visit karke lagta hai kuch match nahi karta? Report karein
-          </button>
-        </div>
-
+        {regional && <Places roomId={id}/>}
+        {!regional && reportLink}
         {/* Location — uses only the address already shown publicly on this listing */}
         {location && (
           <section aria-labelledby="find-us">
@@ -417,6 +431,8 @@ function RoomDetail() {
 
         {/* #7 — reviews, including "did it match what you saw online" */}
         <ReviewsSection roomId={r.id} doListReviews={doListReviews} />
+        </FeatureStack>
+        {regional && reportLink}
 
         <div className="sticky bottom-4 max-w-md mx-auto">
           <button

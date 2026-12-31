@@ -1,3 +1,5 @@
+import { RoomFlow } from "@/components/rental-life/RoomFlow";
+import { usePeriod } from "@/season27/web";
 import { unitNumber } from "@/lib/property-types";
 import { SiteNavbar } from "@/components/SiteNavbar";
 import { bedSummary } from "@/lib/property-types";
@@ -246,6 +248,7 @@ const SORT_LABEL: Record<Sort, string> = {
 };
 
 function BrowsePage() {
+  const { regional } = usePeriod();
   const search = Route.useSearch();
   const nav = Route.useNavigate();
   const [interactive,setInteractive] = useState(false);
@@ -298,7 +301,7 @@ function BrowsePage() {
       signal.addEventListener("abort",cancel);
       const timeout = setTimeout(cancel,10000);
       try {
-        const columns = "id, created_at, room_number, capacity, occupied_count, rent_amount, is_public, myr_available, occupant_type, room_size, myr_amenities, myr_description, myr_photos, properties!inner(id, name, myr_city, myr_address, city, address, property_type, listing_details, myr_cover_photos, is_public_listing, verification_status, terms_summary)";
+        const columns = "id, created_at, room_number, capacity, occupied_count, rent_amount, myr_deposit, cleaning_amount, additional_charges, water_per_person, electricity_per_unit, is_public, myr_available, occupant_type, room_size, myr_amenities, myr_description, myr_photos, properties!inner(locality:location_details->>locality, id, name, myr_city, myr_address, city, address, property_type, listing_details, myr_cover_photos, is_public_listing, verification_status, terms_summary)";
         let q = (town || term ? supabase.rpc("rentalos_search_rooms",{_q:term,_city:town,_type:search.type??""},{count:"exact"}).select(columns) :
           supabase.from("rooms").select(columns,{count:"exact"}))
           .eq("is_public",true).eq("myr_available",true);
@@ -540,6 +543,15 @@ function BrowsePage() {
           </div>
         ) : (
           <>
+            {regional ? <RoomFlow rooms={visible.map(item=>item.room)} summary={({id})=>{
+              const { room, terms, ev } = visible.find(item=>item.room.id===id)!;
+              return <div className="text-sm text-center space-y-2">
+                {!nonResidential(room.properties?.property_type) && roomProfileLabel(room)}
+                <CompletenessBadge terms={terms}/>
+                {ev.score!==null && <p>{ev.score}% match to your filters</p>}
+                <ul>{ev.reasons.slice(0,5).map(x=><li key={x.text}>{x.ok===true?"✓":x.ok===false?"✕":"?"} {x.text}</li>)}</ul>
+              </div>
+            }}/> : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {visible.map(({ room: r, terms, ev }, index) => {
                 const photos = Array.isArray(r.myr_photos) && r.myr_photos.length
@@ -634,6 +646,7 @@ function BrowsePage() {
                 );
               })}
             </div>
+            )}
             {canLoadMore && (
               <div className="mt-6 text-center">
                 <button

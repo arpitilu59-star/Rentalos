@@ -15,7 +15,14 @@ export function publicClient() {
   });
 }
 
-type RoomRow = {
+type PublicCosts = {
+  cleaning_amount:number|null;
+  myr_deposit:number|null;
+  electricity_per_unit:number|null;
+  water_per_person:number|null;
+  additional_charges:{label:string;amount:number}[]|null;
+};
+type RoomRow = PublicCosts & {
   id: string;
   room_number: string;
   rent_amount: number;
@@ -24,6 +31,9 @@ type RoomRow = {
   updated_at?: string;
   properties: {
     name: string;
+    basis: string|null;
+    unit: string|null;
+    area_name: string|null;
     myr_city: string | null;
     city: string | null;
     myr_address: string | null;
@@ -48,6 +58,9 @@ export type CityPageData = {
     id: string;
     title: string;
     rent: number;
+    costs: PublicCosts;
+    areaName: string|null;
+    basis: string|null;
     type: string | null;
     locality: string | null;
     cover: string | null;
@@ -73,7 +86,7 @@ export async function loadCityPage(slugInput: string): Promise<CityPageData | nu
   const [{ data, error }, counts] = await Promise.all([db
     .from("rooms")
     .select(
-      "id, room_number, rent_amount, myr_amenities, myr_photos, properties!inner(name, myr_city, city, myr_address, address, property_type, myr_cover_photos)",
+      "id, room_number, rent_amount, cleaning_amount, myr_deposit, electricity_per_unit, water_per_person, additional_charges, myr_amenities, myr_photos, properties!inner(basis:listing_details->>rent_basis, unit:listing_details->>rent_unit, area_name:location_details->>locality, name, myr_city, city, myr_address, address, property_type, myr_cover_photos)",
     )
     .eq("is_public", true)
     .eq("myr_available", true)
@@ -116,7 +129,16 @@ export async function loadCityPage(slugInput: string): Promise<CityPageData | nu
     rooms: rows.slice(0, 24).map((r) => ({
       id: r.id,
       title: `${r.properties?.name ?? "Property"} · ${nonResidential(r.properties?.property_type) ? "Unit" : "Room"} ${unitNumber(r.room_number)}`,
-      rent: Number(r.rent_amount),
+      rent: r.rent_amount,
+      costs: {
+        cleaning_amount:r.cleaning_amount,
+        myr_deposit:r.myr_deposit,
+        electricity_per_unit:r.electricity_per_unit,
+        water_per_person:r.water_per_person,
+        additional_charges:r.additional_charges,
+      },
+      areaName:r.properties?.area_name??null,
+      basis:r.properties?.basis??r.properties?.unit??null,
       type: r.properties?.property_type ?? null,
       locality: (r.properties?.myr_address || r.properties?.address || "").split(",")[0].trim() || null,
       cover: strArr(r.myr_photos)[0] ?? strArr(r.properties?.myr_cover_photos)[0] ?? null,
@@ -145,4 +167,39 @@ export async function loadSitemapData() {
     rooms: rows.map((r) => ({ id: r.id, updatedAt: r.updated_at })),
     cities: groupCities(rows.map((r) => r.properties?.myr_city || r.properties?.city)),
   };
+}
+
+/** Use the city aggregate for totals. A partial page is never a locality ranking. */
+export async function loadPostcard(slug:string){
+ const count=rankedCities(await loadCityCounts()).find(row=>row.slug===slug)?.count??0
+ const result={count,areas:[] as string[]}
+ if(!count)return result
+ const city=cityFromSlug(slug)
+ if(!city||!isKnownCity(slug))return result
+ const db=publicClient()
+ const seen=new Set<string>(),areas=new Map<string,{name:string;total:number}>()
+ let offset=0
+ try{
+  while(seen.size<count){
+   const {data,error}=await db.from("rooms").select("id,capacity,occupied_count,properties!inner(myr_city,city,locality:location_details->>locality)")
+   .eq("is_public",true).eq("myr_available",true).eq("properties.is_public_listing",true)
+   .or("myr_city.ilike."+city+",city.ilike."+city,{foreignTable:"properties"})
+   .order("id").range(offset,offset+499)
+   if(error||!data?.length)return result
+   offset+=data.length
+   for(const {id,capacity,occupied_count,properties:p} of data){
+    if(!p||occupied_count>=capacity||slugifyCity(p.myr_city?.trim()||p.city||"")!==slug||seen.has(id))continue
+    seen.add(id)
+    const area=typeof p.locality==="string"?p.locality.trim().replace(/\s+/g," "):""
+    if(!area||area.length>100)return result
+    const key=area.toLowerCase()
+    const row=areas.get(key)??{name:area,total:0}
+    row.total++
+    areas.set(key,row)
+   }
+   if(seen.size>count)return result
+  }
+  result.areas=[...areas.values()].sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name)).slice(0,2).map(row=>row.name)
+ }catch{/* Total remains valid even when locality data is unavailable. */}
+ return result
 }

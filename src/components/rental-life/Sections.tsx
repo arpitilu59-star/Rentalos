@@ -1,3 +1,6 @@
+import { Postcard } from "./Decks";
+import { useCardMotion } from "./CardMotion";
+import { usePeriod } from "@/season27/web";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { KNOWN_CITIES, slugifyCity } from "@/lib/cities";
@@ -57,6 +60,7 @@ export function Symbols({ subpage = false }: { subpage?: boolean }) {
   );
 }
 export function Stories() {
+  const { regional } = usePeriod();
   return (
     <>
       <section className="wrap block stories reveal" id="stories">
@@ -68,7 +72,7 @@ export function Stories() {
             See how it works
           </a>
         </div>
-        <div className="trio">
+        <div className="trio" data-magnetic={regional ? "on" : undefined}>
           <a className="storyLink" href="#homes">
             <div className="tilt">
               <div className="photo visit"></div>
@@ -100,6 +104,7 @@ export function Stories() {
   );
 }
 export function Features() {
+  const { regional } = usePeriod();
   return (
     <section className="wrap block features reveal" id="features">
       <div>
@@ -115,7 +120,7 @@ export function Features() {
           See the app screens
         </a>
       </div>
-      <div className="questions">
+      <div className="questions" data-ros={regional ? "questions" : undefined}>
         <details open>
           <summary>
             Rent and bills
@@ -393,12 +398,13 @@ export function Directory() {
   );
 }
 export function FAQ() {
+  const { regional } = usePeriod();
   return (
     <section className="wrap how reveal" id="how">
       <h2>
         Before you <em>move in.</em>
       </h2>
-      <div className="questions">
+      <div className="questions" data-ros={regional ? "questions" : undefined}>
         <details open>
           <summary>
             What will I pay each month?
@@ -555,6 +561,7 @@ const stages = [
 ];
 
 export function Journey() {
+  const {regional}=usePeriod();
   const [step, setStep] = useState(0);
   const [title, description, label, href] = stages[step];
   return (
@@ -564,7 +571,7 @@ export function Journey() {
         <h2>
           From room search to <em>move-out.</em>
         </h2>
-        <div aria-label="Rental stages" className="steps" role="group">
+        <div data-ros={regional?"steps":undefined} aria-label="Rental stages" className="steps" role="group">
           <button aria-controls="stageInfo" aria-pressed={step === 0} onClick={() => setStep(0)}>
             Discover
           </button>
@@ -610,6 +617,8 @@ const featuredCities = KNOWN_CITIES.slice(0, 10).map((city) => ({
   photo: photos.find((p) => p.city === city),
 }));
 function CityRail() {
+  const off=useCardMotion();
+  const { regional } = usePeriod();
   const rail = useRef<HTMLDivElement>(null);
   const { data: available } = useQuery({
     queryKey: ["public-rental-cities"],
@@ -663,8 +672,11 @@ function CityRail() {
           </a>
         </div>
       </div>
-      <div className="cityrow" ref={rail}>
-        {featuredCities.map(({ city, slug, photo }, index) => (
+      <div data-ros={regional?"cities":undefined} data-motion={off?"off":"on"} className="cityrow" ref={rail}>
+        {featuredCities.map(({ city, slug, photo }, index) => regional ? (
+          <Postcard key={slug} slug={slug} city={city} alt={photo?.landmark ?? city}
+            src={(index<4?"/rental-life/":"/cities/")+slug+".webp"}/>
+        ) : (
           <a className="citybox" key={slug} href={"/rooms-in/" + slug}>
             <img
               alt={photo?.landmark ?? city}
