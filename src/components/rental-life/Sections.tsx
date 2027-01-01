@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { RoommateMedia } from "./RoommateMedia";
 import { Postcard } from "./Decks";
 import { useCardMotion } from "./CardMotion";
@@ -209,9 +210,9 @@ export function Roommates() {
           Sharing a room means sharing a routine. Compare sleep schedules, food preferences and
           budgets before you decide who to live with.
         </p>
-        <a className="cta" href="/myr/roommates">
+        <Link className="cta" to="/myr/roommates" preload="intent">
           Find a roommate
-        </a>
+        </Link>
       </div>
     </section>
   );

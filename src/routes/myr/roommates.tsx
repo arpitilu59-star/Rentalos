@@ -1,6 +1,7 @@
 import { BrandWordmark } from "@/components/BrandWordmark";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { readRoommates } from "@/lib/roommate-read";
 import { useServerFn } from "@tanstack/react-start";
 import { startRoommateChat } from "@/lib/roommate-chat.functions";
 import { supabase } from "@/integrations/supabase/client";
@@ -70,31 +71,47 @@ function RoommatesPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const loadMatches = async () => {
+  const [readFailed, setReadFailed] = useState(false);
+  const pending = useRef<AbortController | null>(null);
+  const loadMatches = useCallback(async () => {
+    if (pending.current) return;
+    const controller = new AbortController();
+    pending.current = controller;
     setLoadingMatches(true);
+    setReadFailed(false);
     try {
-      const res = await doGetMatches({ data: {} });
-      setMatches(res.matches as Match[]);
-      setHasProfile(!!res.myProfile?.looking_for_roommate);
-    } finally {
-      setLoadingMatches(false);
-    }
-  };
-
-  useEffect(() => {
-    (async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session) {
-        nav({ to: "/tenant/login", search: { redirect: "/myr/roommates" } as never });
+      const result = await readRoommates(async (signal) => {
+        const { data, error } = await supabase.auth.getSession();
+        if (error) throw error;
+        if (signal.aborted) throw signal.reason;
+        if (!data.session) return null;
+        return doGetMatches({ data: {}, signal });
+      }, controller.signal);
+      if (controller.signal.aborted) return;
+      if (!result) {
+        await nav({ to: "/tenant/login", search: { redirect: "/myr/roommates" } as never });
         return;
       }
-      await loadMatches();
+      setMatches(result.matches as Match[]);
+      setHasProfile(!!result.myProfile?.looking_for_roommate);
       setChecking(false);
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    } catch {
+      if (!controller.signal.aborted) setReadFailed(true);
+    } finally {
+      if (pending.current === controller) {
+        pending.current = null;
+        setLoadingMatches(false);
+      }
+    }
+  }, [doGetMatches, nav]);
+
+  useEffect(() => {
+    void loadMatches();
+    return () => {
+      pending.current?.abort();
+      pending.current = null;
+    };
+  }, [loadMatches]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,9 +144,32 @@ function RoommatesPage() {
 
   const stop = async () => {
     await doStop();
+    pending.current?.abort();
+    pending.current = null;
+    setLoadingMatches(false);
+    setReadFailed(false);
     setHasProfile(false);
     setMatches([]);
   };
+
+  if (readFailed) {
+    return (
+      <main className="min-h-screen grid place-items-center bg-background px-6">
+        <div className="max-w-sm text-center space-y-4">
+          <h1 className="text-xl font-semibold">Find a roommate</h1>
+          <p role="alert">We couldn’t load your matches. Check your connection and try again.</p>
+          <button
+            type="button"
+            onClick={() => void loadMatches()}
+            className="rounded-full bg-primary px-6 py-3 text-primary-foreground font-semibold"
+          >
+            Try again
+          </button>
+          <Link to="/" className="block underline">Back to home</Link>
+        </div>
+      </main>
+    );
+  }
 
   if (checking) {
     return (

@@ -139,11 +139,12 @@ export const getRoommateMatches = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
 
-    const { data: me } = await supabase
+    const { data: me, error: profileError } = await supabase
       .from("myr_user_profiles")
       .select("*")
       .eq("user_id", userId)
       .maybeSingle();
+    if (profileError) throw new Error("Could not load roommate profile");
     if (!me || !me.looking_for_roommate) {
       return { matches: [], myProfile: me ?? null };
     }
