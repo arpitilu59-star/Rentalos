@@ -75,7 +75,7 @@ const formatINR = (n: number) =>
   }).format(n);
 
 function MyrLanding() {
-  const { regional } = usePeriod();
+  const { regional, winter } = usePeriod();
   const [user, setUser] = useState<string | null>(null);
   const [draft, setDraft] = useState(empty),
     [search, setSearch] = useState(empty);
@@ -208,7 +208,12 @@ function MyrLanding() {
   }, [from]);
   return (
     <>
-      <div className="rental-life" id="top" ref={root}>
+      <div
+        className="rental-life"
+        id="top"
+        ref={root}
+        data-frost={regional && winter ? "on" : undefined}
+      >
         <Symbols />
         <Header
           signedIn={!!user}

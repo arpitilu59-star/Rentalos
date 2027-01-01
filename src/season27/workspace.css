@@ -65,7 +65,7 @@ html[data-ros-workspace] .rental-portal .portal-hero .portal-link:first-child {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:is([data-ros-homes], [data-ros-workspace])
+  html:is([data-ros-homes], [data-ros-workspace]):not([data-motion="off"])
     :is(.rental-life, .rental-portal)
     :where(button:enabled, a[href], summary):active {
     scale: 0.974;

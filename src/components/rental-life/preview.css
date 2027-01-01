@@ -112,9 +112,12 @@ body:has(.rental-life dialog[open]) {
     background 0.2s,
     transform 0.24s var(--ease);
 }
-.rental-life button:active,
-.rental-life .cta:active {
-  transform: scale(0.966);
+/* The regional site already uses independent press feedback in workspace.css.
+   Avoid scaling twice or overriding the transforms on flipping cards. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-ros-homes], [data-motion="off"]) .rental-life :is(button, .cta):active {
+    transform: scale(0.966);
+  }
 }
 .rental-life :focus-visible {
   outline: 3px solid #cf8052;
@@ -631,8 +634,7 @@ body:has(.rental-life dialog[open]) {
   background-position: 100% 85%;
 }
 @media (hover: hover) {
-  .rental-life .cardOpen:hover .picture,
-  .rental-life .roommates .scene:hover .picture {
+  .rental-life .cardOpen:hover .picture {
     transform: scale(1.045);
   }
 }
@@ -702,6 +704,19 @@ body:has(.rental-life dialog[open]) {
 }
 .rental-life .roommates .scene {
   aspect-ratio: 1.35;
+  background: transparent;
+  overflow: visible;
+}
+.rental-life .roommates ros-roommate-card {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+.rental-life .roommates .friends {
+  border-radius: 18px;
 }
 .rental-life .story h2 {
   font-size: clamp(2.5rem, 4vw, 4.5rem);
@@ -2758,5 +2773,67 @@ body:has(.rental-life dialog[open]) {
   }
   .rental-life .city .controls button {
     display: none;
+  }
+}
+
+/* The January gallery keeps the quiet snow trim without bringing back
+   December's countdown, hats, or gallery overrides. */
+.rental-life[data-frost] {
+  --landing-frost: url("/season27/frost.svg");
+}
+.rental-life[data-frost] :where(
+  .cta, .outline, .storyLink, .bill, .plan, .downloads a, .steps button, .stageInfo,
+  .controls button, [data-r-control], .questions details, .rolepicker button,
+  #screenpicker button, .people button, .nav .login, .nav nav a, .bookmarks,
+  [data-ros="cities"] [data-r-face], [data-ros="review"] [data-pos="active"]
+) {
+  position: relative;
+}
+.rental-life[data-frost] :is(
+  .cta, .outline, .storyLink, .bill, .plan, .downloads a, .steps button, .stageInfo,
+  .controls button, [data-r-control], .questions details, .rolepicker button,
+  #screenpicker button, .people button, .nav .login, .nav nav a, .bookmarks,
+  [data-ros="rooms"] [data-r-item], [data-ros="cities"] [data-r-face],
+  [data-ros="review"] [data-pos="active"]
+)::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+  top: -7px;
+  left: 10%;
+  width: min(56%, 86px);
+  height: 15px;
+  background: var(--landing-frost) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 1px 1px #27538155);
+  filter: drop-shadow(0 1px 1.25px color-mix(in srgb, var(--regional-accent) 40%, transparent));
+}
+.rental-life[data-frost] :is(
+  .storyLink, .bill, .plan, .stageInfo, [data-ros="review"] [data-pos="active"]
+)::before {
+  width: min(41%, 136px);
+  height: 19px;
+  top: -9px;
+}
+.rental-life[data-frost] :is([data-ros="rooms"] [data-r-item], .questions details)::before {
+  top: -2px;
+  width: min(38%, 122px);
+}
+.rental-life[data-frost] :is(
+  [data-r-control], .controls button, .rolepicker button, .people button,
+  #screenpicker button, .nav nav a, .nav .login, .bookmarks
+)::before {
+  width: min(68%, 48px);
+  height: 9px;
+  top: -4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="off"]) .rental-life[data-frost]
+    :is(.cta, .outline, .storyLink, .downloads a, [data-r-control])::before {
+    transition: translate 220ms ease-out;
+  }
+  html:not([data-motion="off"]) .rental-life[data-frost]
+    :is(.cta, .outline, .storyLink, .downloads a, [data-r-control]):is(:focus-visible, :active)::before {
+    translate: 0 2px;
   }
 }

@@ -1,3 +1,4 @@
+import { RoommateMedia } from "./RoommateMedia";
 import { Postcard } from "./Decks";
 import { useCardMotion } from "./CardMotion";
 import { usePeriod } from "@/season27/web";
@@ -196,13 +197,7 @@ export function Features() {
 export function Roommates() {
   return (
     <section className="wrap roommates reveal" id="roommates">
-      <div className="scene">
-        <div
-          aria-label="Friends spending time together"
-          className="picture friends"
-          role="img"
-        ></div>
-      </div>
+      <RoommateMedia />
       <div className="story">
         <div className="label">Roommates</div>
         <h2>
