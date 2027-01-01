@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { RentalJourney } from "./RentalJourney";
 import { RoommateMedia } from "./RoommateMedia";
 import { Postcard } from "./Decks";
 import { useCardMotion } from "./CardMotion";
@@ -554,12 +555,9 @@ const stages = [
     "Read rental policy",
     "/rental-policy",
   ],
-];
+] as const;
 
 export function Journey() {
-  const {regional}=usePeriod();
-  const [step, setStep] = useState(0);
-  const [title, description, label, href] = stages[step];
   return (
     <section className="journey" id="how-it-works">
       <div className="wrap block reveal">
@@ -567,41 +565,7 @@ export function Journey() {
         <h2>
           From room search to <em>move-out.</em>
         </h2>
-        <div data-ros={regional?"steps":undefined} aria-label="Rental stages" className="steps" role="group">
-          <button aria-controls="stageInfo" aria-pressed={step === 0} onClick={() => setStep(0)}>
-            Discover
-          </button>
-          <button aria-controls="stageInfo" aria-pressed={step === 1} onClick={() => setStep(1)}>
-            Connect
-          </button>
-          <button aria-controls="stageInfo" aria-pressed={step === 2} onClick={() => setStep(2)}>
-            Book
-          </button>
-          <button aria-controls="stageInfo" aria-pressed={step === 3} onClick={() => setStep(3)}>
-            Live
-          </button>
-          <button aria-controls="stageInfo" aria-pressed={step === 4} onClick={() => setStep(4)}>
-            Pay
-          </button>
-          <button aria-controls="stageInfo" aria-pressed={step === 5} onClick={() => setStep(5)}>
-            Maintain
-          </button>
-          <button aria-controls="stageInfo" aria-pressed={step === 6} onClick={() => setStep(6)}>
-            Manage
-          </button>
-          <button aria-controls="stageInfo" aria-pressed={step === 7} onClick={() => setStep(7)}>
-            Move
-          </button>
-        </div>
-        <div aria-live="polite" className="stageInfo" id="stageInfo">
-          <div key={step}>
-            <h3>{title}</h3>
-            <p>{description}</p>
-          </div>
-          <a className="text" href={href}>
-            {label}
-          </a>
-        </div>
+        <RentalJourney stages={stages} />
       </div>
     </section>
   );
