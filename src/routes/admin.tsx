@@ -49,7 +49,8 @@ function AdminLayout() {
   }, [nav]);
 
   const q = useQuery({
-    queryKey: ["my-admin"],
+    queryKey: ["my-admin", "verified-session"],
+    staleTime:0,refetchOnMount:"always",gcTime:0,
     queryFn: () => fetchMe(),
     enabled: bootChecked,
     retry: false,
@@ -57,7 +58,7 @@ function AdminLayout() {
 
   useEffect(() => {
     if (q.isFetched && !q.data) {
-      nav({ to: "/" });
+      nav({ to: "/system-admin-control" });
     }
   }, [q.isFetched, q.data, nav]);
 

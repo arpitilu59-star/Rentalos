@@ -1,3 +1,4 @@
+import {AccountClosure} from "@/components/AccountClosure";
 import {openNotice} from "@/lib/open-notice";
 import {UpdateButton} from "@/components/AppUpdate";
 import { signOutFromDevice } from "@/lib/push";
@@ -36,8 +37,6 @@ export default function Profile() {
   const [draftPhone, setPhone] = useState<string | null>(null);
   const name = draftName ?? contact.data?.full_name ?? "";
   const phone = draftPhone ?? contact.data?.mobile ?? "";
-  const [del, setDel] = useState(false);
-  const [delText, setDelText] = useState("");
   const docs = useQuery({
     queryKey: ["kyc"],
     enabled: !!session,
@@ -184,72 +183,7 @@ export default function Profile() {
         title="Privacy policy"
         onPress={() => Linking.openURL(`${WEB}/privacy`)}
       />
-      <Button
-        kind="ghost"
-        title="Delete my account"
-        onPress={() =>
-          Alert.prompt
-            ? Alert.prompt(
-                t("Account delete karein?"),
-                t("Ye wapas nahi ho sakta. Confirm karne ke liye DELETE likhein."),
-                async (t) => {
-                  try {
-                    await api("account/delete", { confirm: t });
-                    await signOutFromDevice();
-                  } catch (e) {
-                    showAlert("Error", e instanceof Error ? e.message : "Try again");
-                  }
-                },
-              )
-            : setDel(true)
-        }
-      />
-      {del && (
-        <Card style={{ gap: 8 }}>
-          <Text style={{ color: c.danger, fontWeight: "700" }}>
-            Account permanently delete hoga.
-          </Text>
-          <TextInput
-            value={delText}
-            onChangeText={setDelText}
-            placeholder="Confirm ke liye DELETE likhein"
-            placeholderTextColor={c.muted}
-            autoCapitalize="characters"
-            style={{
-              backgroundColor: c.bg,
-              borderColor: c.border,
-              borderWidth: 1,
-              borderRadius: R.m,
-              padding: 12,
-              color: c.text,
-            }}
-          />
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            <Button
-              kind="ghost"
-              title="Cancel"
-              onPress={() => {
-                setDel(false);
-                setDelText("");
-              }}
-            />
-            <Button
-              kind="danger"
-              title="Delete"
-              style={{ flex: 1 }}
-              disabled={delText !== "DELETE"}
-              onPress={async () => {
-                try {
-                  await api("account/delete", { confirm: delText });
-                  await signOutFromDevice();
-                } catch (e) {
-                  showAlert("Error", e instanceof Error ? e.message : "Try again");
-                }
-              }}
-            />
-          </View>
-        </Card>
-      )}
+      <AccountClosure/>
       <Button
         kind="danger"
         title="Sign out"

@@ -56,7 +56,7 @@ export const manageStory = createServerFn({ method: "POST" })
       uid = context.userId;
     const table = () => db.from("pg_owner_stories");
     if (d.action === "review" || d.action === "decision") {
-      const permitted = await db.rpc("is_root_owner", { _uid: uid });
+      const permitted = await context.supabase.rpc("is_root_owner", { _uid: uid });
       if (permitted.error || permitted.data !== true) throw Error("Owner access required.");
       if (d.action === "review") return { rows: await stories(true) };
       const changed = await table()

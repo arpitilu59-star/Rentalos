@@ -113,7 +113,7 @@ export const adminTermsOverview = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const admin = await getAdmin();
-    const { data: me } = await admin
+    const { data: me } = await context.supabase
       .from("admin_users")
       .select("role")
       .eq("user_id", context.userId)

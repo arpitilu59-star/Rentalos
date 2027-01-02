@@ -248,3 +248,14 @@ export const recordAdminLogin = createServerFn({ method: "POST" })
     if (!res.ok) console.warn("[admin-login-event] insert failed:", res.status);
     return { ok: true };
   });
+
+export const sendAccountSupport = createServerFn({method:"POST"})
+.middleware([requireSupabaseAuth])
+.inputValidator((input)=>z.object({email:z.string().trim().email().max(254),kind:z.enum(["reply","recover"]),message:z.string().trim().max(2500).optional()}).strict().parse(input))
+.handler(async({data,context})=>{
+ const me=await context.supabase.from("admin_users").select("role").eq("user_id",context.userId).eq("active",true).maybeSingle();
+ if(!me.data || !["root_owner","full_admin","support_admin"].includes(me.data.role)) throw Error("FORBIDDEN");
+ if(data.kind==="reply" && !data.message) throw Error("Enter a reply.");
+ const {accountMail}=await import("./account-care.server");
+ return accountMail(context.userId,data);
+});

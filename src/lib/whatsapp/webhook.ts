@@ -157,7 +157,7 @@ export async function handleIncomingMessage(msg: MetaMessage, trusted = false): 
   if (body.startsWith("I am signing in to RentalOS ") || body.startsWith("I am signing up for RentalOS ") || authReply.startsWith("wa-login:")) {
     if(msg.context?.forwarded || msg.context?.frequently_forwarded)return;
     const { confirmReverseMessage } = await import("./reverse-login.server");
-    await confirmReverseMessage(phone, body, msg.timestamp,authReply);
+    await confirmReverseMessage(phone, body, msg.timestamp,authReply,msg.id);
     return;
   }
   let pgStop=false;

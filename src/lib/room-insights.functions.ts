@@ -37,7 +37,7 @@ export const getRoomActivitySpikes = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { getAdmin } = await import("./whatsapp/db");
     const a = await getAdmin();
-    const { data: admin, error: permissionError } = await a
+    const { data: admin, error: permissionError } = await context.supabase
       .from("admin_users")
       .select("user_id")
       .eq("user_id", context.userId)

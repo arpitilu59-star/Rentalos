@@ -11,6 +11,7 @@ export function ProfileEmail() {
   const { session } = useAuth();
   const [email, setEmail] = useState(session?.user.email ?? "");
   const [verified, setVerified] = useState("");
+  const [previous, setPrevious] = useState(false);
   const [pending, setPending] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -22,7 +23,7 @@ export function ProfileEmail() {
       const { data: before } = await supabase.auth.getUser();
       if (!before.user) throw Error();
       const { error } = await supabase.auth.verifyOtp({
-        email: pending,
+        email: previous ? verified : pending,
         type: "email_change",
         token: code.trim(),
       });
@@ -37,8 +38,10 @@ export function ProfileEmail() {
         setVerified(pending);
         setPending("");
         setNotice("Email verified for your RentalOS sign-in.");
-      } else
-        setNotice("If you are changing email, confirm the message in your previous inbox too.");
+      } else {
+        setPrevious(true);
+        setNotice("Now enter the code from your previous inbox to finish changing your email.");
+      }
     } catch {
       setNotice("Check the latest code for this email and try again.");
     } finally {
@@ -66,13 +69,14 @@ export function ProfileEmail() {
         { emailRedirectTo: WEB + "/tenant/login" },
       );
       if (!error) {
+        setPrevious(false);
         setPending(email.trim());
         setCode("");
       }
       setNotice(
         error
           ? error.message
-          : "Check your email for a code or link. Changing email may also require confirmation in your previous inbox.",
+          : "Enter the code from the new email first. Keep your previous inbox handy.",
       );
     } catch {
       setNotice("Please try again.");
@@ -88,7 +92,12 @@ export function ProfileEmail() {
         autoComplete="email"
         autoCapitalize="none"
         value={email}
-        onChangeText={setEmail}
+        onChangeText={(v) => {
+          setEmail(v);
+          setPending("");
+          setPrevious(false);
+          setCode("");
+        }}
         style={{
           borderRadius: 12,
           borderWidth: 1,
@@ -120,6 +129,7 @@ export function ProfileEmail() {
             }}
             placeholderTextColor={c.muted}
             placeholder="Email verification code"
+            accessibilityLabel={previous ? "Previous email code" : "New email code"}
             value={code}
             onChangeText={(v) => setCode(v.replace(/\D/g, ""))}
             maxLength={10}

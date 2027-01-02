@@ -21,6 +21,8 @@ export function PhoneEntry({
   const r = useReverseLogin({
     role,
     base: WEB,
+    project: process.env.EXPO_PUBLIC_SUPABASE_URL!,
+    publicKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!,
     auth: supabase.auth,
     finish: async () => {},
     initialSignup,
@@ -46,13 +48,21 @@ export function PhoneEntry({
       disabled={r.busy}
       accessibilityRole="button"
       onPress={action}
-      style={{ minHeight: 44, justifyContent: "center" }}
+      style={{
+        minHeight: 50,
+        padding: 10,
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: c.primary,
+        backgroundColor: c.card,
+        justifyContent: "center",
+      }}
     >
       <Text
         style={{
           color: c.primary,
           fontWeight: "700",
-          textDecorationLine: "underline",
+          fontSize: 16,
           textAlign: "center",
         }}
       >
@@ -84,17 +94,41 @@ export function PhoneEntry({
         }}
       >
         <Text accessibilityRole="header" editorial style={{ fontSize: 26, color: c.text }}>
-          {r.sent
-            ? "Check your email"
-            : r.pending
-              ? "Confirm in WhatsApp"
-              : r.signup
-                ? "Create account"
-                : r.passwordMode
-                  ? "Google Play review"
-                  : "Sign in with WhatsApp"}
+          {r.setup
+            ? "Create a password"
+            : r.sent
+              ? "Check your email"
+              : r.pending
+                ? "Confirm in WhatsApp"
+                : r.signup
+                  ? "Create account"
+                  : r.passwordMode
+                    ? "Login with password"
+                    : "Login with WhatsApp"}
         </Text>
-        {r.sent ? (
+        {r.setup ? (
+          <>
+            <Text style={{ color: c.ok }}>WhatsApp and email verified</Text>
+            <Text style={{ color: c.text }}>Password · At least 10 characters</Text>
+            <TextInput
+              style={field}
+              secureTextEntry
+              autoComplete="new-password"
+              value={r.password}
+              onChangeText={r.setPassword}
+              editable={!r.busy}
+            />
+            <Text style={{ color: c.text }}>Confirm password</Text>
+            <TextInput
+              style={field}
+              secureTextEntry
+              autoComplete="new-password"
+              value={r.confirm}
+              onChangeText={r.setConfirm}
+              editable={!r.busy}
+            />
+          </>
+        ) : r.sent ? (
           <React.Fragment>
             {r.signup && <Text style={{ color: c.ok }}>WhatsApp confirmed</Text>}
             <Text verbatim style={{ color: c.text }}>
@@ -119,7 +153,7 @@ export function PhoneEntry({
               return here.
             </Text>
             <Text verbatim style={{ color: c.text, fontWeight: "bold" }}>
-              {r.pending.phone} Â· {r.pending.ref.slice(-6)}
+              {r.pending.phone} · {r.pending.ref.slice(-6)}
             </Text>
             <Text style={{ color: c.muted }}>
               Only approve a request you started here. Never forward it.
@@ -206,16 +240,20 @@ export function PhoneEntry({
         <Button title={r.title} onPress={r.submit} busy={r.busy} />
         {(r.pending || r.sent) && link("Start again", () => r.change(r.mode))}
       </View>
-      {!r.signup && !r.passwordMode ? (
-        <View
-          style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-around", gap: 8 }}
-        >
-          {link("Google Play review · Log in with password", () => r.change("password"))}
-          {link("Sign up", () => r.change("signup"))}
-        </View>
-      ) : (
-        link("Back to WhatsApp login", () => r.change("whatsapp"))
+      {r.passwordMode && link("Forgot password?", r.forgot)}
+      {!r.pending && !r.signup && link("Sign up", () => r.change("signup"))}
+      {!r.pending && !r.passwordMode && link("Login with password", () => r.change("password"))}
+      {r.mode !== "whatsapp" && link("Back to WhatsApp login", () => r.change("whatsapp"))}
+      {r.passwordMode && (
+        <Text style={{ color: c.muted, textAlign: "center" }}>
+          Google Play review accounts can also login here.
+        </Text>
       )}
+      {link("Email support", () => {
+        void Linking.openURL("mailto:support@rentalos.in?subject=Login%20help").catch(() =>
+          Linking.openURL(WEB + "/contact"),
+        );
+      })}
     </ScrollView>
   );
 }

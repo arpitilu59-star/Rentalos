@@ -9,6 +9,8 @@ const s = vi.hoisted(() => ({
   admin: { generateLink: vi.fn(), getUserById: vi.fn() },
   verifyOtp: vi.fn(),
   question: vi.fn(),
+  text: vi.fn(),
+  row: vi.fn(),
   update: vi.fn(),
   eq: vi.fn(),
   read: vi.fn(),
@@ -32,9 +34,10 @@ vi.mock("../db", () => ({
         gt: () => chain,
         lte: () => chain,
         select: () => chain,
-        maybeSingle: async () => ({ data: { ref: "matched" } }),
+        maybeSingle: s.row,
       };
       return {
+        select: () => chain,
         update: (v: object) => {
           s.update(v);
           return chain;
@@ -46,6 +49,7 @@ vi.mock("../db", () => ({
 vi.mock("../meta-client", () => ({
   isMetaConfigured: () => true,
   sendLoginConfirmation: s.question,
+  sendTextMessage: s.text,
   markIncomingRead: s.read,
 }));
 const phone = "+919999999999",
@@ -117,6 +121,8 @@ beforeEach(() => {
   }))
     vi.stubEnv(k, v);
   s.rpc.mockResolvedValue({ data: true });
+  s.row.mockResolvedValue({ data: { ref: "matched" } });
+  s.text.mockResolvedValue({ ok: true });
   s.question.mockResolvedValue({ ok: true, mocked: false });
   s.admin.getUserById.mockResolvedValue({ data: { user } });
   s.admin.generateLink.mockResolvedValue({
@@ -154,6 +160,33 @@ it.each(["tenant", "landlord"])(
     });
     expect(s.eq).toHaveBeenCalledWith("question", s.update.mock.calls[0][0].question);
     expect(s.update.mock.calls[1][0]).toHaveProperty("confirmed_at");
+    expect(s.text).toHaveBeenCalledWith(phone, expect.stringContaining("Return to the RentalOS"));
+    const number_hash = s.rpc.mock.calls[0][1]._number;
+    s.row
+      .mockResolvedValueOnce({ data: null })
+      .mockResolvedValueOnce({
+        data: {
+          number_hash,
+          confirmed_at: "now",
+          expires_at: new Date(Date.now() + 60000).toISOString(),
+        },
+      });
+    await webhook({ ...msg, id: "repeat" });
+    expect(s.text).toHaveBeenLastCalledWith(phone, expect.stringContaining("Already approved"));
+    s.row
+      .mockResolvedValueOnce({ data: null })
+      .mockResolvedValueOnce({ data: { number_hash: "different" } });
+    await webhook({ ...msg, id: "mismatch" });
+    expect(s.text).toHaveBeenLastCalledWith(phone, expect.stringContaining("same number"));
+    s.rpc.mockResolvedValueOnce({ data: false });
+    await webhook({
+      type: "interactive",
+      interactive: {
+        type: "button_reply",
+        button_reply: { id: "wa-login:yes:" + initial.ref + ":" + nonce },
+      },
+    });
+    expect(s.text).toHaveBeenCalledTimes(3);
     expect(s.verifyOtp).not.toHaveBeenCalled();
   },
 );
@@ -181,6 +214,7 @@ it("requires an actual confirmed email before completing signup", async () => {
   s.rpc
     .mockResolvedValueOnce({ data: "verify" })
     .mockResolvedValueOnce({ data: "verify" })
+    .mockResolvedValueOnce({ data: false })
     .mockResolvedValueOnce({ data: "done" })
     .mockResolvedValueOnce({ data: true });
   s.verifyOtp.mockResolvedValueOnce({
@@ -255,4 +289,18 @@ it("restricts repeatable Google Play access to the matching registered reviewer 
   expect((await post(req)).status).toBe(403);
   expect((await (await post(req)).json()).state).toBe("signedIn");
   expect(s.rpc).toHaveBeenCalledWith("wa_play_reviewer", { _email: email, _role: "tenant" });
+});
+
+it("stops unknown login before returning a WhatsApp URL without blocking signup", async () => {
+  s.rpc.mockResolvedValueOnce({ data: true }).mockResolvedValueOnce({ data: false });
+  const start = { action: "start", role: "tenant", phone, signup: false };
+  expect(await (await post(start)).json()).toEqual({ state: "notFound" });
+  expect((await (await post({ ...start, signup: true, email })).json()).url).toMatch(
+    /^https:\/\/wa.me/,
+  );
+});
+it("offers password creation only after both proofs for a passwordless user", async () => {
+  for (const data of ["verify", true, "done", true]) s.rpc.mockResolvedValueOnce({ data });
+  const result = await post({ ...step, action: "verify", email, signup: true, code: "12345678" });
+  expect((await result.json()).needsPassword).toBe(true);
 });

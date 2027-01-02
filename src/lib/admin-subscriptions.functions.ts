@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireVerifiedAdmin } from "@/lib/verified-admin";
 import { getAdmin } from "@/lib/whatsapp/db";
 import { getUserEntitlements } from "@/lib/subscription/entitlements";
 import { cleanDbError } from "@/lib/subscription.functions";
@@ -44,7 +44,7 @@ function run<T>(p: PromiseLike<{ data: T; error: { message: string } | null }>) 
 }
 
 export const adminSubscriptionOverview = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAdmin])
   .handler(async ({ context }) => {
     const { admin, role } = await reader(context.userId);
     const now = new Date();
@@ -111,7 +111,7 @@ export const adminSubscriptionOverview = createServerFn({ method: "GET" })
   });
 
 export const adminListPayments = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAdmin])
   .inputValidator((d) =>
     z
       .object({
@@ -143,7 +143,7 @@ export const adminListPayments = createServerFn({ method: "GET" })
 
 /** Short-lived signed link; proofs bucket is private. */
 export const adminPaymentProofUrl = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAdmin])
   .inputValidator((d) => z.object({ paymentId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     const { admin } = await payer(context.userId);
@@ -161,7 +161,7 @@ export const adminPaymentProofUrl = createServerFn({ method: "POST" })
   });
 
 export const adminDecidePayment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAdmin])
   .inputValidator((d) =>
     z
       .object({
@@ -184,7 +184,7 @@ export const adminDecidePayment = createServerFn({ method: "POST" })
   });
 
 export const adminSearchUsers = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAdmin])
   .inputValidator((d) => z.object({ q: z.string().trim().min(2).max(80) }).parse(d))
   .handler(async ({ data, context }) => {
     const { admin } = await reader(context.userId);
@@ -216,7 +216,7 @@ export const adminSearchUsers = createServerFn({ method: "GET" })
   });
 
 export const adminGetUserSubscription = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAdmin])
   .inputValidator((d) => z.object({ userId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     const { admin } = await reader(context.userId);
@@ -279,7 +279,7 @@ export const adminGetUserSubscription = createServerFn({ method: "GET" })
   });
 
 export const adminApplySubscriptionAction = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAdmin])
   .inputValidator((d) =>
     z
       .object({
@@ -306,7 +306,7 @@ export const adminApplySubscriptionAction = createServerFn({ method: "POST" })
   });
 
 export const adminSetDiscount = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAdmin])
   .inputValidator((d) =>
     z
       .object({
@@ -346,7 +346,7 @@ export const adminSetDiscount = createServerFn({ method: "POST" })
   });
 
 export const adminRevokeDiscount = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAdmin])
   .inputValidator((d) => z.object({ discountId: uuid, reason }).parse(d))
   .handler(async ({ data, context }) => {
     const { admin } = await writer(context.userId);
@@ -361,7 +361,7 @@ export const adminRevokeDiscount = createServerFn({ method: "POST" })
   });
 
 export const adminSetOverride = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAdmin])
   .inputValidator((d) =>
     z
       .object({
@@ -388,7 +388,7 @@ export const adminSetOverride = createServerFn({ method: "POST" })
   });
 
 export const adminRevokeOverride = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAdmin])
   .inputValidator((d) => z.object({ overrideId: uuid, reason }).parse(d))
   .handler(async ({ data, context }) => {
     const { admin } = await writer(context.userId);
@@ -404,7 +404,7 @@ export const adminRevokeOverride = createServerFn({ method: "POST" })
 
 /** Plans + matrix for editing. Edits change plan_entitlements/price only; a 4th plan can't exist (CHECK). */
 export const adminGetPlanConfig = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAdmin])
   .handler(async ({ context }) => {
     const { admin } = await reader(context.userId);
     const [plans, feats, ents, settings] = await Promise.all([
@@ -428,7 +428,7 @@ export const adminGetPlanConfig = createServerFn({ method: "GET" })
   });
 
 export const adminUpdatePlan = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAdmin])
   .inputValidator((d) =>
     z
       .object({
@@ -507,7 +507,7 @@ export const adminUpdatePlan = createServerFn({ method: "POST" })
   });
 
 export const adminUpdateSettings = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAdmin])
   .inputValidator((d) =>
     z
       .object({
@@ -544,7 +544,7 @@ export const adminUpdateSettings = createServerFn({ method: "POST" })
 
 /** Admin uploads the QR through the server (admin-only) so no storage policy loosening is needed. */
 export const adminUploadQr = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAdmin])
   .inputValidator((d) =>
     z
       .object({

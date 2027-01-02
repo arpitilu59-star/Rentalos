@@ -1,3 +1,4 @@
+import {AccountClosure} from "@/components/AccountClosure";
 import {openNotice} from "@/lib/open-notice";
 import {UpdateButton} from "@/components/AppUpdate";
 import { signOutFromDevice } from "@/lib/push";
@@ -162,6 +163,7 @@ export default function Settings() {
             )}
           </>
         )}
+        {tab === "Profile" && <AccountClosure/>}
         {tab === "Profile" && <WhatsAppProfile savedPhone={me.data?.phone} />}
         {tab === "Help & feedback" && (
           <>

@@ -3,7 +3,7 @@ import {REVIEW_PREVIEW} from "./community";
 import { formSchema } from "./community-validation";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireVerifiedAdmin } from "@/lib/verified-admin";
 import type { ModeratedReview, PublicReview, SurveyResponse, SurveyForm } from "./community";
 
 async function forAdmin(me: string) {
@@ -40,7 +40,7 @@ export const publicReviews = createServerFn({ method: "GET" }).inputValidator((r
 });
 
 export const communityInbox = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAdmin])
   .inputValidator((input) =>
     z
       .object({ formId: z.string().uuid().optional(), page: z.number().int().min(0).max(100000) })
@@ -85,7 +85,7 @@ export const communityInbox = createServerFn({ method: "POST" })
     };
   });
 export const moderateReview = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAdmin])
   .inputValidator((input) =>
     z
       .object({
@@ -151,7 +151,7 @@ const editSchema = z.discriminatedUnion("action", [
 ]);
 export type FormEdit = z.infer<typeof editSchema>;
 export const editSurvey = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAdmin])
   .inputValidator((v) => editSchema.parse(v))
   .handler(async ({ data, context }) => {
     const db = await forAdmin(context.userId);
@@ -193,12 +193,12 @@ async function reviewOwner(me:string) {
   return data ? db : null;
 }
 
-export const readReviewDestination = createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
+export const readReviewDestination = createServerFn({method:"POST"}).middleware([requireVerifiedAdmin])
   .handler(async ({context})=>{
     const db = await reviewOwner(context.userId);
     return db ? {url:(await readGoogleLink(db)) ?? ""} : null;
   });
-export const saveReviewDestination = createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
+export const saveReviewDestination = createServerFn({method:"POST"}).middleware([requireVerifiedAdmin])
   .inputValidator(input=>z.object({url:z.string().trim().max(300)}).parse(input))
   .handler(async ({context,data})=>{
     const db = await reviewOwner(context.userId);

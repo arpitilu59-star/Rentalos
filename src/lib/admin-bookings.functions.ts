@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireVerifiedAdmin } from "@/lib/verified-admin";
 import { getAdmin } from "@/lib/whatsapp/db";
 
 /** Admins who may see booking contact details (tenant mobile) and mark a booking as verified. */
@@ -55,7 +55,7 @@ type BookingRow = {
 export const digitsOnly = (v: string) => v.replace(/\D/g, "");
 
 export const adminListBookings = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAdmin])
   .inputValidator((d) => FiltersSchema.parse(d ?? {}))
   .handler(async ({ data, context }) => {
     const { admin } = await requireBookingAdmin(context.userId);
@@ -144,7 +144,7 @@ export const adminListBookings = createServerFn({ method: "GET" })
   });
 
 export const adminReviewBooking = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAdmin])
   .inputValidator((d) =>
     z
       .object({

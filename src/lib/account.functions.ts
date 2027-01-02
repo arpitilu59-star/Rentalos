@@ -24,9 +24,10 @@ export const getMyRole = createServerFn({ method: "GET" })
 
 export const deleteMyAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { password?: string }) => input)
+  .inputValidator((input)=>z.object({password:z.string().optional(),schedule:z.boolean().optional()}).strict().parse(input))
   .handler(async ({ data, context }) => {
     const { userId, supabase } = context;
+    if(data.schedule) return (await import("./account-care.server")).closeAccount(userId,false);
     // Re-auth if password provided (email accounts)
     if (data.password) {
       const { data: u } = await supabase.auth.getUser();
@@ -40,8 +41,5 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
         if (!verification.ok) throw new Error("Could not verify your password. Use email recovery if needed.");
       }
     }
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.auth.admin.deleteUser(userId);
-    if (error) throw new Error(error.message);
-    return { ok: true };
+    return (await import("./account-care.server")).closeAccount(userId,true);
   });

@@ -799,10 +799,7 @@ export async function requestNotice(me: string, body: Record<string, unknown>) {
 
 export async function deleteAccount(me: string, confirm: string) {
   if (confirm !== "DELETE") throw new Error("Type DELETE to confirm.");
-  const a = await admin();
-  const { error } = await a.auth.admin.deleteUser(me);
-  if (error) throw new Error("Couldn't delete the account. Please try again.");
-  return { ok: true };
+  return (await import("./account-care.server")).closeAccount(me,true);
 }
 
 // ---------- notification settings ----------

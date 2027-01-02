@@ -20,6 +20,8 @@ export function ReverseLogin({
     finish,
     auth: supabase.auth,
     base: "",
+    project: import.meta.env.VITE_SUPABASE_URL,
+    publicKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
     initialSignup,
     open: async (url) => {
       if (window.matchMedia("(max-width: 767px)").matches)
@@ -44,32 +46,41 @@ export function ReverseLogin({
     };
   }, [url]);
   const field = "w-full rounded-xl bg-background border p-3 mt-1";
-  const link = "text-sm font-semibold text-primary underline underline-offset-4";
+  const link =
+    "block rounded-xl border border-primary p-3 text-center font-semibold text-primary hover:bg-primary/10";
   return (
     <PortalShell role={role}>
       <section className="grid gap-4 rounded-3xl border bg-card p-6 sm:p-7">
         <header className="space-y-2">
           <h2 className="text-3xl">
-            {r.sent
-              ? "Check your email"
-              : r.pending
-                ? "Confirm in WhatsApp"
-                : r.signup
-                  ? "Create account"
-                  : "Sign in with WhatsApp"}
+            {r.setup
+              ? "Create a password"
+              : r.passwordMode
+                ? "Login with password"
+                : r.sent
+                  ? "Check your email"
+                  : r.pending
+                    ? "Confirm in WhatsApp"
+                    : r.signup
+                      ? "Create account"
+                      : "Login with WhatsApp"}
           </h2>
           <p className="text-sm text-muted-foreground break-words">
-            {r.sent
-              ? "Enter the latest code for " + r.email + "."
-              : r.pending
-                ? "Send the prepared message from " +
-                  r.pending.phone +
-                  " within 5 minutes. Confirm the request in WhatsApp, then return here."
-                : r.signup
-                  ? "Verify your WhatsApp number first, then enter your email OTP."
-                  : "Use your own WhatsApp number."}
+            {r.setup
+              ? "Email and WhatsApp verified. Use at least 10 characters."
+              : r.passwordMode
+                ? "Enter your registered email."
+                : r.sent
+                  ? "Enter the latest code for " + r.email + "."
+                  : r.pending
+                    ? "Send the prepared message from " +
+                      r.pending.phone +
+                      " within 5 minutes. Confirm the request in WhatsApp, then return here."
+                    : r.signup
+                      ? "Verify your WhatsApp number first, then enter your email OTP."
+                      : "Use your own WhatsApp number."}
           </p>
-          {!r.sent && (
+          {!r.sent && !r.passwordMode && (
             <p className="text-sm">
               Approving connects this number to RentalOS chat. Notifications are optional.
             </p>
@@ -82,7 +93,52 @@ export function ReverseLogin({
             void r.submit();
           }}
         >
-          {r.sent ? (
+          {r.setup || r.passwordMode ? (
+            <fieldset className="grid gap-3" disabled={r.busy}>
+              {r.passwordMode && (
+                <label>
+                  Email address
+                  <input
+                    className={field}
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={r.email}
+                    onChange={(e) => r.setEmail(e.target.value)}
+                  />
+                </label>
+              )}
+              <label>
+                Password
+                <input
+                  className={field}
+                  type="password"
+                  required
+                  autoComplete={r.setup ? "new-password" : "current-password"}
+                  value={r.password}
+                  onChange={(e) => r.setPassword(e.target.value)}
+                />
+              </label>
+              {r.setup && (
+                <label>
+                  Confirm password
+                  <input
+                    className={field}
+                    type="password"
+                    required
+                    autoComplete="new-password"
+                    value={r.confirm}
+                    onChange={(e) => r.setConfirm(e.target.value)}
+                  />
+                </label>
+              )}
+              {r.passwordMode && (
+                <button className={link} type="button" onClick={r.forgot}>
+                  Forgot password?
+                </button>
+              )}
+            </fieldset>
+          ) : r.sent ? (
             <fieldset disabled={r.busy} className="grid gap-3">
               {r.signup && (
                 <div className="flex gap-2 items-center text-sm">
@@ -204,7 +260,7 @@ export function ReverseLogin({
             disabled={r.busy}
             className="rounded-xl bg-primary text-primary-foreground py-3 font-semibold disabled:opacity-50"
           >
-            {r.busy ? "Please waitâ€¦" : r.title}
+            {r.busy ? "Please wait…" : r.title}
           </button>
         </form>
         {(r.pending || r.sent) && (
@@ -212,6 +268,22 @@ export function ReverseLogin({
             Start again
           </button>
         )}
+        {!r.pending && !r.passwordMode && (
+          <button className={link} disabled={r.busy} onClick={() => r.change("password")}>
+            Login with password
+          </button>
+        )}
+        {r.passwordMode && (
+          <button className={link} disabled={r.busy} onClick={() => r.change("whatsapp")}>
+            Back to WhatsApp login
+          </button>
+        )}
+        <a
+          href="mailto:support@rentalos.in?subject=Login%20help"
+          className="text-center text-sm underline"
+        >
+          Email support
+        </a>
         {!r.pending && !r.sent && (
           <button
             disabled={r.busy}
@@ -226,7 +298,7 @@ export function ReverseLogin({
         className="inline-block mt-4 text-sm text-primary"
         to={role === "landlord" ? "/tenant/login" : "/landlord/login"}
       >
-        {role === "landlord" ? "Tenant sign in" : "Landlord sign in"}
+        {role === "landlord" ? "Tenant login" : "Landlord login"}
       </Link>
     </PortalShell>
   );

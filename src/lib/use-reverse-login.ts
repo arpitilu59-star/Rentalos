@@ -1,11 +1,13 @@
 // Kept identical in all three independently built clients. See reverse-login.test.ts.
 import { normalizeLoginPhone } from "./calling-regions";
 import { useRef, useState } from "react";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 type Options = {
   role: "tenant" | "landlord";
   auth: SupabaseClient["auth"];
   base: string;
+  project: string;
+  publicKey: string;
   finish: () => Promise<void>;
   open?: (url: string) => Promise<void>;
   initialSignup?: boolean;
@@ -19,6 +21,8 @@ type Pending = {
   signup: boolean;
 };
 const errors: Record<string, string> = {
+  notFound:
+    "No verified account found for this number in this app. Sign up, or login with your email and password to verify your number in Profile.",
   reviewDenied:
     "Use your assigned Google Play review account. For personal accounts, verify with WhatsApp.",
   invalid: "Check your email and phone number.",
@@ -27,9 +31,18 @@ const errors: Record<string, string> = {
   expired: "Request expired, cancelled or already used. Start again.",
   badCode: "Use the latest email code. After five attempts, start again.",
   useEmail:
-    "For an existing account, choose Sign up with your original email and verify both. If your number changed, contact support.",
+    "For an existing account, choose Sign up with your original email and verify both. For a new number, login with your password and change it in Profile. Never share an approval.",
 };
-export function useReverseLogin({ role, auth, base, open, finish, initialSignup }: Options) {
+export function useReverseLogin({
+  role,
+  auth,
+  base,
+  project,
+  publicKey,
+  open,
+  finish,
+  initialSignup,
+}: Options) {
   const [mode, setMode] = useState<"signup" | "whatsapp" | "password">(
     initialSignup ? "signup" : "whatsapp",
   );
@@ -40,6 +53,8 @@ export function useReverseLogin({ role, auth, base, open, finish, initialSignup 
   const [number, setNumber] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [setup, setSetup] = useState<{ access_token: string; refresh_token: string } | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
@@ -131,22 +146,50 @@ export function useReverseLogin({ role, auth, base, open, finish, initialSignup 
     setInfo("");
     setCode("");
     setPassword("");
+    setConfirm("");
+    setSetup(null);
     setMode(next);
   }
   const submit = () =>
     run(async () => {
+      if (setup) {
+        if (password !== confirm) throw Error("Passwords do not match.");
+        if (
+          password.length < 10 ||
+          encodeURIComponent(password).replace(/%[0-9A-F]{2}/gi, "x").length > 72
+        )
+          throw Error("Use at least 10 characters and at most 72 bytes.");
+        // Keep the verified session out of the main auth store until the password is accepted.
+        const isolated = createClient(project, publicKey, {
+          auth: {
+            persistSession: false,
+            detectSessionInUrl: false,
+            autoRefreshToken: false,
+            storageKey: "rentalos-setup",
+          },
+        }).auth;
+        const loaded = await isolated.setSession(setup);
+        if (loaded.error || !loaded.data.session) throw Error("Verification expired. Start again.");
+        const updated = await isolated.updateUser({ password });
+        if (updated.error)
+          throw Error("Could not save this password. Use a strong, unique password and try again.");
+        setPassword("");
+        setConfirm("");
+        const { error } = await auth.setSession(loaded.data.session);
+        if (error) throw Error("Password saved. Return to Login and use your new password.");
+        setSetup(null);
+        return finish();
+      }
       if (sent && !/^\d{6,10}$/.test(code)) throw Error("Enter the complete email code.");
       if (passwordMode) {
         checkEmail();
-        const result = await request("review", { email: address, password });
-        if (
-          result.state !== "signedIn" ||
-          !result.session?.access_token ||
-          !result.session?.refresh_token
-        )
-          throw Error("Use your Google Play review account.");
-        const { error } = await auth.setSession(result.session);
-        if (error) throw Error("Could not open your review account.");
+        if (!password) throw Error("Enter your password.");
+        const { error, data } = await auth.signInWithPassword({ email: address, password });
+        if (error || !data.session)
+          throw Error(
+            "Check your email and password. After five failed attempts in five hours, use Forgot password.",
+          );
+        setPassword("");
         return finish();
       }
       if (!pending) {
@@ -182,6 +225,11 @@ export function useReverseLogin({ role, auth, base, open, finish, initialSignup 
         !result.session?.refresh_token
       )
         throw Error(errors.unavailable);
+      if (signup && result.needsPassword) {
+        setCode("");
+        setSetup(result.session);
+        return;
+      }
       const { error } = await auth.setSession(result.session);
       if (error) throw Error("Could not open your account. Please start again.");
       await finish();
@@ -191,6 +239,21 @@ export function useReverseLogin({ role, auth, base, open, finish, initialSignup 
     change,
     signup,
     passwordMode,
+    setup: !!setup,
+    confirm,
+    setConfirm,
+    forgot: () =>
+      run(async () => {
+        checkEmail();
+        if (Date.now() < retry.current)
+          throw Error("Wait one minute before requesting another email.");
+        retry.current = Date.now() + 60000;
+        const { error } = await auth.resetPasswordForEmail(address, {
+          redirectTo: (base || window.location.origin) + "/reset-password",
+        });
+        if (error) throw Error("Could not request a reset. Please try again later.");
+        setInfo("If this account exists, check your inbox and spam for a password reset link.");
+      }),
     email,
     setEmail,
     number,
@@ -214,14 +277,16 @@ export function useReverseLogin({ role, auth, base, open, finish, initialSignup 
       run(async () => {
         if (open && pending) await open(pending.url);
       }),
-    title: sent
-      ? "Verify email and continue"
-      : passwordMode
-        ? "Sign in with password"
-        : pending
-          ? signup
-            ? "I approved Â· Send email OTP"
-            : "I approved Â· Sign in"
-          : "Verify with WhatsApp",
+    title: setup
+      ? "Save password and login"
+      : sent
+        ? "Verify email and continue"
+        : passwordMode
+          ? "Login with password"
+          : pending
+            ? signup
+              ? "I approved · Send email OTP"
+              : "I approved · Login"
+            : "Verify with WhatsApp",
   };
 }

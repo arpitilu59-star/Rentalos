@@ -73,6 +73,11 @@ export async function handleMobileApi(request: Request, path: string): Promise<R
       return pgApi(request,me,path.slice("/api/app/pg/".length));
     }
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    if(path==="/api/app/account/close"){
+      if(body.confirm!=="DELETE" || typeof body.permanent!=="boolean")return json({error:"Confirm deletion."},400);
+      const {closeAccount}=await import("./account-care.server");
+      return json(await closeAccount(me,body.permanent));
+    }
     if(process.env.RENTALOS_ACTION_WINDOWS==="true"){
       complete=await (await import("./action-window.server")).reserveAction(me,path,body);
     }

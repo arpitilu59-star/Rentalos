@@ -81,9 +81,7 @@ describe("requireEntitlement fails closed", () => {
 describe("admin role gate", () => {
   it("only subscription roles pass; support/property admins and no-role fail", async () => {
     vi.resetModules();
-    vi.doMock("@/integrations/supabase/auth-middleware", () => ({
-      requireSupabaseAuth: { server: () => ({}) },
-    }));
+    vi.doMock("@/lib/verified-admin", () => ({ requireVerifiedAdmin: {} }));
     vi.doMock("@tanstack/react-start", () => ({
       createServerFn: () => {
         const c: any = new Proxy(() => c, { get: () => () => c });

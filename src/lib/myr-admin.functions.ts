@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireVerifiedAdmin } from "@/lib/verified-admin";
 
 /**
  * Any ACTIVE admin (root_owner, full_admin, support_admin, property_admin, …)
@@ -49,7 +49,7 @@ async function requireAdmin(userId: string) {
 }
 
 export const listMyrVerifications = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAdmin])
   .inputValidator((input: { status?: "pending" | "verified" | "rejected" }) => input)
   .handler(async ({ data, context }) => {
     const supabaseAdmin = await requireAdmin(context.userId);
@@ -87,7 +87,7 @@ const SignDocSchema = z.object({
 });
 
 export const signMyrDocUrl = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAdmin])
   .inputValidator((input) => SignDocSchema.parse(input))
   .handler(async ({ data, context }) => {
     const supabaseAdmin = await requireAdmin(context.userId);
@@ -121,7 +121,7 @@ const DecideSchema = z.object({
 });
 
 export const decideMyrVerification = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAdmin])
   .inputValidator((input) => DecideSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { userId } = context;

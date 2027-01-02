@@ -59,6 +59,12 @@ export function AccountSettings({ onSignedOutTo = "/" as const }: { onSignedOutT
       </section>
 
       <section className="rounded-2xl bg-destructive/5 border border-destructive/30 p-5">
+        <p className="mb-3 text-sm">Disable both profiles now and schedule deletion in 60 days. To recover before then, email support@rentalos.in from your registered address. Reconnect WhatsApp after recovery.</p>
+        <button className="mb-5 rounded-xl border px-4 py-3" disabled={delLoading} onClick={async()=>{
+          if(!window.confirm("Disable your account now and permanently delete it after 60 days?"))return;
+          setDelLoading(true);
+          try{await del({data:{schedule:true}});await signOut();}catch{window.alert("Could not confirm scheduling. Contact support.");}finally{setDelLoading(false)}
+        }}>Delete after 60 days</button>
         <div className="flex items-center gap-2 text-sm font-medium text-destructive"><ShieldAlert className="size-4" /> Danger zone</div>
         <p className="text-xs text-muted-foreground mt-1">Permanent account deletion cannot be undone.</p>
         {!showDel ? (

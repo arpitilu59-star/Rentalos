@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- joined rows from the service client */
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireVerifiedAdmin } from "@/lib/verified-admin";
 import { getAdmin } from "@/lib/whatsapp/db";
 import { ADMIN_BOOKING_ROLES } from "@/lib/admin-bookings.functions";
 
@@ -16,7 +16,7 @@ async function requireDocAdmin(userId: string) {
 
 /** Admin: tenant ID documents to review, each with a short-lived signed link to the image. */
 export const adminListTenantDocs = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAdmin])
   .inputValidator((d) => z.object({ status: z.enum(["pending", "verified", "rejected"]).default("pending") }).parse(d ?? {}))
   .handler(async ({ data, context }) => {
     const admin = await requireDocAdmin(context.userId);
@@ -54,7 +54,7 @@ export const adminListTenantDocs = createServerFn({ method: "GET" })
   });
 
 export const adminReviewTenantDoc = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAdmin])
   .inputValidator((d) =>
     z.object({ id: z.string().uuid(), decision: z.enum(["verified", "rejected"]), note: z.string().trim().max(300).optional() }).parse(d),
   )

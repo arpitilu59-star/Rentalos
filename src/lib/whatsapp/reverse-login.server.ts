@@ -5,7 +5,7 @@ import { privateHash, readSmallJson, requestIp, sameSiteRequest } from "../reque
 import { signupAddressIssue } from "../signup-address";
 import { getAdmin } from "./db";
 import { chatURL } from "./pairing.server";
-import { sendLoginConfirmation } from "./meta-client";
+import { sendLoginConfirmation, sendTextMessage } from "./meta-client";
 const token = z.string().regex(/^[a-f0-9]{64}$/);
 const uuid = z.string().uuid();
 const bodySchema = z
@@ -54,6 +54,7 @@ export async function confirmReverseMessage(
   body: string,
   timestamp?: string,
   button = "",
+  messageId = "",
 ) {
   if (!reverseReady() || !/^\d{10}$/.test(timestamp ?? "")) return;
   const when = Number(timestamp) * 1000,
@@ -62,10 +63,53 @@ export async function confirmReverseMessage(
   const number = privateHash("wa-number", phone);
   const db = await getAdmin();
   const fault = () => Error("Login confirmation temporarily unavailable");
+  const notify = async (text: string) => {
+    if (messageId) {
+      const { data, error } = await db.rpc("wa_login_receipt", { _message: hash(messageId) });
+      if (error) throw fault();
+      if (data !== true) return;
+    }
+    const result = await sendTextMessage(phone, text);
+    if (!result.ok || result.mocked) {
+      if (messageId)
+        await db.from("wa_login_receipts").delete().eq("message_hash", hash(messageId));
+      throw fault();
+    }
+  };
+  const approved = (signup: boolean, repeat: boolean) =>
+    (repeat ? "Already approved. " : "Approved. ") +
+    "Return to the RentalOS app or browser where you started and tap “I approved” " +
+    (signup ? "to get your email code." : "to finish login.") +
+    " No need to send another message.";
+  async function followUp(ref: string, question?: string) {
+    const { data: a, error } = await db
+      .from("wa_login_attempts")
+      .select("number_hash,confirmed_at,consumed_at,chat_consumed_at,signup,expires_at,question")
+      .eq("ref", ref)
+      .maybeSingle();
+    if (error) throw fault();
+    if (!a || a.number_hash !== number)
+      return notify(
+        "Check your WhatsApp number. Send from the same number you entered in RentalOS. If this was not your request, ignore it.",
+      );
+    if (question && a.question !== question) return;
+    if (a.chat_consumed_at)
+      return notify(
+        "Already approved and verified. Return to RentalOS to continue. No more messages are needed.",
+      );
+    if (a.consumed_at || Date.parse(a.expires_at) <= now)
+      return notify(
+        "Request closed or expired. Return to RentalOS. Start again only if you still need to log in.",
+      );
+    if (a.confirmed_at) return notify(approved(a.signup, true));
+    return notify(
+      "Use the approval button above only if you started this request. If the button is missing, start again in RentalOS.",
+    );
+  }
   if (button) {
     const match = /^wa-login:(yes|no):([0-9a-f-]{36}):([a-f0-9]{64})$/.exec(button);
     if (!match || !uuid.safeParse(match[2]).success) return;
-    const { error } = await db
+    const { data: updated, error } = await db
       .from("wa_login_attempts")
       .update(
         match[1] === "yes"
@@ -80,9 +124,16 @@ export async function confirmReverseMessage(
       .eq("question", hash(match[3]))
       .is("confirmed_at", null)
       .is("consumed_at", null)
-      .gt("expires_at", new Date(now).toISOString());
+      .gt("expires_at", new Date(now).toISOString())
+      .select("signup")
+      .maybeSingle();
     if (error) throw fault();
-    return;
+    if (!updated) return followUp(match[2], hash(match[3]));
+    return notify(
+      match[1] === "yes"
+        ? approved(updated.signup, false)
+        : "Cancelled. This request can no longer log you in.",
+    );
   }
   const ref = body.slice(-36),
     signup = body.startsWith("I am signing up");
@@ -109,7 +160,7 @@ export async function confirmReverseMessage(
     .select("ref")
     .maybeSingle();
   if (error) throw fault();
-  if (!data) return;
+  if (!data) return followUp(ref);
   const result = await sendLoginConfirmation(phone, ref, nonce, label(role), signup);
   if (!result.ok || result.mocked) {
     await db
@@ -127,15 +178,22 @@ function freshAuth() {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   }).auth;
 }
-function signedIn({
-  access_token,
-  refresh_token,
-}: {
-  access_token: string;
-  refresh_token: string;
-}) {
+function signedIn(
+  {
+    access_token,
+    refresh_token,
+  }: {
+    access_token: string;
+    refresh_token: string;
+  },
+  needsPassword = false,
+) {
   return Response.json(
-    { state: "signedIn", session: { access_token, refresh_token } },
+    {
+      state: "signedIn",
+      ...(needsPassword ? { needsPassword } : {}),
+      session: { access_token, refresh_token },
+    },
     { headers },
   );
 }
@@ -203,6 +261,15 @@ export async function handleReverseLogin(request: Request): Promise<Response> {
       });
       if (error) return reply("unavailable", 503);
       if (!data) return reply("limited", 429);
+      if (!signup) {
+        const available = await db.rpc("wa_login_available", {
+          _number: args._number,
+          _phone: phone,
+          _portal: role,
+        });
+        if (available.error) return reply("unavailable", 503);
+        if (available.data !== true) return reply("notFound", 404);
+      }
       return Response.json(
         {
           state: "waiting",
@@ -267,9 +334,12 @@ export async function handleReverseLogin(request: Request): Promise<Response> {
       data.user.email?.toLowerCase() !== email
     )
       return reply("badCode", 400);
+    if (data.user.factors?.some((f) => f.status === "verified")) return reply("useEmail", 403);
+    const missing = await db.rpc("wa_password_missing", { _uid: data.user.id });
+    if (missing.error) return reply("unavailable", 503);
     if ((await step("finish", data.user.id)) !== "done" || !(await connect(data.user.id)))
       return reply("useEmail", 403);
-    return signedIn(data.session);
+    return signedIn(data.session, missing.data === true);
   } catch {
     return reply("unavailable", 503);
   }

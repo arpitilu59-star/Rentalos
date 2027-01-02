@@ -102,16 +102,16 @@ export function WhatsAppProfile({ savedPhone }: { savedPhone?: string | null }) 
         </View>
         {q.data.chatUrl && <Button title="Open RentalOS chat" onPress={() => reopen.mutate(q.data!.chatUrl! + (command ? "?text=" + command : ""))} />}
         {!q.data.liveDelivery && <Text style={{ color: c.muted }}>Automation will start after RentalOS activates its messaging number.</Text>}
-        <Button kind="ghost" title="Unlink number" disabled={action.isPending} onPress={() => action.mutate("unlink")} />
+        <Button kind="ghost" title="Unlink to change number" disabled={action.isPending} onPress={() => action.mutate("unlink")} />
       </> : (q.data.verificationAvailable || q.data.chatUrl) ? <>
-        <Text style={{ color: c.muted }}>1. Check your personal WhatsApp number below.{"\n"}2. Tap Connect WhatsApp and send the prepared message from that number.{"\n"}3. Check the account in the reply and send START within 10 minutes.</Text>
+        <Text style={{ color: c.muted }}>1. Check your personal WhatsApp number below.{"\n"}2. Tap Verify WhatsApp number and send the prepared message from that number.{"\n"}3. Check the account in the reply and send START within 10 minutes.</Text>
         <TextInput accessibilityLabel="WhatsApp number with country code" keyboardType="phone-pad" placeholder="+91 mobile number" placeholderTextColor={c.muted} style={input} value={phone} onChangeText={(v) => { action.reset(); reopen.reset(); setPhone(v); setSent(null); setInvite(null); }} editable={!action.isPending} />
         {q.data.chatUrl && (invite ? <>
           <Text style={{color:c.text}}>Send the prepared message within 10 minutes. Check the role in the reply and send START. Never forward the link.</Text>
           <Button title="Open WhatsApp" onPress={() => { reopen.mutate(invite); }} />
           <Button title="Check status" kind="ghost" onPress={() => { void q.refetch(); }} />
           <Button title="Start again" kind="ghost" onPress={() => setInvite(null)} />
-        </> : <Button title="Connect WhatsApp" busy={action.isPending} disabled={!phone.trim() || action.isPending || q.isPending} onPress={() => action.mutate("pair")} />)}
+        </> : <Button title="Verify WhatsApp number" busy={action.isPending} disabled={!phone.trim() || action.isPending || q.isPending} onPress={() => action.mutate("pair")} />)}
         {q.data.verificationAvailable && !invite && <Button title={sent ? "Resend WhatsApp code" : "Send WhatsApp code"} disabled={!phone || action.isPending} onPress={() => action.mutate("start")} />}
         {sent && <>
           <Text style={{ color: c.text }}>Enter the code sent to {sent.phone}.</Text>

@@ -1,3 +1,4 @@
+import {useEffect,useState} from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteNavbar } from "@/components/SiteNavbar";
 import { seo } from "@/lib/seo";
@@ -58,6 +59,7 @@ function PrivacyPage() {
     <div className="min-h-screen bg-background text-foreground">
       <SiteNavbar />
       <main className="mx-auto max-w-3xl px-4 py-12">
+        <RestoreAccount/>
         <h1 className="text-3xl font-semibold tracking-tight">Privacy Policy</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           RentalOS and RentalOS Partner · Website and mobile apps.
@@ -72,6 +74,12 @@ function PrivacyPage() {
             specific data” to request removal of individual records and keep your account. Tell us
             which app and records you mean. A shared sign-in can affect both roles. We may need to
             confirm account ownership. Never include passwords, codes or identity documents.
+          </p>
+          <p className="mt-3 leading-relaxed">
+            If you choose deletion after 60 days we disable login and retain the account during that period.
+            Request a one-time recovery link from support using your verified email before the deadline.
+            WhatsApp and notifications must be connected again after recovery. After 60 days we queue permanent deletion.
+            Immediate deletion has no recovery period.
           </p>
           <p className="mt-3 leading-relaxed">
             Owners may keep tenancy bills for accounting. Support requests are kept for up to 180
@@ -102,4 +110,16 @@ function PrivacyPage() {
       </main>
     </div>
   );
+}
+
+function RestoreAccount(){
+ const [token,setToken]=useState(""),[status,setStatus]=useState(""),[busy,setBusy]=useState(false);
+ useEffect(()=>{const value=location.hash.match(/^#restore=([a-f0-9]{64})$/)?.[1];if(value){setToken(value);history.replaceState(history.state,"",location.pathname);}},[]);
+ if(!token && !status)return null;
+ return <section className="mb-8 rounded-2xl border p-5"><h2 className="text-2xl">Cancel account deletion</h2>
+ {token && <button className="mt-4 rounded-xl bg-primary p-3 text-primary-foreground" disabled={busy} onClick={async()=>{
+ setBusy(true);try{const res=await fetch("/api/auth/restore",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token}),redirect:"error"});
+ if(res.ok && (await res.json()).ok){setStatus("Account restored. Login with your email and password. You can reconnect WhatsApp in Profile.");setToken("");}
+ else setStatus("Link expired or unavailable. Contact support@rentalos.in.");}catch{setStatus("Connection failed. Try again.");}finally{setBusy(false)}
+ }}>Restore my account</button>}<p role="status">{status}</p></section>
 }

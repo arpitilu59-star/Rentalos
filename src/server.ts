@@ -161,6 +161,10 @@ export default {
         const {surveyPost}=await import("./lib/community.server");
         return surveyPost(request);
       }
+      if(path==="/api/auth/restore"){
+        const {restoreAccount}=await import("./lib/account-care.server");
+        return restoreAccount(request);
+      }
       if (path === "/api/auth/password") {
         const { handlePasswordSignin } = await import("./lib/password-signin.server");
         return handlePasswordSignin(request);
